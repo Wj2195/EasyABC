@@ -195,7 +195,7 @@ class App:
             for line in self.journal.reconcile(snapshot, time.time()):
                 self.events.put(("log", line))
             signals = candidates(snapshot, time.time())
-            self.events.put(("log", str(len(signals)) + " fresh 10/12-or-higher forex signals; snapshot " + snapshot["updated_at"]))
+            self.events.put(("log", str(len(signals)) + " fresh 10/12-or-higher forex signals; snapshot " + snapshot["updated_at"] + " via " + snapshot.get("_feed_source", "feed")))
             count = 0
             started_monitoring = not self.stop.is_set()
             for signal in signals:

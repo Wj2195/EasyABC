@@ -3,12 +3,14 @@ import hashlib
 import json
 import math
 import sqlite3
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from contextlib import contextmanager
 from urllib.request import Request, urlopen
 
 FEED = "https://wj2195.github.io/EasyABC/TradeLens/data/snapshot.json"
+RAW_FEED = "https://raw.githubusercontent.com/Wj2195/EasyABC/main/TradeLens/data/snapshot.json"
 PAIRS = set("EUR/USD GBP/USD AUD/USD NZD/USD USD/JPY USD/CHF USD/CAD EUR/GBP EUR/JPY EUR/CHF EUR/AUD EUR/CAD EUR/NZD GBP/JPY GBP/CHF GBP/AUD GBP/CAD GBP/NZD AUD/JPY AUD/CHF AUD/CAD AUD/NZD NZD/JPY NZD/CHF NZD/CAD CAD/JPY CAD/CHF CHF/JPY".split())
 TF = {"15m": 900, "1h": 3600, "1d": 86400}
 SCHEMA = {"type": "object", "additionalProperties": False,
@@ -56,7 +58,25 @@ def read_json(url, payload=None, timeout=20, max_bytes=5_000_000):
 
 
 def fetch_snapshot():
-    return read_json(FEED)
+    # Pages deployment can lag behind a successful scan commit. Only use the
+    # same repository snapshot as a fallback, never manufacture fresher dates.
+    available, errors = [], []
+    for url, source in ((FEED, "website"), (RAW_FEED, "repository fallback")):
+        try:
+            snapshot = read_json(url)
+            published = epoch(snapshot.get("updated_at"))
+            snapshot["_feed_source"] = source
+            available.append((published, snapshot))
+            if -60 <= time.time() - published <= 1800:
+                return snapshot
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            errors.append(str(exc))
+    if available:
+        # Prefer past timestamps over a future-dated feed if only one route
+        # is ahead of the PC clock. candidates() explains the remaining wait.
+        past = [item for item in available if item[0] <= time.time() + 60]
+        return max(past or available, key=lambda item: item[0])[1]
+    raise ValueError("Cannot read TradeLens feed from website or repository: " + "; ".join(errors))
 
 
 def news_gate(snapshot, pair, now):

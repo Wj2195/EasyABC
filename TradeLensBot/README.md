@@ -1,6 +1,8 @@
-## Version 0.3.1: Windows Codex discovery
+## Version 0.3.1: Windows Codex discovery and feed fallback
 
 Detects Codex in standard npm, standalone installer and WinGet folders even when Explorer has an old PATH. A selected PowerShell shim uses its sibling codex.cmd through Node directly. Browse lets you select your installed CLI. If neither the app nor Get-Command codex can find it, install the Windows Codex CLI and sign in first; a browser ChatGPT session is not a local CLI installation.
+
+If the website feed is stale or unavailable, the app tries the same snapshot directly from the GitHub repository. This bypasses a failed Pages deployment, not freshness validation; both routes must have actual fresh data for analysis. The log identifies the selected feed source.
 
 ## Version 0.3: visible diagnostics
 

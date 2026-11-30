@@ -136,3 +136,42 @@ class CoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class FeedFallbackTests(unittest.TestCase):
+    def test_stale_pages_uses_fresh_repo_without_changing_timestamp(self):
+        import core
+        from unittest.mock import patch
+        stale = snapshot(); stale["updated_at"] = "2020-01-01T00:00:00Z"
+        fresh = snapshot()
+        with patch.object(core, "read_json", side_effect=[stale, fresh]) as read, \
+             patch.object(core.time, "time", return_value=NOW):
+            actual = core.fetch_snapshot()
+        self.assertEqual(actual["updated_at"], fresh["updated_at"])
+        self.assertEqual(actual["_feed_source"], "repository fallback")
+        self.assertEqual(read.call_args_list[1].args[0], core.RAW_FEED)
+
+    def test_fresh_pages_does_not_request_fallback(self):
+        import core
+        from unittest.mock import patch
+        with patch.object(core, "read_json", return_value=snapshot()) as read, \
+             patch.object(core.time, "time", return_value=NOW):
+            self.assertEqual(core.fetch_snapshot()["_feed_source"], "website")
+        self.assertEqual(read.call_count, 1)
+
+    def test_both_stale_never_become_fresh(self):
+        import core
+        from unittest.mock import patch
+        with patch.object(core, "read_json", side_effect=[snapshot(), snapshot()]), \
+             patch.object(core.time, "time", return_value=NOW + 7200):
+            result = core.fetch_snapshot()
+            with self.assertRaises(core.SnapshotNotReady):
+                core.candidates(result, NOW + 7200)
+
+    def test_pages_network_failure_can_use_fresh_repository(self):
+        import core
+        from unittest.mock import patch
+        with patch.object(core, "read_json", side_effect=[OSError("network fixture"), snapshot()]), \
+             patch.object(core.time, "time", return_value=NOW):
+            self.assertEqual(core.fetch_snapshot()["_feed_source"], "repository fallback")
