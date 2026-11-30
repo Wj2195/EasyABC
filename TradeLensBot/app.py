@@ -6,7 +6,7 @@ import threading
 import time
 import tkinter as tk
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 import webbrowser
 
 from core import Journal, analyse, candidates, evaluate, fetch_snapshot, models, paper_levels, SnapshotNotReady
@@ -19,7 +19,7 @@ HOME = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "TradeLensAI"
 class App:
     def __init__(self, root):
         self.root = root
-        self.root.title("TradeLens AI Desk 0.3 — Codex Analysis")
+        self.root.title("TradeLens AI Desk 0.3.1 — Codex Analysis")
         self.root.geometry("1100x740")
         self.root.minsize(850, 680)
         self.events = queue.Queue()
@@ -67,6 +67,7 @@ class App:
         self.model_box.grid(row=1, column=1, padx=8)
         ttk.Label(options, text="Codex executable (blank = auto)").grid(row=2, column=0, sticky="w", pady=5)
         ttk.Entry(options, textvariable=self.codex_path, width=48).grid(row=2, column=1, columnspan=2, sticky="w", padx=8)
+        ttk.Button(options, text="Browse…", command=self.browse_codex).grid(row=2, column=3, padx=8)
         ttk.Label(options, text="Pass score (not win probability)").grid(row=3, column=0, sticky="w", pady=5)
         ttk.Entry(options, textvariable=self.threshold, width=8).grid(row=3, column=1, sticky="w", padx=8)
         ttk.Checkbutton(options, text="Optional: record simulated entries after all checks pass",
@@ -122,6 +123,12 @@ class App:
     def copy_details(self):
         self.root.clipboard_clear()
         self.root.clipboard_append(self.detail.get("1.0", "end-1c"))
+
+    def browse_codex(self):
+        path = filedialog.askopenfilename(title="Choose installed Codex CLI", filetypes=[("Codex executable", "*.exe *.cmd *.ps1"), ("All files", "*.*")])
+        if path:
+            self.codex_path.set(path)
+            self.check_models()
 
     def switch_provider(self):
         self.model.set("")

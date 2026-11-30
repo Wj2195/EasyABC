@@ -104,7 +104,7 @@ class CodexBridgeTests(unittest.TestCase):
 
 class ResolutionAndExportTests(unittest.TestCase):
     def test_missing_cli_explains_setup_without_falling_back_to_shell(self):
-        with patch.object(bridge.shutil, 'which', return_value=None):
+        with patch.object(bridge.shutil, 'which', return_value=None), patch.object(bridge, 'known_codex_paths', return_value=[]):
             with self.assertRaises(bridge.CodexError):
                 bridge.resolve_codex()
 
@@ -118,6 +118,27 @@ class ResolutionAndExportTests(unittest.TestCase):
             self.assertEqual(command[0], 'node.exe')
             self.assertTrue(Path(command[1]).samefile(entry))
 
+    def test_auto_finds_standard_install_when_explorer_path_is_stale(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            executable = Path(tmp) / "codex.exe"
+            executable.write_text("fixture, never executed")
+            with patch.object(bridge.shutil, "which", return_value=None), \
+                 patch.object(bridge, "known_codex_paths", return_value=[executable]):
+                self.assertTrue(Path(bridge.resolve_codex()[0]).samefile(executable))
+
+    def test_powershell_shim_and_node_outside_path_resolve_without_shell(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ps = root / "codex.ps1"; ps.write_text("never execute")
+            (root / "codex.cmd").write_text("never execute")
+            (root / "node.exe").write_text("fixture")
+            js = root / "node_modules/@openai/codex/bin/codex.js"
+            js.parent.mkdir(parents=True); js.write_text("fixture")
+            with patch.object(bridge.shutil, "which", return_value=None):
+                command = bridge.resolve_codex('"' + str(ps) + '"')
+            self.assertTrue(Path(command[0]).samefile(root / "node.exe"))
+            self.assertTrue(Path(command[1]).samefile(js))
+
     def test_analysis_export_is_atomic_not_an_order_and_keeps_signal_identity(self):
         signal = candidates(snapshot(), NOW)[0]
         with tempfile.TemporaryDirectory() as tmp:
@@ -129,3 +150,4 @@ class ResolutionAndExportTests(unittest.TestCase):
             self.assertEqual(list(result.parent.glob('*.tmp')), [])
             with self.assertRaises(ValueError):
                 export_analysis(tmp, {**signal, 'id':'../escape'}, {}, 'WAIT', 'Codex CLI', NOW)
+

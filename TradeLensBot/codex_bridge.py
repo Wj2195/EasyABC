@@ -20,21 +20,42 @@ class AnalysisCancelled(CodexError):
     pass
 
 
+def known_codex_paths():
+    """Bounded standard user install locations; do not scan the disk."""
+    locations = []
+    for key, suffix in (("APPDATA", "npm/codex.cmd"),
+                        ("LOCALAPPDATA", "Microsoft/WinGet/Links/codex.exe"),
+                        ("USERPROFILE", ".local/bin/codex.exe"),
+                        ("USERPROFILE", ".cargo/bin/codex.exe")):
+        if os.environ.get(key):
+            locations.append(Path(os.environ[key]) / suffix)
+    return locations
+
+
 def resolve_codex(path=""):
-    candidate = path.strip() if path else (shutil.which("codex.exe") or shutil.which("codex"))
+    candidate = os.path.expandvars(path.strip().strip('"')) if path else None
     if not candidate:
-        raise CodexError("Codex CLI not found. Add it to PATH or choose its executable in Settings.")
+        candidate = shutil.which("codex.exe") or shutil.which("codex.cmd") or shutil.which("codex")
+        if not candidate:
+            candidate = next((p for p in known_codex_paths() if p.is_file()), None)
+    if not candidate:
+        raise CodexError("Codex CLI not found in PATH or standard install folders. Install the Windows CLI, then reopen this app, or Browse to codex.exe / codex.cmd.")
     executable = Path(candidate).expanduser().resolve()
+    if executable.suffix.lower() == ".ps1" and executable.with_suffix(".cmd").is_file():
+        executable = executable.with_suffix(".cmd")
     if not executable.is_file():
-        raise CodexError("Codex executable does not exist.")
+        raise CodexError("Codex executable does not exist. Browse to codex.exe or codex.cmd.")
     if executable.suffix.lower() in (".cmd", ".bat"):
-        # npm Windows shims require a command shell. Invoke their known Node
-        # entrypoint directly instead; signal text must never reach cmd.exe.
+        # Run the known npm entrypoint with Node directly, never a shell.
         script = executable.parent / "node_modules" / "@openai" / "codex" / "bin" / "codex.js"
         node = shutil.which("node.exe") or shutil.which("node")
+        if not node:
+            roots = [executable.parent] + [Path(os.environ[k]) / "nodejs"
+                for k in ("ProgramFiles", "ProgramFiles(x86)") if os.environ.get(k)]
+            node = next((str(p / "node.exe") for p in roots if (p / "node.exe").is_file()), None)
         if script.is_file() and node:
             return [node, str(script)]
-        raise CodexError("Cannot resolve the npm Codex shim. Choose codex.exe or reinstall the Codex CLI.")
+        raise CodexError("Found the npm Codex shim, but its Node.js or package is missing. Repair the Node.js / Codex CLI installation.")
     if executable.suffix.lower() == ".ps1":
         raise CodexError("Choose codex.exe or the npm codex.cmd entrypoint, not a PowerShell script.")
     return [str(executable)]
@@ -166,3 +187,4 @@ def analyse_codex(signal, model="", path="", cancel=None, timeout=180):
                 terminate_owned_process(process)
                 if process.stdin:
                     process.stdin.close()
+
