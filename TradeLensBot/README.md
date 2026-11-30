@@ -1,3 +1,11 @@
+## Version 0.3: visible diagnostics
+
+The activity panel now keeps space below the results table, includes scrolling and Copy details, and shows the Codex connection result. Failed checks display the actual error in the main status line.
+
+A snapshot older than 30 minutes shows Waiting for fresh TradeLens data, its publication time and age. Monitoring retries every 60 seconds; stale data never triggers Codex or simulated entries. A future timestamp asks you to check the PC clock. GitHub's scheduled scanner can be delayed for hours; this app cannot make that feed live by polling faster. A connected Codex CLI does not mean a fresh signal exists.
+
+Close the previous executable before opening this version. Existing settings and the paper journal remain in %LOCALAPPDATA%\TradeLensAI. For a connection failure, click Check connection and then Copy details to share the error (do not send passwords).
+
 # TradeLens AI Desk 0.2 — Codex analysis trigger
 
 Independent desktop software which reads the existing public TradeLens snapshot,
@@ -121,3 +129,4 @@ Build from the repository root:
 - XM's documented MT5 / Expert Advisor route: https://www.xm.com/mt5
 
 The XM connector is deliberately not assumed to work with the XM App.
+

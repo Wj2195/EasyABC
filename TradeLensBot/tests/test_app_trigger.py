@@ -67,3 +67,34 @@ class AppTriggerTests(unittest.TestCase):
             ollama.assert_not_called()
         self.assertTrue(self.desk.stop.is_set())
         self.assertEqual(self.desk.journal.records(), [])
+
+
+    def test_old_feed_waits_without_calling_codex_and_keeps_monitoring(self):
+        with patch.object(app.time, "time", return_value=NOW + 7 * 3600), \
+             patch.object(app, "fetch_snapshot", return_value=snapshot()), \
+             patch.object(app, "analyse_codex") as codex:
+            self.desk.work("", 85, False)
+            codex.assert_not_called()
+        messages = list(self.desk.events.queue)
+        status = [v for k, v in messages if k == "status"][-1]
+        self.assertIn("Waiting for fresh TradeLens data", status)
+        self.assertIn("420 min old", status)
+        self.assertIn("Retrying every 60 seconds", status)
+        self.assertFalse(self.desk.stop.is_set())
+        self.assertEqual(self.desk.journal.records(), [])
+
+    def test_fetch_failure_is_visible_in_status(self):
+        with patch.object(app, "fetch_snapshot", side_effect=OSError("Network connection timed out")):
+            self.desk.work("", 85, False)
+        status = [v for k, v in self.desk.events.queue if k == "status"][-1]
+        self.assertIn("Network connection timed out", status)
+        self.assertFalse(self.desk.stop.is_set())
+
+    def test_clock_ahead_feed_explains_pc_time_check(self):
+        with patch.object(app.time, "time", return_value=NOW - 3600), \
+             patch.object(app, "fetch_snapshot", return_value=snapshot()), \
+             patch.object(app, "analyse_codex") as codex:
+            self.desk.work("", 85, False)
+            codex.assert_not_called()
+        status = [v for k, v in self.desk.events.queue if k == "status"][-1]
+        self.assertIn("Check the PC date/time", status)

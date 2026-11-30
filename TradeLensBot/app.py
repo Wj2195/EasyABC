@@ -9,7 +9,7 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 import webbrowser
 
-from core import Journal, analyse, candidates, evaluate, fetch_snapshot, models, paper_levels
+from core import Journal, analyse, candidates, evaluate, fetch_snapshot, models, paper_levels, SnapshotNotReady
 from codex_bridge import analyse_codex, check_codex, AnalysisCancelled, CodexError
 from analysis_export import export_analysis
 
@@ -19,9 +19,9 @@ HOME = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "TradeLensAI"
 class App:
     def __init__(self, root):
         self.root = root
-        self.root.title("TradeLens AI Desk 0.2 — Codex Analysis")
+        self.root.title("TradeLens AI Desk 0.3 — Codex Analysis")
         self.root.geometry("1100x740")
-        self.root.minsize(850, 600)
+        self.root.minsize(850, 680)
         self.events = queue.Queue()
         self.stop = threading.Event()
         self.stop.set()
@@ -38,6 +38,7 @@ class App:
         self.codex_path = tk.StringVar(value=config.get("codex_path", ""))
         self.threshold = tk.StringVar(value=str(config.get("threshold", 85)))
         self.auto_paper = tk.BooleanVar(value=False)
+        self.connection = tk.StringVar(value="Checking analysis connection…")
         self.status = tk.StringVar(value="Stopped. Check the signed-in Codex CLI connection, then start monitoring.")
         self.build()
         self.refresh_journal()
@@ -78,16 +79,37 @@ class App:
         ttk.Label(frame, textvariable=self.status, wraplength=1000).pack(anchor="w", pady=5)
         ttk.Label(frame, text="Checks every 60 seconds while this app is open. The upstream scanner can be delayed.",
                   foreground="#666666").pack(anchor="w", pady=(0, 8))
+        body = ttk.Frame(frame)
+        body.pack(fill="both", expand=True)
+        body.columnconfigure(0, weight=1)
+        body.rowconfigure(0, weight=1, minsize=50)
+        body.rowconfigure(1, minsize=125)
+        results = ttk.Frame(body)
+        results.grid(row=0, column=0, sticky="nsew")
+        results.rowconfigure(0, weight=1)
+        results.columnconfigure(0, weight=1)
         columns = ("pair", "side", "status", "score", "entry", "tp", "sl")
-        self.table = ttk.Treeview(frame, columns=columns, show="headings", height=12)
+        self.table = ttk.Treeview(results, columns=columns, show="headings", height=4)
         for col in columns:
             self.table.heading(col, text={"side": "Direction", "score": "AI score",
                 "entry": "Sim. entry", "tp": "Sim. TP", "sl": "Sim. SL"}.get(col, col.title()))
             self.table.column(col, width=125, minwidth=80, stretch=True)
-        self.table.pack(fill="both", expand=True)
+        self.table.grid(row=0, column=0, sticky="nsew")
+        table_scroll = ttk.Scrollbar(results, orient="vertical", command=self.table.yview)
+        table_scroll.grid(row=0, column=1, sticky="ns")
+        self.table.configure(yscrollcommand=table_scroll.set)
         self.table.bind("<<TreeviewSelect>>", self.show_detail)
-        self.detail = tk.Text(frame, height=8, wrap="word", state="disabled", font=("Consolas", 10))
-        self.detail.pack(fill="x", pady=(10, 0))
+        logs = ttk.LabelFrame(body, text="Activity and error details", padding=4)
+        logs.grid(row=1, column=0, sticky="nsew", pady=(6, 0))
+        logs.columnconfigure(0, weight=1)
+        logs.rowconfigure(1, weight=1)
+        ttk.Label(logs, textvariable=self.connection).grid(row=0, column=0, sticky="w")
+        ttk.Button(logs, text="Copy details", command=self.copy_details).grid(row=0, column=1, sticky="e")
+        self.detail = tk.Text(logs, height=4, wrap="word", state="disabled", font=("Consolas", 10))
+        self.detail.grid(row=1, column=0, sticky="nsew")
+        log_scroll = ttk.Scrollbar(logs, orient="vertical", command=self.detail.yview)
+        log_scroll.grid(row=1, column=1, sticky="ns")
+        self.detail.configure(yscrollcommand=log_scroll.set)
         ttk.Label(frame, text="TP/SL outcomes are candle-touch research only; no actual fills, position sizing, cash P&L or trading costs.",
                   wraplength=1000).pack(anchor="w", pady=8)
 
@@ -97,6 +119,10 @@ class App:
         self.detail.see("end")
         self.detail.configure(state="disabled")
 
+    def copy_details(self):
+        self.root.clipboard_clear()
+        self.root.clipboard_append(self.detail.get("1.0", "end-1c"))
+
     def switch_provider(self):
         self.model.set("")
         self.model_box["values"] = []
@@ -104,14 +130,15 @@ class App:
 
     def check_models(self):
         provider, executable = self.provider.get(), self.codex_path.get()
+        self.connection.set("Checking " + provider + " connection…")
         def worker():
             try:
                 if provider == "Codex CLI":
-                    self.events.put(("log", "Codex connection: " + check_codex(executable)))
+                    self.events.put(("connection", "Codex connection: " + check_codex(executable)))
                 else:
                     self.events.put(("models", models()))
             except Exception as exc:
-                self.events.put(("log", "Connection check: " + str(exc)))
+                self.events.put(("connection", "Connection check failed: " + str(exc)))
         threading.Thread(target=worker, daemon=True).start()
 
     def settings(self):
@@ -189,17 +216,20 @@ class App:
                 saved = export_analysis(HOME, signal, data, status, provider, now)
                 self.events.put(("log", "Analysis saved: " + str(saved)))
                 self.events.put(("result", signal["pair"] + " " + signal["direction"] + " · " + status + " · score " + str(review["score"])))
-            self.events.put(("status", "Check complete. " + ("Monitoring remains on." if not self.stop.is_set() else "Monitoring is stopped.")))
+            self.events.put(("status", ("No new eligible signals for AI analysis. " if count == 0 else "Check complete. ") + ("Monitoring remains on." if not self.stop.is_set() else "Monitoring is stopped.")))
         except AnalysisCancelled as exc:
             self.events.put(("log", str(exc)))
             self.events.put(("status", "Analysis cancelled; monitoring stopped."))
+        except SnapshotNotReady as exc:
+            self.events.put(("log", str(exc)))
+            self.events.put(("status", str(exc) + (" Retrying every 60 seconds." if not self.stop.is_set() else " Click Check now to retry.")))
         except CodexError as exc:
             self.stop.set()
             self.events.put(("log", str(exc)))
-            self.events.put(("status", "Codex analysis failed; monitoring paused. Check the connection before restarting."))
+            self.events.put(("status", "Codex analysis failed; monitoring paused: " + str(exc)))
         except Exception as exc:
             self.events.put(("log", "No new simulated entries from this failure: " + str(exc)))
-            self.events.put(("status", "Check failed; no broker orders exist. See details."))
+            self.events.put(("status", "Check failed: " + str(exc) + (" Retrying every 60 seconds." if not self.stop.is_set() else "" )))
         finally:
             self.events.put(("finished", None))
 
@@ -226,7 +256,11 @@ class App:
         try:
             while True:
                 kind, data = self.events.get_nowait()
-                if kind == "models":
+                if kind == "connection":
+                    self.connection.set(data)
+                    self.log(data)
+                elif kind == "models":
+                    self.connection.set("Ollama connected; " + str(len(data)) + " installed models")
                     self.model_box["values"] = data
                     self.log("Installed models: " + (", ".join(data) or "None. Download a model in Ollama first."))
                 elif kind == "status":
@@ -261,3 +295,4 @@ if __name__ == "__main__":
     ttk.Style(window).theme_use("clam")
     App(window)
     window.mainloop()
+

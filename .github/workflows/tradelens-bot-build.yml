@@ -32,9 +32,16 @@ jobs:
               app.HOME = Path(tmp)
               with patch.object(app, "models", return_value=[]), patch.object(app, "check_codex", return_value="Fixture connection"):
                   root = tk.Tk()
-                  root.withdraw()
                   desk = app.App(root)
-                  root.update()
+                  for geometry in ("1100x740", "850x680"):
+                      root.geometry(geometry)
+                      desk.status.set("Waiting for fresh TradeLens data: published 30 Nov 09:27 MYT (420 min old; limit 30 min). Upstream scanner delayed. Retrying every 60 seconds.")
+                      root.update()
+                      assert desk.detail.winfo_height() >= 60, (geometry, desk.detail.winfo_height())
+                      assert desk.detail.winfo_rooty() + desk.detail.winfo_height() <= root.winfo_rooty() + root.winfo_height(), geometry
+                  desk.log("Fixture network failure")
+                  desk.copy_details()
+                  assert "Fixture network failure" in root.clipboard_get()
                   desk.close()
       - name: Install build tool
         run: python -m pip install "pyinstaller>=6,<7"
@@ -47,3 +54,4 @@ jobs:
             dist/TradeLensAI.exe
             TradeLensBot/README.md
           retention-days: 14
+

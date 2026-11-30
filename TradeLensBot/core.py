@@ -47,7 +47,7 @@ def fresh(start, tf, now):
 
 def read_json(url, payload=None, timeout=20, max_bytes=5_000_000):
     raw = json.dumps(payload, allow_nan=False).encode() if payload is not None else None
-    request = Request(url, data=raw, headers={"User-Agent": "TradeLensAI/0.1", "Content-Type": "application/json"})
+    request = Request(url, data=raw, headers={"User-Agent": "TradeLensAI/0.3", "Cache-Control": "no-cache", "Content-Type": "application/json"})
     with urlopen(request, timeout=timeout) as response:
         body = response.read(max_bytes + 1)
     if len(body) > max_bytes:
@@ -74,10 +74,17 @@ def news_gate(snapshot, pair, now):
     return True, ""
 
 
+class SnapshotNotReady(ValueError):
+    """The feed is valid JSON but too old (or ahead of the PC clock)."""
+
+
 def candidates(snapshot, now):
     age = now - epoch(snapshot.get("updated_at"))
     if not -60 <= age <= 1800:
-        raise ValueError("TradeLens snapshot stale; no analysis or paper entries")
+        when = datetime.fromtimestamp(epoch(snapshot["updated_at"]), timezone.utc).astimezone().strftime("%d %b %H:%M %Z")
+        if age < -60:
+            raise SnapshotNotReady("TradeLens snapshot is ahead of this PC clock (published " + when + "). Check the PC date/time.")
+        raise SnapshotNotReady("Waiting for fresh TradeLens data: published " + when + " (" + str(int(age // 60)) + " min old; limit 30 min). Upstream scanner delayed.")
     output = []
     for pair, row in snapshot.get("rows", {}).items():
         if pair not in PAIRS:
@@ -277,3 +284,4 @@ def evaluate(snapshot, signal, review, threshold, now):
     if review["decision"] != "PASS" or review["score"] < threshold:
         return False, "AI review did not pass the configured threshold"
     return True, "Passed for simulated entry only"
+
