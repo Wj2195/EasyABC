@@ -1,0 +1,26 @@
+name: TradeLens scanner checks
+on:
+  push:
+    branches-ignore: ["main"]
+    paths:
+      - "TradeLens/**"
+      - ".github/workflows/tradelens*.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r TradeLens/requirements.txt
+      - run: python -m unittest discover -s TradeLens -p 'test_*.py'
+        env:
+          PYTHONPATH: TradeLens
+      - run: node --test TradeLens/test_dashboard.cjs
