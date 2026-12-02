@@ -41,6 +41,9 @@ class AppTriggerTests(unittest.TestCase):
             self.desk.work("", 85, False, "Codex CLI", "")
             self.assertEqual(codex.call_count, 1)
             ollama.assert_not_called()
+            context = codex.call_args.args[0]["market_context"]
+            self.assertEqual(len(context["timeframes"]["15m"]["candles"]), 60)
+            self.assertTrue(Path(codex.call_args.kwargs["image_paths"][0]).is_file())
         records = self.desk.journal.records()
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0]["status"], "READY")
@@ -50,7 +53,7 @@ class AppTriggerTests(unittest.TestCase):
 
     def test_expiry_during_codex_review_is_saved_as_wait(self):
         now = [NOW]
-        def review(*_):
+        def review(*_, **__):
             now[0] += 1801
             return {"decision":"PASS","score":99,"reason":"Fixture only"}
         with patch.object(app, "HOME", self.home), patch.object(app.time, "time", side_effect=lambda:now[0]), \
@@ -98,3 +101,13 @@ class AppTriggerTests(unittest.TestCase):
             codex.assert_not_called()
         status = [v for k, v in self.desk.events.queue if k == "status"][-1]
         self.assertIn("Check the PC date/time", status)
+
+
+    def test_invalid_chart_data_never_reaches_codex(self):
+        broken = snapshot()
+        broken["rows"]["EUR/USD"]["timeframes"]["15m"]["candles"][-1]["o"] = 0
+        with patch.object(app, "HOME", self.home), patch.object(app.time, "time", return_value=NOW), \
+             patch.object(app, "fetch_snapshot", return_value=broken), patch.object(app, "analyse_codex") as codex:
+            self.desk.work("", 85, False)
+            codex.assert_not_called()
+        self.assertEqual(self.desk.journal.records(), [])

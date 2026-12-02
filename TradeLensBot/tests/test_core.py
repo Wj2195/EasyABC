@@ -20,7 +20,7 @@ def snapshot(pair="EUR/USD"):
     for tf, length in (("15m", 900), ("1h", 3600), ("1d", 86400)):
         start = NOW-length
         frames[tf] = {"status": "Updated", "candle_epoch": start, "candle_time": stamp(start),
-                      "price": 1.1, "candles": [{"h": 1.11, "l": 1.09, "c": 1.1} for _ in range(60)],
+                      "price": 1.1, "candles": [{"t": start - (59-i)*length, "o": 1.1, "h": 1.11, "l": 1.09, "c": 1.1} for i in range(60)],
                       "forecasts": {str(h): {"bias": "BUY", "up": 60, "down": 20, "sideways": 20}
                                     for h in (1, 3, 6, 12)}}
     return {"updated_at": stamp(NOW), "rows": {pair: {"timeframes": frames}},
@@ -175,3 +175,4 @@ class FeedFallbackTests(unittest.TestCase):
         with patch.object(core, "read_json", side_effect=[OSError("network fixture"), snapshot()]), \
              patch.object(core.time, "time", return_value=NOW):
             self.assertEqual(core.fetch_snapshot()["_feed_source"], "repository fallback")
+

@@ -1,8 +1,18 @@
+# Version 0.4: chart and candle review
+
+For every new eligible Codex CLI review, the app automatically creates a three-panel 15m / 1h / 1D candlestick chart from the snapshot's last 60 closed bars. It attaches that PNG using Codex CLI --image and sends the matching raw UTC OHLC candles, EMA20/50, Wilder RSI14 and ATR14, review clock, candle-close ages, and relevant calendar events with the configured news restriction window. Charts and indicators use the same underlying data; they are not independent evidence or live XM quotes. EMA50 is unavailable below 50 bars; a chart needs at least 20 valid closed bars per timeframe.
+
+Use **View chart** after selecting a new review in the table. The exact chart and JSON review context are saved under `%LOCALAPPDATA%\TradeLensAI\review-context\<signal-id>`. The review and exported result include these paths and the chart SHA256. Existing historical rows are retained and do not gain charts retroactively. Newly changed eligible candle signals will receive chart reviews automatically.
+
+Close the previous app, extract this ZIP, and open `dist/TradeLensAI.exe`. Leave provider as Codex CLI. Your existing Windows CLI login, settings, score threshold and journal are reused. Click Check connection, then Start monitoring. The connection test checks that CLI exec supports --image. The selected model must accept images; unsupported attachments/model errors pause monitoring and never silently fall back to a text-only review. A malformed or mismatched candle series blocks preparation. The app rechecks data freshness and news after Codex returns, so a chart does not override an expired signal.
+
+The score remains a qualitative research rating, not a calibrated probability. No browser or XM screen is opened for analysis. No broker execution is connected. The optional Ollama provider keeps its existing text-only mode; this chart feature is for Codex CLI. Building from source now requires `pip install -r TradeLensBot/requirements.txt` before running tests or PyInstaller.
+
 ## Version 0.3.1: Windows Codex discovery and feed fallback
 
 Detects Codex in standard npm, standalone installer and WinGet folders even when Explorer has an old PATH. A selected PowerShell shim uses its sibling codex.cmd through Node directly. Browse lets you select your installed CLI. If neither the app nor Get-Command codex can find it, install the Windows Codex CLI and sign in first; a browser ChatGPT session is not a local CLI installation.
 
-If the website feed is stale or unavailable, the app tries the same snapshot directly from the GitHub repository. This bypasses a failed Pages deployment, not freshness validation; both routes must have actual fresh data for analysis. The log identifies the selected feed source.
+If the website feed is stale or unavailable, the app tries the same snapshot directly from the GitHub repository. This bypasses a failed Pages deployment, not freshness validation; a snapshot must contain genuinely fresh data before analysis. The log identifies the selected feed source.
 
 ## Version 0.3: visible diagnostics
 
@@ -12,7 +22,7 @@ A snapshot older than 30 minutes shows Waiting for fresh TradeLens data, its pub
 
 Close the previous executable before opening this version. Existing settings and the paper journal remain in %LOCALAPPDATA%\TradeLensAI. For a connection failure, click Check connection and then Copy details to share the error (do not send passwords).
 
-# TradeLens AI Desk 0.2 — Codex analysis trigger
+# TradeLens AI Desk 0.4 — Charts and Codex review
 
 Independent desktop software which reads the existing public TradeLens snapshot,
 starts a separate Codex CLI review for eligible signals, notifies you inside the app,
@@ -135,4 +145,5 @@ Build from the repository root:
 - XM's documented MT5 / Expert Advisor route: https://www.xm.com/mt5
 
 The XM connector is deliberately not assumed to work with the XM App.
+
 

@@ -18,7 +18,7 @@ args = sys.argv[1:]
 if '--version' in args:
     print('codex test transport fixture');sys.exit(0)
 if '--help' in args:
-    print('--ignore-user-config --output-schema --output-last-message --ephemeral');sys.exit(0)
+    print('--ignore-user-config --output-schema --output-last-message --ephemeral --image');sys.exit(0)
 if args[:2] == ['login', 'status']:
     print('Sensitive account detail which must not be displayed');sys.exit(0)
 prompt = sys.stdin.read()
@@ -27,6 +27,12 @@ assert args[args.index('--sandbox')+1] == 'read-only'
 assert '--ignore-user-config' in args and '--ephemeral' in args
 assert args[-1] == '-'
 assert 'SIGNAL_DATA_BEGIN' in prompt and 'Do not place trades' in prompt
+signal = json.loads(prompt.split('SIGNAL_DATA_BEGIN' + chr(10), 1)[1].split(chr(10) + 'SIGNAL_DATA_END', 1)[0])
+if 'market_context' in signal:
+    assert '--image' in args and args[-2] == '--'
+    picture = pathlib.Path(args[args.index('--image')+1])
+    assert picture.read_bytes().startswith(bytes([137,80,78,71,13,10,26,10]))
+    assert len(signal['market_context']['timeframes']['15m']['candles']) == 60
 if 'SLOW_FIXTURE' in prompt:
     time.sleep(10)
 if 'NONZERO_FIXTURE' in prompt:
@@ -61,6 +67,21 @@ class CodexBridgeTests(unittest.TestCase):
         result = bridge.analyse_codex(self.signal)
         self.assertEqual(result['decision'], 'WAIT')
         self.assertEqual(result['score'], 42)
+
+    def test_chart_and_ohlc_travel_together_to_cli(self):
+        from chart_context import prepare_review
+        enriched, evidence = prepare_review(snapshot(), self.signal, NOW, self.tmp.name)
+        result = bridge.analyse_codex(enriched, image_paths=[evidence["chart"]])
+        self.assertEqual(result["score"], 42)
+
+    def test_chart_context_without_image_or_with_bad_image_never_launches(self):
+        with patch.object(bridge.subprocess, "Popen") as launch:
+            with self.assertRaises(bridge.CodexError):
+                bridge.analyse_codex({**self.signal, "market_context": {}})
+            bad = Path(self.tmp.name) / "bad.png"; bad.write_text("not an image")
+            with self.assertRaises(bridge.CodexError):
+                bridge.analyse_codex(self.signal, image_paths=[bad])
+            launch.assert_not_called()
 
     def test_diagnostic_does_not_display_login_details(self):
         status = bridge.check_codex()
@@ -150,4 +171,5 @@ class ResolutionAndExportTests(unittest.TestCase):
             self.assertEqual(list(result.parent.glob('*.tmp')), [])
             with self.assertRaises(ValueError):
                 export_analysis(tmp, {**signal, 'id':'../escape'}, {}, 'WAIT', 'Codex CLI', NOW)
+
 

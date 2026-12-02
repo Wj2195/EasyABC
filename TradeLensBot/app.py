@@ -2,6 +2,7 @@
 import json
 import os
 import queue
+import re
 import threading
 import time
 import tkinter as tk
@@ -12,6 +13,7 @@ import webbrowser
 from core import Journal, analyse, candidates, evaluate, fetch_snapshot, models, paper_levels, SnapshotNotReady
 from codex_bridge import analyse_codex, check_codex, AnalysisCancelled, CodexError
 from analysis_export import export_analysis
+from chart_context import prepare_review
 
 HOME = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "TradeLensAI"
 
@@ -19,7 +21,7 @@ HOME = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "TradeLensAI"
 class App:
     def __init__(self, root):
         self.root = root
-        self.root.title("TradeLens AI Desk 0.3.1 — Codex Analysis")
+        self.root.title("TradeLens AI Desk 0.4 — Codex Analysis")
         self.root.geometry("1100x740")
         self.root.minsize(850, 680)
         self.events = queue.Queue()
@@ -51,7 +53,7 @@ class App:
         frame = ttk.Frame(self.root, padding=16)
         frame.pack(fill="both", expand=True)
         ttk.Label(frame, text="TradeLens AI Desk", font=("Segoe UI", 21, "bold")).pack(anchor="w")
-        ttk.Label(frame, text="TradeLens → Codex CLI → Saved analysis • Gold excluded • No broker execution",
+        ttk.Label(frame, text="TradeLens → Charts + candles → Codex review • Gold excluded • No broker execution",
                   font=("Segoe UI", 11)).pack(anchor="w", pady=(3, 12))
         ttk.Label(frame, text="XM App execution: NOT CONNECTED. No login credentials or real orders are sent.",
                   foreground="#a23a12").pack(anchor="w", pady=5)
@@ -75,7 +77,7 @@ class App:
         actions = ttk.Frame(frame)
         actions.pack(fill="x", pady=8)
         for label, command in [("Start monitoring", self.start), ("Check now", self.check),
-                               ("Stop", self.halt), ("Open TradeLens", lambda: webbrowser.open("https://wj2195.github.io/EasyABC/TradeLens/"))]:
+                               ("Stop", self.halt), ("View chart", self.view_chart), ("Open TradeLens", lambda: webbrowser.open("https://wj2195.github.io/EasyABC/TradeLens/"))]:
             ttk.Button(actions, text=label, command=command).pack(side="left", padx=(0, 8))
         ttk.Label(frame, textvariable=self.status, wraplength=1000).pack(anchor="w", pady=5)
         ttk.Label(frame, text="Checks every 60 seconds while this app is open. The upstream scanner can be delayed.",
@@ -208,13 +210,21 @@ class App:
                     continue
                 count += 1
                 self.events.put(("status", "Analysing " + signal["pair"] + " with " + provider + (" / " + model if model else "")))
-                review = (analyse_codex(signal, model, codex_path, self.cancel_analysis)
-                          if provider == "Codex CLI" else analyse(signal, model))
+                evidence = {}
+                if provider == "Codex CLI":
+                    review_signal, evidence = prepare_review(snapshot, signal, time.time(), HOME)
+                    self.events.put(("log", "Chart + OHLC + indicators prepared: " + evidence["chart"]))
+                    if self.cancel_analysis.is_set():
+                        raise AnalysisCancelled("Analysis cancelled after chart preparation.")
+                    review = analyse_codex(review_signal, model, codex_path, self.cancel_analysis,
+                                           image_paths=[evidence["chart"]])
+                else:
+                    review = analyse(signal, model)
                 if self.cancel_analysis.is_set():
                     raise AnalysisCancelled("Analysis cancelled; result discarded.")
                 now = time.time()
                 passed, reason = evaluate(snapshot, signal, review, threshold, now)
-                data = {"review": review, "reason": reason, "snapshot_at": signal["snapshot_at"], "provider": provider}
+                data = {"review": review, "reason": reason, "snapshot_at": signal["snapshot_at"], "provider": provider, "evidence": evidence}
                 status = "WAIT"
                 if passed:
                     data["levels"] = paper_levels(snapshot, signal, now)
@@ -251,6 +261,21 @@ class App:
                 return "" if value is None else format(value, ".3f" if record["pair"].endswith("/JPY") else ".5f")
             self.table.insert("", "end", iid=key, values=(record["pair"], record["direction"], record["status"],
                 data.get("review", {}).get("score", ""), price("entry"), price("tp"), price("sl")))
+
+    def view_chart(self):
+        selection = self.table.selection()
+        if not selection or not re.fullmatch(r"[0-9a-f]{64}", selection[0]):
+            messagebox.showinfo("View chart", "Select a review in the results table first.")
+            return
+        # Derive the path locally rather than opening a URL/path from journal data.
+        chart = HOME / "review-context" / selection[0] / "chart.png"
+        if not chart.is_file():
+            messagebox.showinfo("View chart", "No chart was saved for this review. New Codex reviews in version 0.4 include charts.")
+            return
+        if os.name == "nt":
+            os.startfile(str(chart))
+        else:
+            webbrowser.open(chart.as_uri())
 
     def show_detail(self, _=None):
         selection = self.table.selection()
@@ -302,4 +327,5 @@ if __name__ == "__main__":
     ttk.Style(window).theme_use("clam")
     App(window)
     window.mainloop()
+
 
