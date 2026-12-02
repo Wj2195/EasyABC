@@ -150,3 +150,13 @@ Expert data is stored in the snapshot under `experts`; refresh state is under
 `expert_watch`. Fetching occurs after existing Telegram delivery decisions.
 It does not change technical consensus, send expert-trade notifications or
 execute/copy orders. Set `enable_expert_watch: false` in `config.json` to disable it.
+
+
+
+## Continuous scanner recovery
+
+The scanner workflow requests its next run five minutes after the current scan and Pages deployment finish (or fail). This uses a repository-scoped temporary GITHUB_TOKEN with actions:write only in the continuation job. The existing cron remains a recovery fallback. It avoids relying on cron for every update, but GitHub service outages and queued runners can still delay either route. No strict execution-time guarantee is implied.
+
+The workflow concurrency group permits one active scan workflow and one pending workflow. A Pages artifact includes the run ID and attempt so rerunning a scan cannot cause an ambiguous duplicate artifact name. A failed scan/publish still reaches continuation; cancelling a workflow skips it.
+
+To stop continuous requests, set `continuous_scans` to `false` in `TradeLens/config.json` on main. The job checks that setting both before and after its five-minute wait. The backup cron still scans independently. Disable the TradeLens Forex scanner workflow in GitHub Actions to stop all scans. Run the workflow once manually, or push a scanner/config/workflow change to main, to restart after re-enabling continuity. No personal access token or new third-party scheduler is needed. Existing freshness and news checks are unchanged.
