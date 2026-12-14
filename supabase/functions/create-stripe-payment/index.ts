@@ -199,8 +199,8 @@ Deno.serve(async (req) => {
           customer_email: customerEmail,
           client_reference_id: order.id,
           "metadata[order_id]": order.id,
-          success_url: siteUrl,
-          cancel_url: siteUrl,
+          success_url: `${siteUrl}${siteUrl.includes("?") ? "&" : "?"}payment_return=success&order_id=${order.id}`,
+          cancel_url: `${siteUrl}${siteUrl.includes("?") ? "&" : "?"}payment_return=cancelled&order_id=${order.id}`,
           expires_at: String(Math.floor(expiresAt.getTime() / 1000)),
         });
         orderItems.forEach((item, i) => {
