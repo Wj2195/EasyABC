@@ -1,105 +1,468 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js";
-import {createHauntings} from "./hauntings.js?v=3";
-import {createMonsterBody} from "./monsters.js?v=3";
-const $=id=>document.getElementById(id), mobile=('ontouchstart'in window)||matchMedia('(pointer:coarse)').matches;
-if(mobile){document.body.classList.add('mobile');$('mobile').classList.remove('hidden')}
-const renderer=new THREE.WebGLRenderer({antialias:!mobile,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;$('game').append(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x090d11);scene.fog=new THREE.FogExp2(0x070b0f,.053);
-const camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.08,75);camera.rotation.order="YXZ";
-const ambient=new THREE.HemisphereLight(0x66809b,0x1d1516,.62);scene.add(ambient);
-const torch=new THREE.SpotLight(0xf7e9d4,13,22,Math.PI/6,.45,1.3);torch.position.set(0,-.1,0);camera.add(torch);torch.target.position.set(0,-.04,-4);camera.add(torch.target);scene.add(camera);
-const mat=(color,roughness=.93)=>new THREE.MeshStandardMaterial({color,roughness});
-const wallmat=mat(0x505760), floorMat=mat(0x323b42), ceilmat=mat(0x373b42), trimMat=mat(0x24272b), doorMat=mat(0x534b45), redMat=new THREE.MeshBasicMaterial({color:0x782d2d}), glowMat=new THREE.MeshBasicMaterial({color:0xffbc82});
-const geoBox=new THREE.BoxGeometry(1,1,1);
-const solid=[],objects=[],doors=[],lights=[],enemies=[],props=[];
-function block(x,y,z,w,h,d,m,solidFlag=false){const o=new THREE.Mesh(geoBox,m);o.position.set(x,y,z);o.scale.set(w,h,d);scene.add(o);if(solidFlag)solid.push({x,z,w,d});return o}
-const levels=[
-["###############","###....#......#","#......#..###.#","#......#......#","#.............#","#.##.####.##..#","#.##......##..#","#.............#","#....####.....#","#.............#","#.###......#..#","#.....#.......#","###############"],
-["###############","#.............#","#.###....###..#","#.............#","#....###......#","#.............#","#.#......###..#","#.............#","#...####......#","#.............#","#......###....#","#.............#","###############"]
-];
-const cell=3.6,baseX=-25.2,baseZ=-21.6;let floor=0,map=[],wallParts=[],floorParts=[],propParts=[],state=null,playing=false,paused=true,keys={},yaw=0,pitch=0,interactTarget=null,last=performance.now(),audioCtx=null,noise=0,noisePos=null,hauntTimer=18,overlayOpen=false,joystick={x:0,y:0},mobRun=false,mobCrouch=false,ambientNodes=[];
-const hauntings=createHauntings(THREE,scene,()=>({state,camera,yaw}),kind=>{tone(kind===2?46:kind===1?67:91,.75,.13,"sawtooth");if(kind===2)speak("My darling... I can see you.",2.5)});
-const coords=(x,z)=>({x:baseX+x*cell,z:baseZ+z*cell}),grid=(x,z)=>({x:Math.round((x-baseX)/cell),z:Math.round((z-baseZ)/cell)});
-function valid(ix,iz){return ix>=0&&iz>=0&&ix<15&&iz<13&&levels[floor][iz][ix]==='.'}
-function collides(x,z,r=.33){const q=grid(x,z);if(!valid(q.x,q.z))return true;for(const o of solid)if(Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)return true;for(const d of doors)if(!d.open&&Math.abs(x-d.x)<.25+r&&Math.abs(z-d.z)<1.3+r)return true;return false}
-function openCell(x,z){return levels[floor][z]?.[x]==='.'}
-function label3(text,x,y,z,rot=0){const c=document.createElement('canvas');c.width=512;c.height=96;let ctx=c.getContext('2d');ctx.fillStyle='#d3d3c4';ctx.font='bold 31px Arial';ctx.textAlign='center';ctx.fillText(text,256,57);const texture=new THREE.CanvasTexture(c);const m=new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide});const p=new THREE.Mesh(new THREE.PlaneGeometry(3.1,.58),m);p.position.set(x,y,z);p.rotation.y=rot;scene.add(p);return p}
-function addInteract(kind,name,x,z,callback,color=0x8992a0){const m=block(x,.55,z,.65,1.1,.52,mat(color),false);m.userData={kind,name,callback};objects.push(m);return m}
-function spawnProp(x,z,type="chair",movable=true){const col=type==="bed"?0x6f6e70:type==="trolley"?0x676e72:0x66605a, w=type==="bed"?1.15:.8,d=type==="bed"?2.3:.7,h=type==="bed"?.55:type==="trolley"?.9:.6;
-const obj=block(x,h/2,z,w,h,d,mat(col));obj.userData={kind:"prop",name:type==="bed"?"Hospital Bed":type==="trolley"?"Medical Trolley":"Chair",movable,weight:type==="bed"?3:1};props.push(obj);objects.push(obj);return obj}
-function lamp(x,z,bad=false){const mesh=block(x,3.4,z,.9,.06,.28,mat(bad?0x5b1e20:0xb4b7ae));const p=new THREE.PointLight(bad?0xc22d26:0x91b9d0,bad?1.2:1.4,8,2);p.position.set(x,3.1,z);scene.add(p);lights.push({p,bad,phase:Math.random()*10});}
-function makeLevel(n){hauntings.clear();floor=n;for(const child of [...scene.children])if(child!==camera&&child!==ambient)scene.remove(child);solid.length=objects.length=doors.length=lights.length=props.length=enemies.length=0;scene.add(camera);scene.add(ambient);torch.visible=state?.battery>0&&state?.light;
-for(let z=0;z<13;z++)for(let x=0;x<15;x++){if(!openCell(x,z))continue;const p=coords(x,z);block(p.x,-.16,p.z,cell,.3,cell,floorMat);block(p.x,3.55,p.z,cell,.2,cell,ceilmat);
-for(const [dx,dz,angle] of [[0,-1,0],[0,1,0],[-1,0,1],[1,0,1]]){if(openCell(x+dx,z+dz))continue;let wx=p.x+dx*cell/2,wz=p.z+dz*cell/2;let w=angle? .22:cell,d=angle?cell:.22;block(wx,1.7,wz,w,3.4,d,wallmat,true);block(wx,.16,wz,w+.04,.15,d+.04,trimMat)}}
-const positions=floor===0?[[3,2,"WARD 013"],[7,4,"RECEPTION"],[11,3,"SECURITY"],[4,7,"NURSES STATION"],[11,9,"BASEMENT ACCESS"],[2,10,"AMBULANCE EXIT"]]:[[3,2,"MORGUE"],[9,3,"RECORDS"],[6,7,"GENERATOR"],[11,10,"STAIRS"]];
-for(const [x,z,name] of positions){const p=coords(x,z);label3(name,p.x,2.6,p.z)}
-const lamps=floor===0?[[3,2],[7,4],[11,3],[5,7],[10,9]]:[[3,2],[9,3],[6,7],[11,10]];for(let i=0;i<lamps.length;i++){const p=coords(...lamps[i]);lamp(p.x,p.z,i===2)}
-for(const [x,z,kind] of (floor===0?[[2,2,"bed"],[4,2,"bed"],[4,8,"trolley"],[10,4,"chair"],[11,7,"trolley"],[8,10,"chair"]]:[[2,3,"bed"],[5,5,"trolley"],[8,7,"chair"],[10,9,"trolley"]])){const p=coords(x,z);spawnProp(p.x+.55,p.z+.6,kind)}
-const p=(x,z)=>coords(x,z);
-if(floor===0){
- let v=p(3,3);addInteract("note","Read Patient Wristband",v.x,v.z,()=>{state.memory=true;toast("PATIENT 013 — Name Unknown. Ward 13.",6);speak("Where am I? ... What happened here?")},0x8d8c7e);
- v=p(7,4);addInteract("map","Hospital Floor Plan",v.x+.9,v.z,()=>{state.map=true;toast("GROUND FLOOR MAP RECOVERED",4);speak("A map... maybe I can get out of here.")},0x5f808b);
- v=p(11,3);addInteract("card","Security Access Card",v.x,v.z,()=>{state.card=true;toast("SECURITY ACCESS CARD COLLECTED");speak("I should find the basement.")},0xb7ab80);
- v=p(11,9);addInteract("stairs","Basement Stairwell",v.x,v.z,()=>{if(!state.card){toast("RESTRICTED ACCESS — SECURITY CARD REQUIRED");return}state.floor=1;state.x=pCoord(11,10,1).x;state.z=pCoord(11,10,1).z;makeLevel(1);toast("BASEMENT B1 — THE AIR GROWS COLDER",5)},0x444f5b);
- v=p(2,9);addInteract("exit","Ambulance Bay Exit",v.x,v.z,()=>{if(!state.power){toast("EMERGENCY SHUTTERS REQUIRE BACKUP POWER");return}state.won=true;win()},0x60564b);
-}else{
- let v=p(6,7);addInteract("generator","Backup Generator",v.x,v.z,()=>{if(!state.fuse){toast("GENERATOR: MISSING FUSE");return}state.power=true;toast("EMERGENCY POWER RESTORED — RETURN TO THE MAIN EXIT",7);speak("It works... I need to get out now.");pulse(.4)},0x566254);
- v=p(9,3);addInteract("fuse","Replacement Fuse",v.x,v.z,()=>{state.fuse=true;toast("REPLACEMENT FUSE OBTAINED");speak("This should fit the generator.")},0xa08f5c);
- v=p(11,10);addInteract("stairs","Stairs to Ground Floor",v.x,v.z,()=>{state.floor=0;state.x=pCoord(11,9,0).x;state.z=pCoord(11,9,0).z;makeLevel(0);toast("GROUND FLOOR",3)},0x4c575e);
+import {assets,Lens} from './film.js'
+import {dress} from './ward.js'
+import {figure} from './monsters.js'
+import {Run,fresh,goal,restore,modes} from './hauntings.js'
+import {zone,clamp,dist,damp} from './plan.js'
+import {Sound} from './audio.js'
+
+const $=id=>document.getElementById(id)
+const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
+const touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0&&!matchMedia('(pointer: fine)').matches
+const canvas=$('game'),content=$('content'),overlay=$('overlay')
+const saveKey='ward13.mercy.1',prefKey='ward13.preferences'
+const get=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
+const put=(key,obj)=>{try{localStorage.setItem(key,JSON.stringify(obj));return true}catch{return false}}
+const pref=Object.assign({quality:touch?'Balanced':'Ultra',volume:76,look:50,captions:true,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,steady:false},get(prefKey)||{})
+const sound=new Sound(pref)
+const bank=assets().then(data=>({data})).catch(error=>({error}))
+let saved=restore(get(saveKey)??get('ward13.save')),status='title',screen='',run,lens,world,actor,phantom
+let pendingCheckpoint=false,busy=false,keys={},stick={x:0,z:0},stickId=null,drag=null,sprint=false,duck=false,holding=false
+let previous=performance.now(),count=0,fpsTime=0,nextLevel,escapeTime=0
+let wantLock=false,activePanel=null,timers={},lastSave=0
+const {sin,cos,PI}=Math
+const difficulty={Story:'Explore at your own pace. Hunters are slower and less likely to notice you.',Survival:'Listen for footsteps. Sprinting will draw attention, and light can give you away.',Nightmare:'Hunters move faster, hear farther and can catch you in two strikes.'}
+const savePrefs=()=>put(prefKey,pref)
+function setText(id,value){if($(id).textContent!==value)$(id).textContent=value}
+function delayedText(id,value,sec=3){
+ clearTimeout(timers[id]);setText(id,value)
+ timers[id]=setTimeout(()=>setText(id,''),sec*1000)
 }
-for(let i=0;i<8;i++){const ix=(i*7+3)%12+1, iz=(i*5+2)%10+1;if(!openCell(ix,iz))continue;const pt=p(ix,iz);if(Math.hypot(pt.x-state.x,pt.z-state.z)<4)continue;const item=addInteract("loot",i%3===0?"First Aid Kit":i%3===1?"Battery Pack":"Glass Bottle",pt.x+.35,pt.z-.4,()=>{const type=i%3===0?"med":i%3===1?"battery":"bottle";if((state.items[type]||0)>=5){toast("ITEM STACK FULL");return}state.items[type]=(state.items[type]||0)+1;toast("COLLECTED: "+(type==="med"?"FIRST AID KIT":type==="battery"?"BATTERY PACK":"GLASS BOTTLE"))},0x77706a);item.scale.set(.35,.4,.3)}
-const en=floor===0?p(4,7):p(8,8);spawnEnemy(en.x,en.z,floor===0?"nurse":"patient");
+function displayTitle(){
+ $('continue').hidden=!saved
+ $('continue').classList.toggle('primary',!!saved)
+ $('newGame').classList.toggle('primary',!saved)
+ const mute=pref.volume===0
+ $('muteBtn').innerHTML=icon(mute?'mute':'sound');$('muteBtn').title=mute?'Unmute game sounds':'Mute game sounds'
+ $('muteBtn').setAttribute('aria-label',$('muteBtn').title)
+ $('full').hidden=!document.fullscreenEnabled
 }
-function pCoord(x,z){return coords(x,z)}
-function spawnEnemy(x,z,type){const g=createMonsterBody(THREE,type);g.position.set(x,0,z);scene.add(g);enemies.push({g,type,x,z,state:"patrol",target:null,alert:0,search:0,cooldown:0})}
-function noiseEvent(x,z,n){noise=n;noisePos={x,z};setTimeout(()=>{noise=Math.max(0,noise-.4)},1200)}
-function speaker(){if(!audioCtx){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(audioCtx?.state==='suspended')audioCtx.resume().catch(()=>{})}
-function tone(freq=120,dur=.3,vol=.08,type="sine"){if(!audioCtx)return;const o=audioCtx.createOscillator(),gain=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);gain.gain.setValueAtTime(vol,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+dur);o.connect(gain);gain.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}
-function speak(s,d=3){$('subtitle').textContent=s;$('subtitle').style.opacity=1;clearTimeout(speak.timer);speak.timer=setTimeout(()=>$('subtitle').style.opacity=0,d*1000)}
-function toast(s,d=3){$('storyToast').textContent=s;$('storyToast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('storyToast').style.opacity=0,d*1000)}
-function pulse(n=.7){$('flash').style.opacity=n;setTimeout(()=>$('flash').style.opacity=0,150)}
-function updateObjective(){const s=state;return !s.memory?"Inspect your patient wristband":!s.map?"Find the hospital floor plan":!s.card?"Find the Security Access Card":!s.fuse?"Locate the fuse in Basement Records":!s.power?"Restore power at the basement generator":"Escape through the Ambulance Bay"}
-function fresh(){return {sex:$('sex').value,difficulty:$('difficulty').value,x:pCoord(3,3,0).x,z:pCoord(3,3,0).z,floor:0,hp:100,battery:100,stamina:100,light:true,memory:false,map:false,card:false,fuse:false,power:false,items:{med:1,battery:1,bottle:2,flare:1},threat:0,seconds:0,captures:0,won:false,lastSave:Date.now()}}
-function save(){if(!state||state.won)return;try{state.yaw=yaw;state.pitch=pitch;state.lastSave=Date.now();localStorage.setItem("ward13.save",JSON.stringify(state));$('continue').disabled=false;toast("PROGRESS SAVED",1.3)}catch(e){toast("SAVE FAILED — CHECK BROWSER STORAGE")}}
-function start(continued=false){speaker();try{state=continued?JSON.parse(localStorage.getItem("ward13.save")):fresh();if(!state||state.won)state=fresh()}catch(e){state=fresh()}yaw=state.yaw||0;pitch=state.pitch||0;hauntTimer=5.5+Math.random()*5;makeLevel(state.floor);camera.position.set(state.x,1.62,state.z);$('menu').classList.add("hidden");$('hud').classList.remove("hidden");playing=true;paused=false;overlayOpen=false;setupMobile();if(!mobile)renderer.domElement.requestPointerLock?.();speak(continued?"I have to keep going.":"Where am I? ... Who's there?",4);toast(continued?"YOU ARE STILL TRAPPED":"SAINT MERCY HOSPITAL — 12:13 A.M.",5);last=performance.now()}
-function showPanel(title,html){overlayOpen=true;paused=true;$('panelTitle').textContent=title;$('panelContent').innerHTML=html;$('panel').classList.remove("hidden");if(document.pointerLockElement)document.exitPointerLock()}
-function hidePanel(){$('panel').classList.add("hidden");overlayOpen=false;paused=false;last=performance.now();if(!mobile&&playing)renderer.domElement.requestPointerLock?.()}
-function showInventory(){if(!playing)return;const slots=Object.entries(state.items).map(([k,v])=>'<div class="invrow">'+k.toUpperCase()+' ×'+v+' <button data-use="'+k+'">USE</button></div>').join('');showPanel("INVENTORY — SIX SLOTS",'<p>Flashlight: '+Math.round(state.battery)+'% · Health: '+Math.round(state.hp)+'/100</p>'+slots+'<p>KEY ITEMS: '+[state.card?"Security Access Card":null,state.fuse?"Replacement Fuse":null,state.map?"Hospital Map":null].filter(Boolean).join(", ")+'</p><button id="saveInv">SAVE GAME</button>');$('panelContent').querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{useItem(b.dataset.use);hidePanel()});$('saveInv').onclick=()=>save()}
-function useItem(t){if(!state.items[t]){toast("NONE AVAILABLE");return}if(t==="med"){if(state.hp>=100)return;state.hp=Math.min(100,state.hp+45)}else if(t==="battery"){if(state.battery>=98)return;state.battery=Math.min(100,state.battery+65)}else if(t==="flare"){state.hauntRepel=7;tone(450,.6)}else if(t==="bottle"){throwItem();return}else return;state.items[t]--;toast(t.toUpperCase()+" USED")}
-function showMap(){if(!state.map){toast("NO MAP RECOVERED");return}let html='<p>Hospital floor plan · Your position marked in red. Monsters are not shown.</p><div style="display:grid;grid-template-columns:repeat(15,16px);gap:1px;max-width:100%;overflow:auto">';const pos=grid(state.x,state.z);for(let z=0;z<13;z++)for(let x=0;x<15;x++){const c=levels[floor][z][x],self=x===pos.x&&z===pos.z;html+='<div style="width:16px;height:16px;background:'+(self?'#b14747':c==='#'?'#33383d':'#86919a')+'"></div>'}html+='</div><p>GROUND FLOOR: Ward, Reception, Security, Nurse Station, Basement Stairs, Ambulance Exit.<br>BASEMENT: Morgue, Archives, Generator, Stairwell.</p>';showPanel("HOSPITAL MAP — "+(floor===0?"GROUND FLOOR":"BASEMENT B1"),html)}
-function menuPanel(){if(!playing)return;showPanel("GAME PAUSED",'<p>Patient 013 · '+state.difficulty+' Mode</p><div class="choice"><button id="resumeBtn">RESUME</button><button id="manualSave">SAVE GAME</button><button id="viewMap">MAP</button><button id="viewBag">INVENTORY</button></div><p>Change difficulty while safe:</p><select id="newDiff"><option>Story</option><option>Survival</option><option>Nightmare</option></select><div class="choice"><button id="applyDiff">APPLY DIFFICULTY</button><button id="returnTitle">MAIN MENU</button></div><p>PC: WASD, mouse, E, F, Shift, Ctrl, G, H, M, I, Esc.</p>');$('newDiff').value=state.difficulty;$('resumeBtn').onclick=hidePanel;$('manualSave').onclick=save;$('viewMap').onclick=showMap;$('viewBag').onclick=showInventory;$('applyDiff').onclick=()=>{if(enemies.some(e=>e.state==="chase"&&Math.hypot(e.x-state.x,e.z-state.z)<15)){toast("CANNOT CHANGE DURING DANGER");return}state.difficulty=$('newDiff').value;toast("DIFFICULTY: "+state.difficulty);hidePanel()};$('returnTitle').onclick=()=>{save();hidePanel();playing=false;paused=true;$('menu').classList.remove("hidden");$('hud').classList.add("hidden");if(document.pointerLockElement)document.exitPointerLock()}}
-function interact(){if(!playing||paused||state.captured)return;let near=null,best=2.3;for(const o of objects){if(o.userData?.done)continue;const dx=o.position.x-state.x,dz=o.position.z-state.z,dist=Math.hypot(dx,dz);if(dist>best)continue;const forward={x:-Math.sin(yaw),z:-Math.cos(yaw)};if((dx*forward.x+dz*forward.z)/Math.max(.01,dist)<.15)continue;best=dist;near=o}if(!near)return;const u=near.userData;if(u.kind==="prop"){const vx=Math.sin(yaw)*-.85,vz=Math.cos(yaw)*-.85;let nx=near.position.x+vx,nz=near.position.z+vz;if(!collides(nx,nz,.35)){near.position.x=nx;near.position.z=nz;noiseEvent(nx,nz,.45);toast("MOVED "+u.name.toUpperCase(),1)}return}u.callback();if(["note","map","card","fuse","loot"].includes(u.kind)){u.done=true;near.visible=false}if(["note","map","card","fuse","loot"].includes(u.kind)){u.done=true;near.visible=false}save()}
-function throwItem(){if(!state.items.bottle){toast("NO BOTTLES TO THROW");return}state.items.bottle--;const bx=state.x-Math.sin(yaw)*5,bz=state.z-Math.cos(yaw)*5;noiseEvent(bx,bz,.98);tone(350,.11,.14,"sawtooth");toast("GLASS BREAKS IN THE DISTANCE",1.5)}
-function hide(){if(state.hidden){state.hidden=false;toast("YOU LEAVE YOUR HIDING PLACE",1);return}let o=props.find(p=>Math.hypot(p.position.x-state.x,p.position.z-state.z)<2.5);if(o){state.hidden=true;state.stamina=Math.max(20,state.stamina);toast("HIDDEN — HOLD SPACE TO CONTROL BREATH",3)}else toast("FIND A BED OR TROLLEY TO HIDE BEHIND",2)}
-function capture(){if(state.invuln>0)return;state.captures++;state.hp=Math.max(35,state.hp-30);pulse(.9);tone(60,1,.3,"sawtooth");speak("No... get away from me!",2.5);state.invuln=8;state.hidden=false;state.x=pCoord(3,3).x;state.z=pCoord(3,3).z;makeLevel(state.floor);toast("YOU WERE CAPTURED — YOU AWAKEN IN AN UNFAMILIAR WARD",6);save()}
-function win(){playing=false;paused=true;if(document.pointerLockElement)document.exitPointerLock();showPanel("YOU ESCAPED — PROTOTYPE ENDING",'<p>You raise the emergency shutters and stumble out into the night.</p><p>A woman whispers behind you: “You were always meant to come back.”</p><p><strong>WARD 13 · THE AWAKENING — END OF PROTOTYPE</strong></p><p>This is an early playable slice, not the full planned campaign.</p><button id="again">NEW GAME</button>');$('again').onclick=()=>{hidePanel();start(false)}}
-function updateEnemy(e,dt){const dist=Math.hypot(state.x-e.x,state.z-e.z),dif=state.difficulty,mul=dif==="Nightmare"?1.25:dif==="Story"?.72:1,seeDist=dif==="Nightmare"?7:dif==="Story"?3.8:5.3;let sees=dist<seeDist&&!state.hidden&&state.invuln<=0;
-if(state.hidden&&dist<1.7&&Math.random()<dt*.15*mul)sees=true;
-if(sees){e.alert=4.8;e.target={x:state.x,z:state.z};e.state="chase"}
-if(noisePos&&noise>.3&&Math.hypot(noisePos.x-e.x,noisePos.z-e.z)<8+noise*12){e.target={...noisePos};e.search=5*mul;if(!sees)e.state="search"}
-e.alert=Math.max(0,e.alert-dt);e.search=Math.max(0,e.search-dt);if(e.state==="chase"&&e.alert<=0)e.state="search";if(e.state==="search"&&e.search<=0)e.state="patrol";
-let dest=e.state==="chase"&&e.alert>0?e.target:e.target;
-if(!dest||Math.hypot(dest.x-e.x,dest.z-e.z)<1.3){const g=grid(e.x,e.z);const candidates=[];for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(valid(g.x+a,g.z+b)){const pt=coords(g.x+a,g.z+b);candidates.push(pt)}dest=candidates[Math.floor(Math.random()*candidates.length)]||{x:e.x,z:e.z};e.target=dest}
-const a=Math.atan2(dest.x-e.x,dest.z-e.z),spd=(e.type==="patient"?1.28:1.07)*(e.state==="chase"?1.65:1)*mul;let nx=e.x+Math.sin(a)*spd*dt,nz=e.z+Math.cos(a)*spd*dt;if(!collides(nx,nz,.22)){e.x=nx;e.z=nz}else{e.target=null;e.state="search";e.search=1}e.g.position.set(e.x,Math.sin(state.seconds*(e.type==="nurse"?2.8:5))*.035,e.z);e.g.rotation.y=a+Math.PI;const motion=e.g.userData.motion;if(motion?.head)motion.head.rotation.z=Math.sin(state.seconds*2.2)*.1;
-if(dist<.95&&state.invuln<=0){if(Math.random()<.8||state.hp>40)capture();else{state.hp=0;state.invuln=8;showPanel("GAME OVER",'<p>The shadows take Patient 013. Your last checkpoint is still available.</p><button id="retry">RESTART FROM CHECKPOINT</button>');$('retry').onclick=()=>{hidePanel();start(true)}}}
+function release(){
+ wantLock=false
+ if(document.pointerLockElement)document.exitPointerLock()
 }
-function updateUI(dt){$('hpFill').style.width=state.hp+'%';$('batteryText').textContent=Math.round(state.battery)+'%';$('staminaFill').style.width=state.stamina+'%';$('staminaRow').classList.toggle('hidden',state.stamina>=98);$('objectiveText').textContent=updateObjective();$('itemSlots').textContent='BOTTLES ×'+(state.items.bottle||0)+' · FIRST AID ×'+(state.items.med||0);$('locationLabel').textContent=floor===0?'GROUND FLOOR':'BASEMENT B1';const d=$('hurt');d.style.background=state.hp<35?'radial-gradient(ellipse,transparent 37%,rgba(111,20,23,.37))':'none';let closest=null,dd=2.3;for(const o of objects){if(!o.visible)continue;const dist=Math.hypot(o.position.x-state.x,o.position.z-state.z);const fx=-Math.sin(yaw),fz=-Math.cos(yaw);const dx=o.position.x-state.x,dz=o.position.z-state.z;if(dist<dd&&(dx*fx+dz*fz)/Math.max(.01,dist)>.15){dd=dist;closest=o}}$('hint').textContent=closest?'[E] '+(closest.userData.kind==="prop"?"Push "+closest.userData.name:closest.userData.name):state.hidden?'[H] Leave hiding place':''}
-function spectral(){if(!playing||paused)return;if(Math.random()<.9&&hauntings.appear(collides)){if(Math.random()<.3)speak("Don't look at her...",2.4);return}const opts=["A trolley squeals somewhere in the darkness.","You hear a woman crying beyond the wall.","A lullaby whispers through the ventilation.","Footsteps stop just outside the room.","Someone calls softly: Patient... zero one three..."];toast(opts[Math.floor(Math.random()*opts.length)],4);tone(80+Math.random()*120,1,.05,"sine");if(Math.random()<.2){pulse(.25);speak("Don't let her find you...",3)}}
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.045,(now-last)/1000||.016);last=now;if(!playing||paused){renderer.render(scene,camera);return}const pressed=k=>keys[k];let fx=0,fz=0;if(pressed("KeyW"))fz-=1;if(pressed("KeyS"))fz+=1;if(pressed("KeyA"))fx-=1;if(pressed("KeyD"))fx+=1;fx+=joystick.x;fz+=joystick.y;let len=Math.hypot(fx,fz);if(len>1){fx/=len;fz/=len}const crouch=pressed("ControlLeft")||mobCrouch,run=(pressed("ShiftLeft")||mobRun)&&state.stamina>5&&!state.hidden&&!crouch;let speed=state.hidden?0:crouch?1.45:run?4.3:2.5;
-const dx=(fx*Math.cos(yaw)+fz*Math.sin(yaw))*speed*dt,dz=(-fx*Math.sin(yaw)+fz*Math.cos(yaw))*speed*dt;
-if(!collides(state.x+dx,state.z))state.x+=dx;if(!collides(state.x,state.z+dz))state.z+=dz;camera.position.set(state.x,crouch||state.hidden?.95:1.62,state.z);camera.rotation.set(pitch,yaw,0);
-const moving=len>.1;if(moving){state.threat+=dt*.017;state.stamina=Math.max(0,state.stamina-(run?dt*16:0));if(run&&Math.random()<dt*2)noiseEvent(state.x,state.z,.42)}else state.stamina=Math.min(100,state.stamina+dt*17);if(!run)state.stamina=Math.min(100,state.stamina+dt*16);
-if(state.light&&state.battery>0){state.battery=Math.max(0,state.battery-dt*.13);torch.visible=true}else torch.visible=false;torch.intensity=state.battery<10?9+Math.random()*5:13;if(state.invuln>0)state.invuln-=dt;
-hauntTimer-=dt;if(hauntTimer<0){spectral();hauntTimer=9+Math.random()*14}
-for(const l of lights)l.p.intensity=(l.bad?1:1.3)*(Math.random()<.007?0:1);
-for(const e of enemies)updateEnemy(e,dt);hauntings.update(dt);state.seconds+=dt;updateUI(dt);if(Math.floor(state.seconds)%70===0&&Math.floor(state.seconds)!==state.savedAt){state.savedAt=Math.floor(state.seconds);try{localStorage.setItem("ward13.save",JSON.stringify({...state,yaw,pitch}))}catch(e){}}renderer.render(scene,camera)}
-window.addEventListener("keydown",e=>{keys[e.code]=true;if(["Space","ArrowUp","ArrowDown"].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==="KeyE")interact();if(e.code==="KeyF"&&state){state.light=!state.light}if(e.code==="KeyG"&&playing&&!paused)throwItem();if(e.code==="KeyH"&&playing&&!paused)hide();if(e.code==="KeyM"&&playing&&!paused)showMap();if(e.code==="KeyI"&&playing&&!paused)showInventory();if(e.code==="Escape"||e.code==="KeyP"){if(overlayOpen)hidePanel();else if(playing)menuPanel()}if(e.code==="Space"&&state?.hidden){state.breath=Math.max(0,(state.breath||100)-10)}});
-window.addEventListener("keyup",e=>keys[e.code]=false);window.addEventListener("blur",()=>{keys={}});
-document.addEventListener("mousemove",e=>{if(!playing||paused||document.pointerLockElement!==renderer.domElement)return;yaw-=e.movementX*.0024;pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*.0024))});
-renderer.domElement.addEventListener("click",()=>{if(playing&&!paused&&!mobile)renderer.domElement.requestPointerLock?.()});
-window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-$('newGame').onclick=()=>start(false);$('continue').onclick=()=>start(true);$('continue').disabled=!localStorage.getItem("ward13.save");$('howTo').onclick=()=>showPanel("HOW TO SURVIVE",'<p>WASD: Move · Mouse: Look · Shift: Sprint · Ctrl: Crouch · E: Interact · F: Flashlight · G: Throw Bottle · H: Hide near bed/trolley · M: Map · I: Inventory · Esc: Pause</p><p>Find your map and security card upstairs; enter the basement to retrieve a fuse and activate the generator; then escape through the ambulance bay.</p><p>This is an early playable prototype. Full campaign, co-op and final character artwork are not yet implemented.</p>');$('panelClose').onclick=()=>{hidePanel();if(!playing)$('menu').classList.remove("hidden")};
-function setupMobile(){if(!mobile)return;const stick=$('stick');let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e)});stick.addEventListener('pointermove',e=>{if(stickId===e.pointerId)stickMove(e)});for(const end of ['pointerup','pointercancel'])stick.addEventListener(end,e=>{if(e.pointerId===stickId){stickId=null;joystick.x=joystick.y=0;$('nub').style.transform='translate(0,0)'}});function stickMove(e){const r=stick.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2),l=Math.max(1,Math.hypot(x,y));joystick.x=x/l;joystick.y=y/l;$('nub').style.transform='translate('+joystick.x*30+'px,'+joystick.y*30+'px)'}
-let lastTouch=null;const look=$('touchLook');look.addEventListener('pointerdown',e=>{look.setPointerCapture(e.pointerId);lastTouch={x:e.clientX,y:e.clientY,id:e.pointerId}});look.addEventListener('pointermove',e=>{if(lastTouch?.id!==e.pointerId)return;yaw-=(e.clientX-lastTouch.x)*.006;pitch=Math.max(-1.35,Math.min(1.35,pitch-(e.clientY-lastTouch.y)*.006));lastTouch={x:e.clientX,y:e.clientY,id:e.pointerId}});look.addEventListener('pointerup',()=>lastTouch=null);
-document.querySelectorAll('#mobileButtons button').forEach(b=>{const act=b.dataset.act;if(act==="run"){b.addEventListener('pointerdown',()=>mobRun=true);for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>mobRun=false)}else b.addEventListener('click',()=>{if(act==="interact")interact();if(act==="crouch")mobCrouch=!mobCrouch;if(act==="flashlight")state.light=!state.light;if(act==="throw")throwItem();if(act==="hide")hide();if(act==="map")showMap();if(act==="inventory")showInventory();if(act==="pause")menuPanel()})})}
-requestAnimationFrame(loop);
+function take(){
+ if(touch||!canvas.requestPointerLock||document.pointerLockElement)return
+ wantLock=true
+ try{canvas.requestPointerLock()?.catch(()=>{wantLock=false})}catch{wantLock=false}
+}
+function resetInput(){
+ keys={};stick={x:0,z:0};drag=null;stickId=null;holding=false;duck=false;sprint=false
+ $('stick').firstElementChild.style.transform=''
+ document.querySelectorAll('#pad .on').forEach(b=>b.classList.remove('on'))
+}
+function closePanel(){
+ overlay.hidden=true;screen='';activePanel=null;setText('feedback','')
+}
+function resume(){
+ closePanel()
+ if(!run||status==='title')return
+ status='active';$('hud').hidden=false;previous=performance.now()
+ resetInput();canvas.focus();take();sound.unlock();sound.enable(true)
+}
+function back(){
+ if(screen==='lost'||screen==='won')return
+ if(activePanel==='pause')pause()
+ else if(activePanel==='title')closePanel()
+ else resume()
+}
+function title(){
+ status='title';run=null;closePanel();release();resetInput();sound.silence()
+ if(world){world.dispose();world=null}
+ $('hud').hidden=true;$('menu').hidden=false;$('loading').hidden=true
+ setText('message','');setText('subtitles','');displayTitle()
+}
+function save(manual=false){
+ if(!run?.safe){if(manual)setText('feedback','Get out of danger before saving.');return}
+ const ok=put(saveKey,run.s)
+ if(ok){saved=restore(run.s);lastSave=performance.now();pendingCheckpoint=false}
+ if(manual)setText('feedback',ok?'Checkpoint saved on this device.':'Storage unavailable. Export your save instead.')
+ if(!ok&&!manual)delayedText('message','Storage unavailable. Export your save from Pause.',4)
+}
+function button(id,text,primary=false){
+ return '<button id="'+id+'" class="'+(primary?'primary':'action')+'">'+text+(primary?icon('forward'):'')+'</button>'
+}
+const options=(list,value)=>list.map(x=>'<option'+(x===value?' selected':'')+'>'+x+'</option>').join('')
+const select=(id,title,values,value)=>'<div class="line"><label for="'+id+'">'+title+'</label><select id="'+id+'">'+options(values,value)+'</select></div>'
+function modal(id,tag,head,html,parent=null,locked=false){
+ if(status==='active')sound.enable(false)
+ if(status!=='title')status='paused'
+ resetInput();release();screen=id;activePanel=parent
+ $('hud').hidden=true;overlay.hidden=false;$('closeBtn').hidden=locked
+ $('panelTag').textContent=tag;$('heading').textContent=head;content.innerHTML=html
+ setText('feedback','');$('panel').scrollTop=0
+ const first=content.querySelector('select,button:not(:disabled),input')
+ first?.focus({preventScroll:true})
+}
+function newGame(){
+ modal('new','Saint Mercy Hospital   /   00:13','Patient 013',
+   '<p>You wake in a deserted hospital. The ambulance shutters are sealed. Restore power downstairs and find your way out.</p>'+
+   select('difficulty','Difficulty',modes,'Survival')+
+   select('sex','Patient',['Female','Male'],'Female')+
+   '<p id="modeCopy"></p><div class="row">'+button('enter','Enter ward',true)+'</div>'+
+   (saved?'<p class="aside">Starting over replaces your current checkpoint.</p>':''),'title')
+ const copy=()=>setText('modeCopy',difficulty[$('difficulty').value])
+ $('difficulty').onchange=copy;copy()
+ $('enter').onclick=()=>start(fresh($('difficulty').value,$('sex').value.toLowerCase()),false)
+}
+function instructions(parent='title'){
+ const lines=touch?[
+ ['Walk / look','Left stick / swipe the scene'],['Sprint / crouch','Tap the running or crouching figure'],['Use / push','Tap the hand'],['Light / throw','Tap the torch or bottle'],['Hide / emerge','Tap the crossed eye near cover'],['Hold breath','Hold the breath button while hidden'],['Map / bag / pause','Top right buttons']
+ ]:[
+ ['Move / look','W A S D  ·  Mouse or drag'],['Sprint / crouch','Shift  /  Ctrl or C'],['Interact / push','E'],['Flashlight / bottle','F  /  G'],['Hide / emerge','H near a bed, cart or locker'],['Hold breath','Space while hidden'],['Map / inventory','M  /  I'],['Pause','P or Esc']
+ ]
+ modal('help','Patient guide','How to play','<p>Face the wristband on the cart and interact. Recover the plan in Reception to see both floors. Follow your objective to escape.</p>'+
+   lines.map(([a,b])=>'<div class="line"><span>'+a+'</span><kbd>'+b+'</kbd></div>').join('')+
+   '<p class="aside">Crouch to quiet your steps. Throw a bottle to draw a hunter away, or use a flare from the bag to buy nine seconds. An apparition fades on its own. A hunter can follow you.</p><p class="aside">Contains sudden sounds, disturbing imagery and flickering lights. Steady lighting is available in Settings.</p>',parent)
+}
+function settings(parent='title'){
+ const slider=(id,label,min=0)=>'<div class="line"><label for="'+id+'">'+label+' · <span id="'+id+'Val">'+pref[id]+'</span></label><input id="'+id+'" type="range" min="'+min+'" max="100" value="'+pref[id]+'"></div>'
+ const check=(id,label)=>'<div class="line"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="checkbox" '+(pref[id]?'checked':'')+'></div>'
+ modal('settings','Game preferences','Settings',select('quality','Graphics',['Ultra','Balanced','Low'],pref.quality)+slider('volume','Sound')+slider('look','Look speed',10)+check('captions','Subtitles & sound cues')+check('reduced','Reduce camera movement')+check('steady','Steady lighting')+
+  '<p class="aside">Ultra adds anti-aliasing and sharper reflections. Balanced adapts to your device. Low turns off reflections and flashlight shadows.</p><div class="row">'+(parent==='title'?button('import','Import save')+'<input type="file" id="file" hidden accept=".json,application/json">':'')+button('done','Done',true)+'</div>',parent)
+ for(const id of ['volume','look'])$(id).oninput=()=>{pref[id]=Number($(id).value);setText(id+'Val',pref[id]);savePrefs();displayTitle()}
+ for(const id of ['captions','reduced','steady'])$(id).onchange=()=>{pref[id]=$(id).checked;savePrefs()}
+ $('quality').onchange=()=>{pref.quality=$('quality').value;savePrefs();if(lens){lens.scale=1;lens.resize()}}
+ $('done').onclick=back
+ if(parent==='title'){
+   $('import').onclick=()=>$('file').click()
+   $('file').onchange=async()=>{
+     try{
+       const file=$('file').files[0]
+       if(!file)return
+       if(file.size>65536)throw Error()
+       const data=JSON.parse(await file.text())
+       if(!Number.isFinite(data.hp)||!data.items||!Number.isInteger(data.floor))throw Error()
+       const restored=restore(data)
+       if(!restored||screen!=='settings')throw Error()
+       modal('import','Saved game','Patient 013','<p>Import a '+restored.difficulty+' save from '+(restored.floor?'the basement':'the ground floor')+'? Your current checkpoint will be replaced.</p><div class="row">'+button('acceptImport','Import',true)+'</div>','title')
+       $('acceptImport').onclick=()=>{
+         saved=restored;put(saveKey,saved);displayTitle();closePanel()
+       }
+     }catch{setText('feedback','Choose a valid WARD 13 save file.')}
+   }
+ }
+}
+function pause(){
+ if(!run||run.caught||!run.s.hp||run.s.won)return
+ const s=run.s
+ modal('pause','Patient 013   /   '+zone(run.l,s),'Paused','<p>'+goal(s).text+'</p>'+
+   '<div class="row">'+button('resume','Resume',true)+button('checkpoint','Save game')+'</div><div class="row">'+button('bagBtn','Inventory')+button('mapBtn','Map')+button('optBtn','Settings')+'</div><div class="row">'+button('howBtn','Controls')+button('export','Export save')+button('quit','Main menu')+'</div><br>'+
+   select('diff','Difficulty',modes,s.difficulty)+
+   '<p class="aside">'+(run.danger?'You are being hunted. Saving and difficulty changes are locked. Returning to the menu keeps the previous checkpoint.':'Progress saves at discoveries and while you are safe.')+'</p>')
+ $('resume').onclick=resume;$('checkpoint').onclick=()=>save(true)
+ $('mapBtn').onclick=()=>map('pause');$('bagBtn').onclick=()=>bag('pause')
+ $('optBtn').onclick=()=>settings('pause');$('howBtn').onclick=()=>instructions('pause')
+ $('diff').disabled=$('checkpoint').disabled=$('export').disabled=run.danger
+ $('diff').onchange=()=>{if(run.safe){s.difficulty=$('diff').value;save(true)}}
+ $('quit').onclick=()=>{if(run.safe)save();title()}
+ $('export').onclick=()=>{
+   if(!run.safe)return
+   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}))
+   a.href=url;a.download='WARD13-checkpoint.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
+ }
+}
+function bag(parent=null){
+ const s=run.s
+ const inv=[['med','First aid','Restore 48 health'],['battery','Spare cell','Recharge 72%'],['bottle','Glass bottle','Throw'],['flare','Distress flare','Light for 9 s']]
+ modal('bag','Health '+s.hp+'   /   Battery '+Math.ceil(s.battery)+'%','Inventory',
+ inv.map(([k,n,act])=>'<div class="line"><span>'+n+'   × '+s.items[k]+'</span><button class="action" data-item="'+k+'" '+(!s.items[k]||k==='med'&&s.hp>=100||k==='battery'&&s.battery>=99||k==='flare'&&run.flare?'disabled':'')+'>'+act+'</button></div>').join('')+
+ '<p class="aside">Carrying '+[s.memory?'wristband':'',s.map?'floor plans':'',s.card?'security card':'',s.fuse&&!s.power?'fuse':''].filter(Boolean).join(', ').replace(/^$/,'no key items')+'<br>Patient records found  ·  '+s.records.length+' / 3</p><div class="row">'+button('closeBag','Return to ward',true)+'</div>',parent)
+ for(const b of content.querySelectorAll('[data-item]'))b.onclick=()=>{resume();run.use(b.dataset.item)}
+ $('closeBag').onclick=resume
+}
+function map(parent=null){
+ const s=run.s
+ if(!s.map){
+   if(parent)setText('feedback','Recover the plan in Reception first.')
+   else delayedText('message','Recover the plan in Reception first.')
+   return
+ }
+ const z=run.l,t=goal(s),q=z.items.find(o=>o.kind===t.kind)
+ let svg='<svg id="plan" viewBox="-11.2 -18 22.4 36" role="img" aria-label="Hospital map, north up"><rect x="-10" y="-16.5" width="20" height="33" fill="#253536" stroke="none"/>'
+ for(const o of z.walls)svg+='<rect x="'+(o.x-o.w/2)+'" y="'+(o.z-o.d/2)+'" width="'+o.w+'" height="'+o.d+'" fill="#98aba7" stroke="none"/>'
+ for(const o of z.props)svg+='<rect x="'+(o.x-o.w/2)+'" y="'+(o.z-o.d/2)+'" width="'+o.w+'" height="'+o.d+'" fill="#3f5251" stroke="none"/>'
+ for(const r of [...z.spaces,{x:0,z:-16.97,name:s.floor?'UP TO G':'DOWN TO B1'},{x:0,z:17.46,name:s.floor?'SERVICE HALL':'AMBULANCE BAY'}]){
+   svg+='<text x="'+r.x+'" y="'+r.z+'" fill="#dae3d8" font-family="Ward" font-size=".96" text-anchor="middle" stroke="none">'+r.name+'</text>'
+ }
+ if(q)svg+='<circle cx="'+q.x+'" cy="'+q.z+'" r=".65" stroke-width=".17" stroke="#ffb968" fill="#ffb96822"/>'
+ svg+='<path d="M0 -1.05L.61 .64 0 .36 -.61 .64Z" stroke-width=".093" stroke="white" fill="#db4434" transform="translate('+s.x+' '+s.z+') rotate('+(-s.yaw*180/PI)+')"/></svg>'
+ modal('map','Red arrow · You     /     Gold · Objective',s.floor?'Basement B1':'Ground floor',svg+'<div class="caps">'+t.text+'</div>',parent)
+}
+function record(o){
+ const entries={
+  '0-1':['Radiology · 11:47 p.m.','The scan came back blank. She stood at the end of the table and asked why I kept calling her a patient. Under her gown, she still wore a nurse’s uniform.'],
+  '0-8':['Discharge · 12:08 a.m.','I found my signature on every discharge sheet. The last one had only a number, 013. I heard a child crying behind the ambulance doors.'],
+  '1-1':['Morgue · 12:13 a.m.','There were twelve names in the ledger. The next line was marked STAFF. Whoever wrote it pressed so hard the letters cut through the paper. My name was underneath.']
+ }
+ const [tag,text]=entries[o.id]||entries['0-1']
+ modal('record',tag,'Patient file','<p>'+text+'</p><div class="row">'+button('return','Close file',true)+'</div>')
+ $('return').onclick=resume
+}
+function breaker(){
+ let progress=0
+ modal('breaker','Emergency supply   /   B1','Generator','<p>The ceramic fuse fits. A service label gives the restart order. Press each breaker in sequence.</p><p class="caps">Service label   /   3 &nbsp; → &nbsp; 1 &nbsp; → &nbsp; 2</p><div class="row">'+[1,2,3].map(n=>button('switch'+n,'Switch '+n)).join('')+'</div>')
+ for(const i of [1,2,3])$('switch'+i).onclick=()=>{
+   if([3,1,2][progress]!==i){progress=0;setText('feedback','Circuit reset. Start with switch 3.');for(const b of content.querySelectorAll('button'))b.className='action';return}
+   $('switch'+i).className='primary'
+   setText('feedback',++progress+' of 3 circuits online.')
+   if(progress===3){resume();run.restart()}
+ }
+}
+function ending(won){
+ const s=run.s,found=s.records.length===3,t=Math.floor(s.seconds)
+ modal(won?'won':'lost','Saint Mercy   /   '+s.difficulty,won?'You escaped':'You were taken',
+   '<p>'+(won?(found?'The shutters rise. In the ambulance mirror, you see your old uniform. Your name badge says “Night Nurse · 013”.':'The shutters rise. Cold rain falls across your face. The hospital intercom calls after you. “You were always meant to come back.”'):'The last thing you hear is the rattle of a trolley. Your last safe checkpoint is intact.')+'</p><p class="caps">'+Math.floor(t/60)+' min '+t%60+' sec   ·   '+s.captures+' captures   ·   '+s.records.length+'/3 files</p><div class="row">'+button('again',won?'New game':'Retry checkpoint',true)+button('home','Main menu')+'</div>',null,true)
+ sound.enable(true)
+ if(won){sound.play('back',.74);put(saveKey,{won:true});saved=null}
+ else sound.play('slam',.41)
+ $('again').onclick=()=>{if(won){title();newGame()}else start(restore(saved)||fresh(s.difficulty,s.sex),true)}
+ $('home').onclick=title
+}
+function emit(event,...a){
+ switch(event){
+ case 'sound':sound.play(...a);break
+ case 'message':delayedText('message',...a);break
+ case 'caption':if(pref.captions)delayedText('subtitles',a[0],3.26);break
+ case 'save':if(run.safe)save();else pendingCheckpoint=true;break
+ case 'level':nextLevel=a[0];break
+ case 'record':record(a[0]);break
+ case 'breaker':breaker();break
+ case 'caught':resetInput();break
+ case 'lost':ending(false);break
+ case 'won':
+   escapeTime=0;status='escaping';$('hud').hidden=true;resetInput();release()
+   sound.play('storm',.57);sound.play('cart',.62,null,.69)
+   break
+ }
+}
+function setupWorld(){
+ if(!nextLevel)return
+ if(world)world.dispose()
+ world=dress(nextLevel,lens)
+ actor=figure(lens,!!nextLevel.level);phantom=figure(lens,false,true);phantom.kind=0
+ world.scene.add(actor.g,phantom.g);sound.bind(run.s,nextLevel)
+ nextLevel=null
+}
+async function start(s,continuing){
+ if(busy)return
+ busy=true;sound.unlock();sound.silence();closePanel();$('menu').hidden=true;$('loading').hidden=false
+ status='loading';setText('loadText',continuing?'Restoring checkpoint':'Admitting patient 013')
+ take()
+ try{
+   const {data,error}=await bank
+   if(error)throw error
+   if(!lens)lens=new Lens(canvas,data,pref)
+   lens.scale=1;lens.resize();fpsTime=count=0
+   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+   pendingCheckpoint=false;run=new Run(s,emit);setupWorld();run.arrival=.72
+   render(.016);$('loading').hidden=true
+   status='active';$('hud').hidden=false
+   resetInput();canvas.focus();sound.enable(true);sound.play('gasp',.27,null,s.sex==='male'?.83:.99)
+   if(!continuing)save()
+   setText('message','');setText('subtitles','')
+   if(sound.failed)delayedText('message','Sound unavailable on this device.',4)
+   previous=performance.now()
+ }catch(err){
+   console.error('Ward initialization failed',err);title()
+   modal('error','Saint Mercy','Unable to enter','<p>The game needs WebGL 2 and the local game assets. Check that graphics acceleration is available, then reload.</p><div class="row">'+button('retryLoad','Reload',true)+'</div>','title')
+   $('retryLoad').onclick=()=>location.reload()
+ }finally{busy=false}
+}
+function hud(){
+ const s=run.s,q=run.target
+ setText('health',Math.ceil(s.hp));setText('charge',Math.ceil(s.battery)+'%')
+ setText('place',(s.floor?'B1':'G')+'   /   '+zone(run.l,s));setText('mission',goal(s).text)
+ const m=run.hidden?run.breath:s.stamina
+ $('effort').style.opacity=m>99?.34:1;$('effort').firstElementChild.style.transform='scaleX('+m/100+')'
+ $('hud').classList.toggle('holding',!!run.hidden)
+ const hint=run.caught?'':q?(touch?'':'<kbd>E</kbd>')+q.name:''
+ if($('prompt').dataset.last!==hint){$('prompt').innerHTML=hint;$('prompt').dataset.last=hint}
+ setText('status',run.caught?'':run.hidden?(run.hold?'Holding breath':touch?'Hidden':'Hidden   /   Space to hold breath'):run.flare>0?'Flare   ·   '+Math.ceil(run.flare)+'s':run.exhausted?'Exhausted':run.crouch?'Crouched':performance.now()-lastSave<1150?'Saved':'')
+ if(touch){
+   for(const [go,on] of [['run',sprint],['crouch',duck],['light',s.light&&!run.hidden]])document.querySelector('[data-go="'+go+'"]').classList.toggle('on',!!on)
+ }
+}
+function render(dt){
+ setupWorld()
+ const s=run.s,e=run.hunter,g=run.ghost,t=s.seconds,c=lens.camera
+ const bob=pref.reduced?0:run.sway,phase=run.step*PI
+ const pulse=pref.reduced?0:.004*sin(t*1.97)+run.threat*.009*sin(t*6.6)
+ const jump=run.caught?clamp((1.68-run.caught)*3.27):0
+ let yaw=s.yaw,pitch=s.pitch
+ let x=s.x,z=s.z,y=run.eye+pulse+(.5-abs(cos(phase)))*.055*bob
+ if(run.caught){
+   const target=Math.atan2(s.x-e.x,s.z-e.z)
+   yaw=s.yaw+Math.atan2(sin(target-s.yaw),cos(target-s.yaw))*jump
+   pitch=damp(s.pitch,.025,4,jump)
+   x+=(e.x+.636*sin(target)-s.x)*jump
+   z+=(e.z+.636*cos(target)-s.z)*jump
+   y+=((s.floor?1.683:1.588)-y)*jump
+   e.angle=target
+ }
+ const roll=pref.reduced?0:.009*bob*sin(phase)-.013*jump*sin(22*run.caught)
+ c.position.set(x,y,z);c.rotation.set(pitch+.0032*bob*sin(phase*2),yaw,roll,'YXZ')
+ const fov=clamp(68+(1.39-c.aspect)*15,65,84)+(run.run&&run.speed>2.5&&!pref.reduced?5:0)-jump*6
+ c.fov=damp(c.fov,fov,6.32,dt);c.updateProjectionMatrix()
+ actor.g.position.set(e.x,0,e.z);actor.g.rotation.y=e.angle
+ actor.pose(t,e.phase,e.speed,e.state==='chase',e.look*(1-jump),dt,jump)
+ world.foot.position.set(e.x,0,e.z)
+ if(g&&phantom.kind!==g.kind){
+   world.scene.remove(phantom.g);phantom.g.traverse(o=>o.geometry?.dispose())
+   phantom=figure(lens,g.kind===2,true,g.kind===1);phantom.kind=g.kind;world.scene.add(phantom.g)
+ }
+ phantom.g.visible=!!g&&g.opacity>.01
+ if(g){
+   phantom.g.position.set(g.x,.026+sin(t*3)*.027,g.z);phantom.g.rotation.y=g.angle
+   phantom.pose(t,g.age*2.31,.22,false,sin(g.age*2.6)*.4,dt)
+   phantom.head.rotation.z+=g.kind===0?-.32:g.kind===1?.21:.44
+   phantom.head.rotation.x+=g.kind===1?.42:0
+   phantom.g.scale.y=g.kind===2?1.109:1
+ }
+ world.projectile.visible=!!run.bottle
+ if(run.bottle){
+   const b=run.bottle
+   world.projectile.position.set(b.x,b.y,b.z);world.projectile.rotation.set(b.t*13,b.t*4,b.t*9)
+ }
+ world.sync(s,run.l);hud()
+ lens.draw(world.scene,world.floor,s,dt,{
+   pitch:run.caught?pitch:run.beamPitch,yaw:run.caught?yaw:run.beamYaw,light:run.caught?.48:run.torch,
+   flick:pref.steady?1:run.flick,flash:pref.steady?0:run.flash,flare:run.flare?(pref.steady?1.5:1.57+.136*sin(18*t))*clamp(run.flare):0,
+   gait:e.phase,ghost:g?.opacity||0,stress:pref.reduced?0:clamp(run.threat*.64+jump),black:Math.max(clamp(run.arrival*1.23),run.caught?clamp(1-run.caught*1.88):0),focus:run.arrival*.61
+ })
+}
+function escapeScene(dt){
+ const s=run.s;escapeTime+=dt;s.seconds+=dt
+ const x=clamp(escapeTime/2.85),t=x*x*(3-2*x)
+ world.gate.position.y=2.75*t
+ const c=lens.camera
+ c.position.set(s.x*(1-t),run.eye+(.07*sin(t*PI)),s.z+(16.1-s.z)*t)
+ const turn=Math.atan2(sin(PI-s.yaw),cos(PI-s.yaw))
+ c.rotation.set(s.pitch*(1-t),s.yaw+turn*clamp(escapeTime*1.9),0,'YXZ')
+ lens.draw(world.scene,world.floor,s,dt,{pitch:0,yaw:PI,light:0,flick:1,flash:0,flare:0,gait:0,ghost:0,stress:0,black:clamp((escapeTime-2.56)*1.28),focus:t*.26})
+ if(escapeTime>3.38)ending(true)
+}
+function frame(now){
+ requestAnimationFrame(frame)
+ let elapsed=(now-previous)/1000;previous=now
+ if(status==='escaping'){escapeScene(clamp(elapsed,.001,.095));return}
+ if(status!=='active'||!run)return
+ const dt=clamp(elapsed,.001,.095)
+ const move={x:stick.x+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),
+   z:stick.z+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp)),
+   run:sprint||keys.ShiftLeft||keys.ShiftRight,crouch:duck||keys.ControlLeft||keys.ControlRight||keys.KeyC,hold:keys.Space||holding}
+ if(keys.KeyQ)run.s.yaw+=dt*1.8
+ if(keys.KeyR)run.s.yaw-=dt*1.8
+ run.update(dt,move)
+ if(status!=='active')return
+ if(pendingCheckpoint&&run.safe&&!run.arrival){pendingCheckpoint=false;save()}
+ sound.mix(dt,run.threat,!!run.hidden,run.hold);render(dt)
+ // Lower the pixel count on a slow device while preserving the chosen effects.
+ if(elapsed<.8&&elapsed>0){
+   fpsTime+=elapsed;count++
+   if(fpsTime>2.75){
+     const fps=count/fpsTime,was=lens.scale
+     if(fps<29)lens.scale=Math.max(.54,lens.scale*.84)
+     else if(fps>52&&lens.scale<1)lens.scale=Math.min(1,lens.scale+.04)
+     if(was!==lens.scale)lens.resize()
+     count=fpsTime=0
+   }
+ }
+}
+function go(action){
+ if(status!=='active'||run.caught)return
+ switch(action){
+ case 'use':run.interact();break
+ case 'throw':run.use('bottle');break
+ case 'hide':run.hide();break
+ case 'map':map();break
+ case 'bag':bag();break
+ case 'light':run.flashlight();break
+ case 'pause':pause();break
+ case 'run':sprint=!sprint;if(sprint)duck=false;break
+ case 'crouch':duck=!duck;if(duck)sprint=false;break
+ }
+}
+const keyActs={KeyE:'use',KeyF:'light',KeyG:'throw',KeyH:'hide',KeyP:'pause',KeyM:'map',KeyI:'bag',Escape:'pause'}
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.altKey)return
+ if(status!=='active'){
+   if(!e.repeat&&screen&&(e.code==='Escape'||(e.code==='KeyI'&&screen==='bag')||(e.code==='KeyM'&&screen==='map')||(e.code==='KeyP'&&screen==='pause')))back()
+   return
+ }
+ if(e.code==='Tab'||e.code==='Space'||e.code.startsWith('Arrow')||e.ctrlKey)e.preventDefault()
+ keys[e.code]=true
+ if(!e.repeat&&keyActs[e.code])go(keyActs[e.code])
+})
+document.addEventListener('keyup',e=>{delete keys[e.code]})
+document.addEventListener('pointerlockchange',()=>{
+ if(document.pointerLockElement===canvas){drag=null;return}
+ if(wantLock&&status==='active')pause()
+})
+document.addEventListener('pointerlockerror',()=>{wantLock=false})
+function look(dx,dy,touchInput){
+ if(status!=='active'||run.caught)return
+ const sensitivity=pref.look/50*(touchInput?.0054:.00227)
+ run.s.yaw-=dx*sensitivity;run.s.pitch=clamp(run.s.pitch-dy*sensitivity,-1.41,1.41)
+}
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas)look(e.movementX,e.movementY,false)})
+canvas.addEventListener('pointerdown',e=>{
+ if(status!=='active'||document.pointerLockElement||drag)return
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,travel:0}
+ canvas.setPointerCapture(e.pointerId)
+})
+canvas.addEventListener('pointermove',e=>{
+ if(e.pointerId!==drag?.id)return
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ look(dx,dy,e.pointerType!=='mouse');drag.x=e.clientX;drag.y=e.clientY;drag.travel+=Math.abs(dx)+Math.abs(dy)
+})
+function endDrag(e){
+ if(e.pointerId!==drag?.id)return
+ if(e.type==='pointerup'&&drag.travel<4&&!touch)take()
+ drag=null
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,endDrag)
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))
+if(touch){
+ document.body.classList.add('touch')
+ const joy=$('stick'),hold=$('hold')
+ function steer(e){
+   if(stickId!==e.pointerId)return
+   const r=joy.getBoundingClientRect(),x=(e.clientX-r.left)*2/r.width-1,z=(e.clientY-r.top)*2/r.height-1,d=Math.max(1,Math.hypot(x,z))
+   stick={x:x/d,z:z/d};joy.firstElementChild.style.transform='translate('+stick.x*74+'%,'+stick.z*74+'%)'
+ }
+ joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);stickId=e.pointerId;steer(e)}
+ joy.onpointermove=steer
+ hold.onpointerdown=e=>{hold.setPointerCapture(e.pointerId);holding=true}
+ for(const type of ['pointerup','pointercancel','lostpointercapture']){
+   joy.addEventListener(type,e=>{if(e.pointerId===stickId){stickId=null;stick={x:0,z:0};joy.firstElementChild.style.transform=''}})
+   hold.addEventListener(type,()=>{holding=false})
+ }
+}
+$('closeBtn').onclick=back
+$('newGame').onclick=newGame
+$('continue').onclick=()=>{if(saved)start(restore(saved),true)}
+$('howTo').onclick=()=>instructions()
+$('settings').onclick=()=>settings()
+$('muteBtn').onclick=()=>{
+ if(pref.volume>0){pref.prevVolume=pref.volume;pref.volume=0}else pref.volume=pref.prevVolume||76
+ displayTitle();savePrefs()
+}
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{delayedText('boot','Fullscreen unavailable')}}
+window.addEventListener('resize',()=>lens?.resize())
+window.addEventListener('blur',()=>{resetInput();if(status==='active'&&!run.caught)pause()})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){sound.enable(false);if(status==='active'){if(run.safe)save();pause()}}
+ else if(status==='active')sound.enable(true)
+})
+canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();if(run?.safe)save();sound.silence()
+ modal('lost','Graphics suspended','Display interrupted','<p>The graphics device was reset. Reload to return to your last safe checkpoint.</p>'+button('reload','Reload',true),null,true)
+ $('reload').onclick=()=>location.reload()
+})
+for(let i=0;i<46;i++){
+ const mote=document.createElement('i'),size=.7+Math.random()*1.9
+ mote.style.cssText='left:'+Math.random()*96+'%;top:'+Math.random()*114+'%;width:'+size+'px;height:'+size+'px;animation-duration:'+(7+Math.random()*15)+'s;animation-delay:-'+Math.random()*16+'s'
+ $('motes').append(mote)
+}
+displayTitle();clearTimeout(bootTimer);setText('boot','')
+requestAnimationFrame(frame)

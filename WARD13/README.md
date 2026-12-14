@@ -1,30 +1,40 @@
-# WARD 13 — The Awakening (v0.3 playable prototype)
+# WARD 13 · The Awakening
 
-A standalone first-person 3D psychological hospital horror prototype, hosted in a separate folder of the EasyABC GitHub Pages repository.
+[Play at Saint Mercy Hospital](https://wj2195.github.io/EasyABC/WARD13/play.html?v=4)
 
-## Gameplay
-- First-person keyboard/mouse and landscape mobile controls
-- Explore Saint Mercy Hospital's ground floor and basement
-- Collect a security access card and fuse; restore emergency power; escape via the ambulance bay
-- Scarier 3D Nurse and Patient models plus temporary ghost apparitions that materialize, watch the player and vanish
-- Varied psychological hauntings (Weeping Mother silhouette, ghost nurse and faceless patient), distinct from physical hunters
-- Nurse and Patient AI, hiding, breath control, movable props, flashlights, flares and capture
-- Six-slot equipment inventory, keys stored separately, local autosave/manual save
-- Story / Survival / Nightmare difficulty, adjustable while safe
-
-**Scope:** This is an early playable gameplay slice, NOT the intended 4–6 hour campaign or the two-player online mode. 3D models and environment are procedural placeholders; recorded voice performances, full animation assets and upper floors are not yet included.
-
-The 3D rendering engine is loaded from jsDelivr on initial launch. After first load, the service worker attempts to cache the game and module for offline use. Offline availability depends on browser cache retention. Save files are stored locally and can be exported in-game.
+A single-player, first-person survival horror game for WebGL 2 browsers. Patient 013 wakes in a shuttered hospital. Retrieve the wristband and floor plans, find the security card, descend to Records, restore power and get out through the ambulance bay. Three optional case files change the ending.
 
 ## Controls
-- WASD move; mouse look; Shift sprint; Ctrl crouch
-- E interact; F flashlight; G throw bottle; H hide or exit hiding
-- M map; I inventory; P pause; Esc pointer unlock/pause
-- Mobile: joystick on left, look by dragging right-hand screen; right-side action buttons
 
-## Version 0.3 — horror character and caching corrections
-- Replaced the original geometric mannequin hunter with a ragged, long-limbed procedural figure featuring a more disturbing face and eyes.
-- Added spectral apparitions that briefly materialize and vanish during exploration. The Nurse and Patient remain physical roaming enemies.
-- Reduced ghost-event intervals and added an early paranormal sighting after gameplay begins.
-- Added a visible version label, a clean launch page (`play.html?v=3`), and network-first service worker cache strategy to avoid outdated character models.
-- This is still prototype character art, not a finished photorealistic character rig or animation system.
+| Action | Desktop | Touch |
+| --- | --- | --- |
+| Move and look | WASD or arrow keys, mouse or drag | Left stick and swipe |
+| Sprint or crouch | Shift, Ctrl or C | Running or crouching figure |
+| Examine, collect or push | E | Hand |
+| Toggle flashlight | F | Torch |
+| Throw a distraction | G | Bottle |
+| Hide by a bed, cart or locker | H | Crossed eye |
+| Hold breath while hidden | Space | Hold breath |
+| Map, inventory or pause | M, I, P or Esc | Upper right controls |
+
+Pause to save, change difficulty while safe or export a checkpoint. Use Settings on the title screen to import it. Saves stay in this browser unless exported. The first run can bring forward v0.3 objectives and supplies. The new layout uses a safe entrance in place of the old coordinates.
+
+The game contains sudden sounds, horror imagery and light changes. Settings include subtitles, volume, steady lighting, camera motion, sensitivity and three graphics levels. Ultra renders higher-resolution reflections and enables multisampling where available. Balanced uses smaller buffers. Low skips secondary views and shadow maps. Resolution adapts to rendering speed.
+
+## Development
+
+Serve the repository over HTTP and open the play page. For example, from the EasyABC root run `python3 -m http.server 8000` and open [the local game](http://localhost:8000/WARD13/play.html). Service worker caching requires HTTPS or localhost. Browser retention determines offline availability.
+
+Run `node --test WARD13/test/ward.test.mjs` with Node 24 for navigation, saves, pursuit, escape routes and asset validation. No installation or build is required.
+
+- `plan.js` contains both floor layouts, the navigation graph, object positions and occlusion tests.
+- `hauntings.js` handles simulation, progression, stealth, stamina, sound events, patrols and apparitions.
+- `ward.js`, `monsters.js` and `film.js` build the ward, animate the characters, bake room lighting and render reflections, soft flashlight shadows, wet tile, rain, dust and film effects.
+- `game.js` handles interaction, map, settings, saves, rendering and input. `audio.js` mixes a local sound bank with directional panning, distance filtering and room reverb.
+- `source/sculpt.py` recreates the evaluated character and bedding meshes with Blender 4.3. From WARD13 run `blender -b -t 4 -P source/sculpt.py`. Set the WARD_BLEND environment variable to an output path to save an editable scene too. The packed runtime file stores positions, normals, UVs and indices.
+- `source/sound.py` renders the effects and noise-vocoded Flite announcements with NumPy, SciPy and FFmpeg. The shipped MP3 contains all 27 timed cues. These are synthesized effects and voices.
+- `sw.js` only handles this game directory. Keep the two HTML entry points identical and bump the cache key for releases.
+
+## Credits
+
+WARD 13 uses Three.js r180 (MIT), Bebas Neue and DM Mono (SIL Open Font License). License texts are included in the vendor folder. New character art, the title image and plaster texture were generated for this game. The [Storm Passage project](https://github.com/heldeneye/storm-passage) was a technical reference for multi-pass lighting, layered sound and camera damping. Its game assets are not included.

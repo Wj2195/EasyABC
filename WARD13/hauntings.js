@@ -1,136 +1,357 @@
-// WARD 13 procedural supernatural apparitions and physical hunter visuals.
-// The ghosts are temporary psychological events; the Nurse/Patient are persistent hunters.
-export function createHauntings(THREE,scene,getContext,playCue){
-  const textures=[0,1,2].map(kind=>paintSpectre(kind));
-  let active=null, lastFloor=-1, lastSpawn=0, encounters=0;
-  const forward=new THREE.Vector3();
-  function paintSpectre(kind){
-    const c=document.createElement("canvas"); c.width=512;c.height=1024;const g=c.getContext("2d");const W=c.width,H=c.height;
-    const halo=g.createRadialGradient(256,360,30,256,450,390);
-    halo.addColorStop(0,kind===0?"rgba(114,143,150,.30)":"rgba(126,49,47,.22)");halo.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=halo;g.fillRect(0,0,W,H);
-    // Distorted gown with torn silhouette and tapering shadow wisps.
-    const outline=g.createLinearGradient(0,240,0,1010);
-    outline.addColorStop(0,kind===1?"rgba(198,191,172,.88)":"rgba(54,62,66,.97)");
-    outline.addColorStop(.55,kind===1?"rgba(134,126,118,.91)":"rgba(42,44,49,.90)");
-    outline.addColorStop(1,"rgba(17,17,24,0)");
-    g.fillStyle=outline;g.beginPath();g.moveTo(202,390);g.lineTo(309,390);g.bezierCurveTo(350,450,362,635,440,952);
-    g.lineTo(375,903);g.lineTo(338,1001);g.lineTo(292,944);g.lineTo(245,1024);g.lineTo(204,926);g.lineTo(145,1002);g.lineTo(125,903);g.lineTo(76,962);g.bezierCurveTo(136,628,158,458,202,390);g.fill();
-    // Uneven arms with long dangling fingers.
-    for(const [side,shift] of [[-1,-1],[1,1]]){
-      g.strokeStyle=kind===2?"rgba(139,139,136,.85)":"rgba(91,90,92,.82)";g.lineCap="round";g.lineWidth=28;
-      const start=256+side*65, end=256+side*(kind===2?170:135);g.beginPath();g.moveTo(start,435);g.bezierCurveTo(start+side*22,575,end-side*12,653,end,784);g.stroke();
-      g.lineWidth=6;for(let i=0;i<4;i++){g.beginPath();g.moveTo(end+(i-1.5)*8,784);g.lineTo(end+(i-1.5)*15+shift*9,825+(i%2)*27);g.stroke()}
-    }
-    // Pale, long, decayed face. Hollow dark eyes with tiny reflecting pupils.
-    const face=g.createRadialGradient(230,245,8,253,270,120);
-    face.addColorStop(0,kind===1?"#d0c4b3":"#a3a8a3");face.addColorStop(.58,kind===1?"#aba89a":"#858e90");face.addColorStop(1,"#343a40");
-    g.fillStyle=face;g.beginPath();g.ellipse(255,260,84,117,kind===2?.13:-.07,0,Math.PI*2);g.fill();
-    g.fillStyle="#15191b";for(const x of [215,292]){g.beginPath();g.ellipse(x,251,29,42,(x===215?-.18:.15),0,Math.PI*2);g.fill();
-      g.fillStyle=kind===0?"#a7bfc9":"#d96d66";g.beginPath();g.ellipse(x,260,4,6,0,0,Math.PI*2);g.fill();g.fillStyle="#15191b"}
-    g.fillStyle="#151317";g.beginPath();g.ellipse(257,326,19,kind===2?48:34,0,0,Math.PI*2);g.fill();
-    if(kind!==2){g.strokeStyle="#d0c6b4";g.lineWidth=2;for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(256+i*6,300);g.lineTo(256+i*7,346);g.stroke()}}
-    g.strokeStyle="rgba(55,26,33,.85)";g.lineWidth=5;
-    for(const x of [215,290]){g.beginPath();g.moveTo(x,285);g.bezierCurveTo(x-8,345,x+17,370,x+4,407);g.stroke()}
-    // Heavy tangled hair partially hides the face; hair has an uneven cut.
-    g.strokeStyle=kind===1?"#30292b":"#12181c";g.lineCap="round";
-    for(let i=0;i<31;i++){let x=177+(i*5.4),off=Math.sin(i*12.2)*22,down=(kind===2?510:410)+((i*43)%175);g.lineWidth=6+(i%4)*3;g.beginPath();g.moveTo(x,159+(i%3)*6);g.bezierCurveTo(x+off,315,x-off*.5,470,x+off,down);g.stroke()}
-    if(kind===1){g.fillStyle="#b6b6ad";g.beginPath();g.moveTo(172,170);g.lineTo(335,170);g.lineTo(303,126);g.lineTo(206,126);g.closePath();g.fill();g.fillStyle="#7c1d1b";g.fillRect(244,135,18,34);g.fillRect(231,146,45,12)}
-    // Scratches and cloth grime.
-    g.strokeStyle="rgba(105,39,42,.65)";g.lineWidth=4;
-    for(let i=0;i<19;i++){const xx=110+(i*29)%290,yy=440+(i*67)%415;g.beginPath();g.moveTo(xx,yy);g.lineTo(xx+8,yy+21);g.stroke()}
-    return new THREE.CanvasTexture(c);
-  }
-  function clear(){
-    if(active){scene.remove(active.group);active.material.dispose();active=null}
-  }
-  function canSeeThrough(x,z,px,pz,collides){
-    const dist=Math.hypot(px-x,pz-z);
-    for(let t=.4;t<dist-.7;t+=.5){
-      const a=t/dist;if(collides(x+(px-x)*a,z+(pz-z)*a,.1))return false
-    }
-    return true;
-  }
-  function appear(collides){
-    const {state,yaw}=getContext();
-    if(!state||state.won||active)return false;
-    // Distinct behaviours: ahead, in peripheral vision, or behind the player.
-    const mode=Math.random();
-    const offsets=mode<.57?[0,.22,-.28,.42]:mode<.85?[.9,-.85,1.05,-1.1]:[2.5,-2.5,Math.PI];
-    let pos=null;
-    outer: for(const angle of offsets)for(const d of [3.5,5,6.8,2.6]){
-      const a=yaw+angle,x=state.x-Math.sin(a)*d,z=state.z-Math.cos(a)*d;
-      if(!collides(x,z,.2)&&canSeeThrough(state.x,state.z,x,z,collides)){pos={x,z};break outer}
-    }
-    if(!pos)return false;
-    const kind=(encounters++%5===4)?2:Math.floor(Math.random()*2.8);
-    const material=new THREE.MeshBasicMaterial({map:textures[Math.min(kind,2)],transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,alphaTest:.015,toneMapped:false});
-    const plane=new THREE.Mesh(new THREE.PlaneGeometry(2.25,4.35),material);
-    plane.position.y=2.08;plane.renderOrder=4;
-    const group=new THREE.Group();group.position.set(pos.x,0,pos.z);group.add(plane);
-    const glow=new THREE.PointLight(kind===1?0xc64243:0x8da5b2,.65,3.8,2);glow.position.set(0,2.2,0);group.add(glow);
-    scene.add(group);
-    active={group,plane,material,glow,age:0,duration:1.65+Math.random()*1.25,kind,glimpse:0,vanishing:false,float:Math.random()*9};
-    playCue(kind);return true;
-  }
-  function update(dt){
-    if(!active)return;
-    const h=active,{state,camera}=getContext();
-    h.age+=dt;
-    h.group.position.y=Math.sin(h.age*3.5+h.float)*.085;
-    const dx=state.x-h.group.position.x,dz=state.z-h.group.position.z;
-    h.plane.rotation.y=Math.atan2(dx,dz);
-    camera.getWorldDirection(forward);
-    const v=new THREE.Vector3(h.group.position.x-state.x,1.55-camera.position.y,h.group.position.z-state.z).normalize();
-    if(forward.dot(v)>.965&&h.age>.55){h.glimpse+=dt;if(h.glimpse>.35&&!h.vanishing){h.vanishing=true;h.duration=Math.min(h.duration,h.age+.25)}}
-    let fade=h.age<.22?h.age/.22:h.age>h.duration-.45?Math.max(0,(h.duration-h.age)/.45):1;
-    h.material.opacity=fade*(.74+.16*Math.sin(h.age*31))*(Math.random()<.04?.1:1);
-    h.glow.intensity=fade*(.3+.5*Math.abs(Math.sin(h.age*8)));
-    if(state.hauntRepel>0){h.duration=Math.min(h.duration,h.age+.18);h.vanishing=true}
-    if(h.age>=h.duration)clear();
-  }
-  return {appear,update,clear};
-}
+import {plan,point,clear,blocked,clamp,damp,dist,overlaps,path} from './plan.js'
 
-export function createMonsterBody(THREE,type){
-  // A more disturbing three-dimensional hunter instead of a plain cylinder.
-  const group=new THREE.Group();
-  const make=(geometry,color,materialExtras={})=>new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.93,...materialExtras}));
-  const orb=(parent,x,y,z,sx,sy,sz,color)=>{const m=make(new THREE.SphereGeometry(1,12,9),color);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m};
-  const limb=(parent,start,end,r,color)=>{const v1=new THREE.Vector3(...start),v2=new THREE.Vector3(...end),vec=new THREE.Vector3().subVectors(v2,v1);const m=make(new THREE.CylinderGeometry(r*.67,r,vec.length(),7),color);m.position.copy(v1).add(v2).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),vec.normalize());parent.add(m);return m};
-  const dark=0x13161a,blood=0x5a151a;
-  if(type==="nurse"){
-    const gown=make(new THREE.CylinderGeometry(.3,.59,1.48,10),0xb4ada2);
-    gown.position.y=1.12;group.add(gown);
-    orb(group,0,2.03,-.04,.235,.33,.22,0x9a9c92);
-    orb(group,0,2.18,.135,.26,.26,.21,0x272728);
-    for(const sign of [-1,1]){
-      orb(group,sign*.098,2.06,-.254,.085,.102,.033,dark);
-      orb(group,sign*.10,2.06,-.282,.021,.035,.012,0x9e292a);
-      limb(group,[sign*.34,1.77,0],[sign*.49,.98,-.24],.12,0x9e9d95);
-      limb(group,[sign*.49,.98,-.24],[sign*.52,.5,-.49],.09,0x89877f);
-      for(let j=0;j<3;j++)limb(group,[sign*.52+j*.028,.51,-.47],[sign*.59+j*.028,.22,-.55-j*.02],.022,0x807a75);
-      limb(group,[sign*.20,.5,0],[sign*.20,.07,-.07],.13,0x514f4e);
-    }
-    orb(group,0,1.91,-.256,.064,.135,.02,dark);
-    const cap=make(new THREE.BoxGeometry(.50,.10,.23),0xc9c6b9);cap.position.set(0,2.34,-.06);group.add(cap);
-    const stripe=make(new THREE.BoxGeometry(.12,.025,.015),blood);stripe.position.set(0,2.352,-.186);group.add(stripe);
-    for(let i=0;i<8;i++)limb(group,[((i%4)-1.5)*.08,2.2,.08],[((i%4)-1.5)*.12,1.67+(i%3)*.10,-.20],.025,0x242429);
-    for(let i=0;i<9;i++){const splatter=make(new THREE.SphereGeometry(.025+(i%3)*.018,6,4),blood);splatter.position.set(Math.sin(i*2)*.25,.7+(i%5)*.17,-.40);group.add(splatter)}
-    group.userData.motion={head:group.children[1],sway:0};
-  }else{
-    // Low, crawling, asymmetrical silhouette with unnaturally long forearms.
-    const torso=make(new THREE.CylinderGeometry(.3,.38,1.25,10),0x666a64);
-    torso.position.set(0,.63,0);torso.rotation.x=Math.PI/2;group.add(torso);
-    const head=orb(group,0,.69,-.85,.29,.29,.29,0x8c897f);
-    orb(group,-.11,.70,-1.11,.10,.10,.03,dark);orb(group,.13,.70,-1.11,.10,.1,.03,dark);
-    orb(group,0,.54,-1.11,.10,.14,.025,0x271b1a);
-    for(const side of [-1,1]){
-      limb(group,[side*.33,.68,-.3],[side*.63,.29,-.66],.12,0x7c8176);
-      limb(group,[side*.63,.29,-.66],[side*.7,.12,-1.4],.082,0x8f9187);
-      for(let j=0;j<3;j++)limb(group,[side*.7+j*.035,.14,-1.4],[side*.70+j*.035,.09,-1.63],.022,0x8d8980);
-      limb(group,[side*.30,.60,.54],[side*.51,.19,1],.15,0x555950);
-    }
-    group.userData.motion={head,sway:0};
-  }
-  return group;
+const {sin,cos,hypot,abs,PI}=Math
+const itemList={battery:'Spare cell',med:'First aid',bottle:'Glass bottle',flare:'Flare'}
+const forward=(s,d=1,a=0)=>point(s.x-sin(s.yaw+a)*d,s.z-cos(s.yaw+a)*d)
+const facing=(s,o)=>(-(o.x-s.x)*sin(s.yaw)-(o.z-s.z)*cos(s.yaw))/Math.max(.001,dist(s,o))
+export const modes=['Story','Survival','Nightmare']
+const difficulty={
+ Story:{range:5.4,chase:1.55,pace:.72,hear:.66,damage:19,charge:.093},
+ Survival:{range:8.5,chase:2.32,pace:.93,hear:1,damage:35,charge:.169},
+ Nightmare:{range:11,chase:3.04,pace:1.12,hear:1.3,damage:54,charge:.24}
+}
+export function fresh(mode='Survival',sex='female'){
+ return {version:4,sex,difficulty:mode,x:0,z:14.48,yaw:0,pitch:-.096,floor:0,hp:100,stamina:100,battery:100,light:true,
+   memory:false,map:false,card:false,fuse:false,power:false,items:{med:1,battery:1,flare:mode==='Story'?3:mode==='Survival'?2:1,bottle:2},seconds:0,captures:0,taken:[],records:[],moved:{},won:false}
+}
+// Import progress only. Never restore a stale chase or a v3 world position.
+export function restore(raw){
+ if(!raw||typeof raw!=='object'||raw.won||!modes.includes(raw.difficulty))return null
+ const s=fresh(raw.difficulty,raw.sex==='male'?'male':'female')
+ for(const k of ['memory','map','card','fuse','power','light'])if(typeof raw[k]==='boolean')s[k]=raw[k]
+ for(const k of ['hp','stamina','battery','seconds','captures'])if(Number.isFinite(raw[k]))s[k]=clamp(k==='captures'?Math.floor(raw[k]):raw[k],k==='hp'?1:0,k==='seconds'||k==='captures'?1e8:100)
+ for(const k of Object.keys(s.items))if(Number.isInteger(raw.items?.[k]))s.items[k]=clamp(raw.items[k],0,5)
+ s.floor=raw.floor===1?1:0
+ if(s.floor){s.card=true;s.z=-14.36;s.yaw=PI}
+ if(s.fuse||s.power)s.card=true
+ if(s.power)s.fuse=true
+ if(s.card)s.map=true
+ if(s.map)s.memory=true
+ if(raw.version===4){
+   for(const k of ['x','z','yaw','pitch'])if(Number.isFinite(raw[k]))s[k]=raw[k]
+   if(abs(s.x)>10||abs(s.z)>16.5){s.x=0;s.z=s.floor?-14.36:14.48}
+   s.pitch=clamp(s.pitch,-1.38,1.38);s.yaw%=PI*2
+   for(const k of ['taken','records'])if(Array.isArray(raw[k]))s[k]=[...new Set(raw[k].filter(a=>typeof a==='string'&&/^[01]-\d{1,2}$/.test(a)))]
+   if(raw.moved&&typeof raw.moved==='object')s.moved=raw.moved
+ }
+ return s
+}
+export function goal(s){
+ const pick=(kind,text)=>({kind,text})
+ if(!s.memory)return pick('memory','Inspect the wristband on the cart')
+ if(!s.map)return pick('map','Find the floor plan in Reception')
+ if(!s.card)return pick('card','Collect the access card in Security')
+ if(!s.floor&&!s.power)return pick('stairs','Take the north stairs to the basement')
+ if(!s.fuse)return pick('fuse','Search Records for a ceramic fuse')
+ if(!s.power)return pick('power','Restart the generator in the east wing')
+ if(s.floor)return pick('stairs','Return to the ground floor')
+ return pick('exit','Escape through the south ambulance bay')
+}
+export class Run{
+ constructor(s,emit){
+   this.s=s;this.emit=emit;this.hauntCount=0;this.storm=11;this.flash=0;this.flick=1
+   this.caught=0;this.arrival=0;this.flare=0;this.sinceSave=0
+   this.load(s.floor)
+ }
+ get tuning(){return difficulty[this.s.difficulty]}
+ get danger(){return this.hunter.state==='chase'||this.caught>0}
+ get safe(){return !this.danger&&this.s.hp>0&&!this.s.won}
+ sound(...args){this.emit('sound',...args)}
+ tell(...args){this.emit('message',...args)}
+ say(name,text,source){this.sound(name,.69,source);this.emit('caption',text)}
+ load(n){
+   const s=this.s,l=this.l=plan(n)
+   this.flare=0
+   for(const o of l.props)if(o.push){
+     const v=s.moved[n+o.id]
+     if(v&&Number.isFinite(v.x)&&Number.isFinite(v.z))this.moveProp(o,v.x,v.z,false)
+   }
+   if(blocked(l,s.x,s.z)){s.x=0;s.z=n?-14.36:14.48}
+   this.hidden=null;this.hold=false;this.breath=100;this.grace=6
+   this.exhausted=false;this.dx=this.dz=0;this.eye=1.59;this.crouch=false
+   this.step=0;this.speed=0;this.sway=0;this.bottle=null
+   this.ghost=null;this.haunt=n?5.5:4.8;this.threat=0
+   const fallback=n?[[5.2,10.52],[4.8,-4.89],[-4.45,4.34],[-4.7,13.79]]:[[-4.7,-11.97],[4.17,3.22],[-5.4,-4.03],[4.87,12.08]]
+   const [x,z]=fallback[s.captures%fallback.length]
+   this.hunter={x,z,angle:n?-1.3:1.23,state:'patrol',target:null,
+     time:0,cool:0,wait:1.5,route:[],repath:0,phase:0,speed:0,nextStep:.5,suspicion:0,look:0,patrol:(s.captures*2)%7}
+   if(dist(s,this.hunter)<6)Object.assign(this.hunter,{x:0,z:s.z<0?12.9:-12.9})
+   this.beamYaw=s.yaw;this.beamPitch=s.pitch;this.torch=+s.light
+   this.emit('level',l)
+ }
+ get target(){
+   const s=this.s
+   if(this.hidden)return {name:'Leave hiding place',kind:'show'}
+   let target=null,best=Infinity
+   for(const o of this.l.items){
+     if(s.taken.includes(o.id)||(['memory','map','card','fuse','power'].includes(o.kind)&&s[o.kind]))continue
+     const d=dist(s,o),f=facing(s,o)
+     if(d>2.23||f<.36&&d>.65||!clear(this.l,s,o,0,o.kind==='power'?this.l.props.find(b=>b.type==='generator'):null))continue
+     const score=d+(1-f)*1.1
+     if(score<best){best=score;target=o}
+   }
+   if(target)return target
+   for(const o of this.l.props){
+     if(!o.push&&!o.hide)continue
+     const d=dist(s,o),f=facing(s,o)
+     if(d>1.16+Math.max(o.w,o.d)*.5||f<.61||!clear(this.l,s,o,0,o))continue
+     if(d<best){best=d;target={kind:'object',object:o,name:o.push?'Push '+(o.type==='chair'?'wheelchair':'cart'):'Hide by '+o.type}}
+   }
+   return target
+ }
+ moveProp(o,x,z,check=true){
+   const trial={...o,x,z}
+   if(abs(x)+o.w/2>9.93||abs(z)+o.d/2>16.41||this.l.solids.some(b=>b!==o&&overlaps(b,trial,.025)))return false
+   if(check&&overlaps({...this.hunter,w:.48,d:.48},trial))return false
+   for(const i of this.l.items)if(abs(i.x-o.x)<o.w*.54&&abs(i.z-o.z)<o.d*.58&&i.y>1&&i.y<1.1){i.x+=x-o.x;i.z+=z-o.z}
+   o.x=x;o.z=z;this.l.walk=null
+   if(check)this.s.moved[this.s.floor+o.id]={x,z}
+   return true
+ }
+ interact(){
+   if(this.caught)return
+   const s=this.s,o=this.target
+   if(!o){this.tell('Move closer and face the object.');return}
+   const k=o.kind
+   if(k==='show'){this.hide();return}
+   if(k==='object'){
+     const b=o.object
+     if(!b.push){this.hide(b);return}
+     const q=forward(s,.655)
+     if(this.moveProp(b,b.x+q.x-s.x,b.z+q.z-s.z)){
+       this.sound('cart',.63,b);this.noise(b,9)
+     }else this.tell('The wheels are jammed.')
+     return
+   }
+   if(k==='stairs'){
+     if(!s.card){this.sound('latch');this.tell('Locked. The card is in Security.');return}
+     s.floor=1-s.floor;s.x=0;s.z=-14.52;s.yaw=PI;s.pitch=-.087
+     this.sound('slam',.55);this.load(s.floor);this.arrival=.83
+     this.tell(s.floor?'B1   /   Service hall':'G   /   Central hall')
+     this.emit('save');return
+   }
+   if(k==='power'){
+     if(!s.fuse){this.tell('The fuse holder is empty. Check Records.');return}
+     this.emit('breaker');return
+   }
+   if(k==='exit'){
+     if(!s.power){this.sound('latch');this.tell('Shutters offline. Restore basement power.');return}
+     s.won=true;this.sound('slam',.65);this.emit('won');return
+   }
+   if(k==='note'){
+     if(!s.records.includes(o.id))s.records.push(o.id)
+     this.sound('paper');this.emit('record',o);this.emit('save');return
+   }
+   if(k in itemList){
+     if(s.items[k]>=5){this.tell('No space for another '+itemList[k].toLowerCase()+'.');return}
+     s.items[k]++;this.tell(itemList[k]+' collected');this.sound('click')
+   }else{
+     const need={map:'memory',card:'map',fuse:'card'}[k]
+     if(need&&!s[need]){this.tell(goal(s).text);return}
+     s[k]=true
+     if(k==='memory'){this.sound('paper');this.tell('Patient 013   /   Admitted 12:13 a.m.',4)}
+     if(k==='map'){this.sound('paper');this.tell('Both floor plans recovered. Open your map to locate Security.',4)}
+     if(k==='card'){this.sound('pulse');this.tell('Access granted   /   Basement B1');this.noise(o,10);this.haunt=2.4}
+     if(k==='fuse'){this.sound('latch');this.tell('Ceramic fuse collected');this.noise(o,11)}
+   }
+   s.taken.push(o.id);this.emit('save')
+ }
+ restart(){
+   if(!this.s.fuse||this.s.power||!this.s.floor||this.target?.kind!=='power')return
+   this.s.power=true;this.sound('slam');this.noise(this.s,29);this.haunt=3
+   this.tell('Emergency power restored. Get back to the stairs.',4);this.emit('save')
+ }
+ hide(chosen=null){
+   if(this.hidden){
+     this.hidden=null;this.hold=false;this.sound('paper',.26)
+     return
+   }
+   const s=this.s
+   const spot=chosen||this.l.props.filter(o=>o.hide&&dist(o,s)<1.08+Math.max(o.w,o.d)*.5&&clear(this.l,s,o,0,o)).sort((a,b)=>dist(a,s)-dist(b,s))[0]
+   if(!spot){this.tell('Get close to a locker, bed or cart.');return}
+   this.hidden=spot;this.dx=this.dz=0;this.sound('paper',.29)
+   this.tell('Hidden   /   Hold your breath when footsteps approach.',3)
+ }
+ use(k){
+   const s=this.s
+   if(!s.items[k]){this.tell('None left.');return false}
+   if(k==='med'){
+     if(s.hp>=100){this.tell('Already at full health.');return false}
+     s.hp=clamp(s.hp+48,0,100);this.sound('paper');this.tell('Wounds dressed')
+   }else if(k==='battery'){
+     if(s.battery>=99){this.tell('Your light is fully charged.');return false}
+     s.battery=clamp(s.battery+72,0,100);s.light=true;this.sound('click');this.tell('Battery replaced')
+   }else if(k==='flare'){
+     if(this.flare>0)return false
+     this.flare=9;this.ghost=null;this.sound('flare');this.tell('Flare lit   /   Nine seconds of cover')
+   }else if(k==='bottle'){
+     if(this.bottle)return false
+     this.bottle={x:s.x,y:this.eye-.16,z:s.z,v:7.8*cos(s.pitch),vy:2.53+5*sin(s.pitch),a:s.yaw,t:0}
+     this.sound('paper',.17)
+   }else return false
+   s.items[k]--;return true
+ }
+ flashlight(){
+   if(this.hidden){this.tell('Leave cover to switch on your light.');return}
+   if(this.s.battery<=0){this.tell('Replace the battery in your bag.');return}
+   this.s.light=!this.s.light;this.sound('click',.52,null,this.s.light?1:.82)
+ }
+ noise(o,r){
+   const e=this.hunter
+   if(e.state==='chase'||e.state==='flee'||this.grace>3&&r<10)return
+   if(dist(o,e)>r*this.tuning.hear*(clear(this.l,o,e)?1:.67))return
+   e.target=point(o.x,o.z);e.state='search';e.time=7.5;e.repath=0;e.wait=0
+ }
+ move(dt,i){
+   const s=this.s
+   let x=i.x||0,z=i.z||0,m=Math.max(1,hypot(x,z))
+   const crouch=this.crouch=!!i.crouch||!!this.hidden
+   if(s.stamina>27)this.exhausted=false
+   const run=this.run=!crouch&&i.run&&!this.exhausted&&hypot(x,z)>.15
+   let speed=(this.hidden?0:crouch?1.18:run?4.18:2.25)/m
+   const old=point(s.x,s.z)
+   this.dx=damp(this.dx,(x*cos(s.yaw)+z*sin(s.yaw))*speed,15,dt)
+   this.dz=damp(this.dz,(z*cos(s.yaw)-x*sin(s.yaw))*speed,15,dt)
+   const times=Math.ceil(4.5*dt/.09),d=dt/times
+   for(let j=0;j<times;j++){
+     if(!blocked(this.l,s.x+this.dx*d,s.z))s.x+=this.dx*d
+     if(!blocked(this.l,s.x,s.z+this.dz*d))s.z+=this.dz*d
+   }
+   const distance=dist(s,old);this.speed=distance/dt
+   this.sway=damp(this.sway,clamp(this.speed/1.7),9,dt)
+   this.step+=distance/(run?.89:crouch?.56:.714)
+   if(Math.floor(this.step)!==Math.floor(this.step-distance/(run?.89:crouch?.56:.714))){
+     this.sound('step'+(Math.floor(this.step)%2),run?.64:crouch?.139:.369,null,.926+Math.random()*.13,(this.step%2<1?-.1:.1))
+     this.noise(s,run?12:crouch?.79:3.9)
+   }
+   s.stamina=clamp(s.stamina+dt*(run&&this.speed>.6?-17.7:crouch?15:10),0,100)
+   if(s.stamina<.01)this.exhausted=true
+   const h=this.hidden?(this.hidden.type==='bed'?.54:.754):crouch?.995:1.605
+   this.eye=damp(this.eye,h,9.23,dt)
+   this.hold=!!this.hidden&&!!i.hold&&this.breath>0&&!this.wind
+   this.breath=clamp(this.breath+dt*(this.hold?-15.6:11),0,100)
+   if(this.breath===0&&!this.wind){this.wind=true;this.sound('gasp');this.noise(s,6)}
+   if(this.breath>45)this.wind=false
+   if(s.light&&!this.hidden){
+     s.battery=Math.max(0,s.battery-dt*this.tuning.charge)
+     if(s.battery===0){s.light=false;this.tell('Flashlight depleted. Check your bag.')}
+   }
+   this.torch=damp(this.torch,s.light&&!this.hidden?1:0,27,dt)
+   this.beamYaw=damp(this.beamYaw,s.yaw,13,dt);this.beamPitch=damp(this.beamPitch,s.pitch,14,dt)
+   const b=this.bottle
+   if(b){
+     b.t+=dt;b.y+=b.vy*dt;b.vy-=dt*9.81
+     const a=b.x-sin(b.a)*b.v*dt,v=b.z-cos(b.a)*b.v*dt
+     if(b.y<=.08||b.y>3.18||!clear(this.l,b,{x:a,z:v})||b.y<1.14&&blocked(this.l,a,v,.08)){
+       this.sound('break',1.12,b);this.noise(b,24);this.bottle=null;this.tell('Glass shatters',1.1)
+     }else {b.x=a;b.z=v}
+   }
+ }
+ hunt(dt){
+   const s=this.s,e=this.hunter,d=dist(e,s),dif=this.tuning
+   const angle=Math.atan2(s.x-e.x,s.z-e.z),delta=Math.atan2(sin(angle-e.angle),cos(angle-e.angle))
+   const lit=this.torch>.5,visible=clear(this.l,s,e)
+   let sight=dif.range*(lit?1.2:.78)*(this.crouch?.65:1)
+   const hiding=!!this.hidden&&(d>(this.hold?.42:1.46)||!visible)
+   const sees=this.grace<=0&&visible&&!hiding&&d<sight&&(abs(delta)<1.29||d<2.29||e.state==='chase'||lit&&facing(s,e)>.87)
+   e.look=sees?delta:.38*sin(s.seconds*1.39)
+   e.time-=dt;e.repath-=dt;e.wait-=dt;e.cool-=dt
+   e.suspicion=clamp(e.suspicion+dt*(sees?(d<2.2?5:2.8):-1.3))
+   if(this.flare>0&&d<8.4&&visible){
+     if(e.state!=='flee'){
+       const side=e.x>s.x?1:-1
+       const wing=this.l.spaces.filter(o=>o.side===side).sort((a,b)=>dist(a,e)-dist(b,e))[0]
+       e.target=point(wing.x*.799,wing.entry);e.repath=0
+     }
+     e.state='flee';e.time=1.5;e.wait=0
+   }else if(sees&&e.suspicion>.66){
+     if(e.state!=='chase'){
+       if(e.cool<0){this.sound('sight',.83,e);this.emit('caption',s.floor?'[Bare feet scrape the floor]':'[Footsteps quicken]');e.cool=8}
+       e.repath=0
+     }
+     e.state='chase';e.time=3.4;e.target=point(s.x,s.z);e.wait=0
+   }else if(e.time<=0&&e.state!=='patrol'){
+     if(e.state==='chase'){e.state='search';e.time=3.46;e.wait=.49}
+     else {e.target=null;e.state='patrol';e.repath=0}
+   }
+   if(e.state==='patrol'&&(!e.target||dist(e,e.target)<.52)){
+     const route=s.floor?[[0,11],[-4,4.2],[-4,-3.51],[0,-12.65],[4.7,-4.78],[0,4],[4.3,11.8]]:[[0,-12],[4,-4.8],[0,.1],[-4.8,3.74],[0,8],[4,11.9],[0,2],[0,-7.2]]
+     e.target=point(...route[e.patrol++%route.length]);e.repath=0;e.wait=Math.max(e.wait,.69)
+   }
+   if(e.repath<=0){
+     e.route=path(this.l,e,e.target);e.repath=e.state==='chase'?.23:1.14
+     if(!e.route.length&&e.state==='patrol')e.target=null
+   }
+   while(e.route.length&&dist(e,e.route[0])<.099)e.route.shift()
+   const p=e.route[0],rate=e.state==='chase'?dif.chase:e.state==='flee'?2.61:dif.pace*(e.state==='search'?1.5:1)
+   let travelled=0
+   if(p&&e.wait<=0){
+     let aim=Math.atan2(p.x-e.x,p.z-e.z)
+     e.angle+=Math.atan2(sin(aim-e.angle),cos(aim-e.angle))*(1-Math.exp(-dt*8.4))
+     const step=Math.min(rate*dt,dist(e,p))
+     const x=e.x+sin(aim)*step,z=e.z+cos(aim)*step
+     if(!blocked(this.l,x,z,.212)){e.x=x;e.z=z;travelled=step}
+     else {e.repath=0;if(e.state==='patrol')e.target=null}
+   }else if(e.state==='search')e.angle+=dt*1.69
+   e.speed=damp(e.speed,travelled/dt,9,dt)
+   e.phase+=travelled*PI/.684;e.nextStep-=travelled
+   if(e.nextStep<0){
+     this.sound('step'+(2+Math.abs(Math.floor(e.phase/PI)%2)),.89,e,s.floor?.726:.924)
+     e.nextStep=.684
+   }
+   const danger=clamp((1-d/12)*(visible?1:.36)+(e.state==='chase'?.26:0))
+   this.threat=damp(this.threat,danger,4,dt)
+   if(d<(s.difficulty==='Story'?.72:.86)&&visible&&this.grace<=0&&!hiding&&!this.flare&&e.state!=='flee'){
+     this.caught=1.68;this.hidden=null;this.ghost=null;this.sound('caught',.98);this.emit('caught')
+   }
+ }
+ haunted(dt){
+   const s=this.s
+   this.haunt-=dt;this.storm-=dt;this.flash=Math.max(0,this.flash-dt*2.85)
+   if(this.storm<0){
+     this.flash=s.floor?0:.91;this.thunder=.61+Math.random()*1.1;this.storm=13+Math.random()*21
+   }
+   if(this.thunder>0){this.thunder-=dt;if(this.thunder<=0)this.sound('storm',s.floor?.28:.62,null,.95,Math.random()-.5)}
+   this.flick=sin(s.seconds*3.24)>.87?.14+.84*abs(sin(s.seconds*27)):.99
+   if(this.ghost){
+     const g=this.ghost
+     g.age+=dt
+     g.opacity=clamp(Math.min(g.age*1.91,(g.duration-g.age)*1.57))*.89
+     const move=dt*(g.age>1.74?1.42:.14)
+     const nx=g.x+sin(g.angle)*move,nz=g.z+cos(g.angle)*move
+     if(!blocked(this.l,nx,nz,.23)){g.x=nx;g.z=nz}
+     if(g.age>g.duration||this.danger||dist(s,g)<1.21){this.ghost=null;this.sound('gasp',.42,g,.76)}
+   }else if(this.haunt<=0&&!this.danger&&!this.flare&&!this.hidden){
+     let place
+     for(const angle of [.062,-.22,.36,-.56])for(const d of [6.76,4.8,3.4]){
+       const p=forward(s,d,angle)
+       if(!place&&!blocked(this.l,p.x,p.z,.35)&&clear(this.l,s,p)&&dist(p,this.hunter)>1.89)place=p
+     }
+     if(place){
+       this.ghost={...place,angle:Math.atan2(s.x-place.x,s.z-place.z),age:0,opacity:0,duration:3.91,kind:this.hauntCount%3}
+       const [name,text]=[['page','Patient… zero one three.'],['hush','Please… do not look at her.'],['found','I can hear you breathing.']][this.hauntCount++%3]
+       this.say(name,text,place);this.sound('sight',.69,place,.84)
+       this.haunt=17+Math.random()*17
+     }else{this.sound('cart',.4,forward(s,-4));this.haunt=5.4}
+   }
+ }
+ update(dt,input){
+   const s=this.s
+   if(s.won||s.hp<=0)return
+   if(this.caught>0){
+     this.caught-=dt
+     if(this.caught<=0){
+       this.caught=0;s.hp=Math.max(0,s.hp-this.tuning.damage);s.captures++
+       if(s.hp<=0){this.emit('lost');return}
+       s.x=0;s.z=s.floor?(s.power?8.88:-14.29):(s.power?-8.89:14.48);s.yaw=s.floor!==Number(s.power)?PI:0;s.pitch=-.12;s.stamina=91
+       this.load(s.floor);this.arrival=.87;this.tell('You came to in the hall. Use first aid if you have it.',4)
+     }
+     return
+   }
+   this.arrival=Math.max(0,this.arrival-dt)
+   this.flare=Math.max(0,this.flare-dt);this.grace=Math.max(0,this.grace-dt)
+   s.seconds+=dt;this.sinceSave+=dt
+   this.move(dt,input);this.hunt(dt);this.haunted(dt)
+   if(this.sinceSave>52&&this.safe&&!this.hidden){this.emit('save');this.sinceSave=0}
+ }
 }

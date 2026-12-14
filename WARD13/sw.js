@@ -1,30 +1,30 @@
-const CACHE="ward13-prototype-v3";
-const SHELL=["./","./index.html","./play.html","./style.css?v=3","./game.js?v=3","./hauntings.js?v=3","./monsters.js?v=3"];
-self.addEventListener("install",event=>{
-  event.waitUntil(caches.open(CACHE).then(async cache=>{
-    const fetched=await Promise.allSettled(SHELL.map(async url=>{try{const response=await fetch(url,{cache:"reload"});if(response.ok)await cache.put(url,response)}catch(e){}}));
-    return fetched;
-  }).then(()=>self.skipWaiting()));
-});
-self.addEventListener("activate",event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("ward13-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
-});
-self.addEventListener("fetch",event=>{
-  if(event.request.method!=="GET")return;
-  const url=new URL(event.request.url);
-  const isGameAsset=url.origin===self.location.origin&&url.pathname.includes("/WARD13/");
-  if(!isGameAsset){
-    // Cache-first for the third-party Three.js module, for offline sessions after first use.
-    event.respondWith(caches.match(event.request).then(saved=>saved||fetch(event.request).then(response=>{if(response.ok||response.type==="opaque")caches.open(CACHE).then(c=>c.put(event.request,response.clone())).catch(()=>{});return response})));
-    return;
-  }
-  // Network-first avoids showing obsolete characters when the GitHub Pages game gets updated.
-  event.respondWith(fetch(event.request).then(response=>{
-    if(response.ok){const clone=response.clone();event.waitUntil(caches.open(CACHE).then(c=>c.put(event.request,clone)).catch(()=>{}))}
-    return response;
-  }).catch(async()=>{
-    const cached=await caches.match(event.request);if(cached)return cached;
-    if(event.request.mode==="navigate")return caches.match("./play.html")||caches.match("./index.html");
-    return Response.error();
-  }));
-});
+// Only handle the WARD13 scope. Network first keeps bookmarked v3 URLs current.
+const CACHE='ward13-mercy-1.0.0'
+const SHELL=['./','./index.html','./play.html','./style.css?v=4','./game.js?v=4','./audio.js','./cues.js','./film.js','./hauntings.js','./monsters.js','./plan.js','./ward.js','./vendor/three.core.min.js','./vendor/three.module.min.js','./media/bebas-neue.ttf','./media/dm-mono.ttf','./media/mercy.webp','./media/decay.webp','./media/iris.webp','./media/signs.png','./media/echo.mp3','./media/figures.bin']
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const c=await caches.open(CACHE)
+ await Promise.allSettled(SHELL.map(async url=>{
+   const r=await fetch(url,{cache:'reload'})
+   if(r.ok)await c.put(url,r)
+ }))
+ await self.skipWaiting()
+})()))
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ const keys=await caches.keys()
+ await Promise.all(keys.filter(k=>k.startsWith('ward13-')&&k!==CACHE).map(k=>caches.delete(k)))
+ await self.clients.claim()
+})()))
+self.addEventListener('fetch',event=>{
+ const req=event.request
+ if(req.method!=='GET'||!req.url.startsWith(self.registration.scope)||req.headers.has('range'))return
+ event.respondWith((async()=>{
+   const c=await caches.open(CACHE).catch(()=>null)
+   const key=req.mode==='navigate'?'./play.html':req
+   try{
+     const r=await fetch(req)
+     if(r.ok&&c)await c.put(key,r.clone()).catch(()=>{})
+     if(r.ok||r.status<500)return r
+     return (await c?.match(key))||r
+   }catch{return (await c?.match(key))||Response.error()}
+ })())
+})
