@@ -293,3 +293,45 @@ dialog .round{width:39px;height:39px}
  html{scroll-behavior:auto}
  *,*:before,*:after{animation:none!important;transition:none!important}
 }
+/* Fit narrow tablet displays and leave space between the copy and artwork. */
+@media(min-width:741px){
+ .stage p{max-width:min(26em,31vw)}
+ .stage h1{letter-spacing:-.063em}
+}
+@media(min-width:741px) and (max-width:1100px){
+ .stage p{max-width:35vw}
+ .stage:after{background:linear-gradient(0deg,#09090b,transparent 32%),linear-gradient(90deg,#060608 10%,#060607e6 30%,#06060785 46%,transparent 69%)}
+ .stage .backdrop .flight{object-position:49% 46%}
+}
+@media(min-width:2000px){
+ .stageInside{min-height:34vw}
+ .stage:after{background:linear-gradient(0deg,#09090b,transparent 29%),linear-gradient(90deg,#060608 20%,#060607b5 42%,transparent 62%)}
+}
+@media(max-width:740px){
+ .stageInside{padding-top:clamp(230px,62vw,370px)}
+ .stage .backdrop{mask-image:linear-gradient(#000 54%,transparent 98%)}
+ .stage p{max-width:27em}
+}
+@media(max-width:370px){
+ .stageInside{padding-top:225px}
+ .spotlight .actions .ico{display:none}
+}
+#search::placeholder{color:#a5a5ae}
+.thumbs:empty{display:none}
+.enlarge{display:block;background:none;padding:0;width:100%;border:none;cursor:zoom-in;outline-offset:-4px}
+.enlarge img{display:block}
+#lightbox{inset:0;width:100%;height:100dvh;background:#040405f5;max-width:none;max-height:none;padding:10px;border:0;border-radius:0;cursor:zoom-out}
+#lightbox button{position:absolute;top:16px;right:16px;font-size:25px;background:#131315e6}
+#fullPreview{width:100%;height:100%;object-fit:contain;display:block}
+@media(prefers-reduced-motion:no-preference){
+ .embers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+ .spotlight .embers{display:none}
+ .embers i{position:absolute;width:4px;height:2px;background:#ffb397;box-shadow:0 0 8px 2px #ff1f00;border-radius:50%;opacity:0;animation:ember 3.8s ease-out forwards}
+ .embers i:nth-child(1){left:51%;top:52%}
+ .embers i:nth-child(2){left:91%;top:59%;animation-delay:.6s}
+ .embers i:nth-child(3){left:42%;top:26%;animation-delay:.9s}
+ .embers i:nth-child(4){left:38%;top:92%;animation-delay:.35s}
+ .embers i:nth-child(5){left:88%;top:35%;animation-delay:.15s}
+ .embers i:nth-child(6){left:76%;top:87%;animation-delay:1s}
+ @keyframes ember{0%{opacity:0;transform:translate(0,0) rotate(-30deg)}30%{opacity:.9}100%{opacity:0;transform:translate(90px,-68px) rotate(-30deg)}}
+}

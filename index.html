@@ -3,14 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111216">
+<meta name="theme-color" content="#09090b">
 <title>EasyABC | Smart Apps, Templates & Digital Tools</title>
 <meta name="description" content="Explore EasyABC digital tools, automation apps, trading analysis utilities and Excel templates. Browse, pay securely with Stripe and download after payment confirmation.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="EasyABC — Smart Tools. Less Manual Work.">
 <meta property="og:description" content="Practical digital apps and templates for trading, reporting and everyday productivity.">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 :root{--bg:#050b15;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.13);--text:#f8fafc;--muted:#9fb0c6;--a:#68a8ff;--b:#30d8e8;--green:#46e0a0;--yellow:#ffd36a;--red:#ff8a8a;--violet:#9b7cff;--cyan:#43f0ff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--text);background:radial-gradient(circle at 15% 0,#15284b,#07111f 40%,#040a13 78%);min-height:100vh;overflow-x:hidden;position:relative}body:before,body:after{content:"";position:fixed;inset:auto;pointer-events:none;z-index:-1;border-radius:50%;filter:blur(20px);opacity:.32}body:before{width:420px;height:420px;left:-130px;top:12vh;background:radial-gradient(circle,var(--violet),transparent 68%);animation:driftGlow 14s ease-in-out infinite alternate}body:after{width:460px;height:460px;right:-150px;top:48vh;background:radial-gradient(circle,var(--cyan),transparent 68%);animation:driftGlow 18s ease-in-out infinite alternate-reverse}@keyframes driftGlow{from{transform:translate3d(0,0,0) scale(.95)}to{transform:translate3d(70px,55px,0) scale(1.08)}}button,input{font:inherit}button{cursor:pointer}.top{position:sticky;top:0;z-index:20;height:72px;padding:0 5vw;display:flex;align-items:center;justify-content:space-between;background:rgba(4,10,19,.72);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}.brand{font-weight:900;font-size:21px}.brand span{color:#48dce7}.nav{display:flex;gap:8px}.nav button,.ghost{color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--line);padding:10px 14px;border-radius:14px}.primary{border:0;border-radius:14px;padding:12px 16px;font-weight:900;background:linear-gradient(135deg,var(--a),var(--b));color:#03101d}.primary:disabled{opacity:.55;cursor:not-allowed}.page{display:none;width:min(1180px,92vw);margin:auto;padding:42px 0 90px}.page.active{display:block}.hero{min-height:500px;display:grid;grid-template-columns:1.05fr .95fr;gap:30px;align-items:center}.tag{display:inline-block;padding:7px 11px;border-radius:999px;background:rgba(104,168,255,.12);border:1px solid rgba(104,168,255,.2);color:#c8ddff;font-size:11px;font-weight:900;letter-spacing:.1em}.hero h1{font-size:clamp(48px,7vw,82px);line-height:.92;letter-spacing:-.06em;margin:16px 0}.hero h1 span{background:linear-gradient(90deg,#7db8ff,#45e5e9);-webkit-background-clip:text;color:transparent}.hero p{color:var(--muted);font-size:18px;line-height:1.7}.visual{min-height:450px;position:relative;display:grid;place-items:center}.orb{width:330px;height:330px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.36),rgba(49,215,231,.18) 30%,rgba(68,111,255,.12) 56%,transparent 70%);box-shadow:0 0 100px rgba(49,215,231,.14)}.float{position:absolute;width:170px;padding:20px;border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid var(--line);box-shadow:0 25px 70px rgba(0,0,0,.35);font-size:44px}.f1{left:5%;top:15%;transform:rotate(-9deg)}.f2{right:5%;top:10%;transform:rotate(9deg)}.f3{right:18%;bottom:8%;transform:rotate(-6deg)}h2{font-size:38px;letter-spacing:-.04em}.db{margin:18px 0;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.05);color:var(--muted);font-size:13px;transition:opacity .35s ease,max-height .35s ease,margin .35s ease,padding .35s ease}.db.synced{opacity:0;max-height:0;margin:0;padding-top:0;padding-bottom:0;overflow:hidden;border-color:transparent}.db.live{color:#9ff2cc}.db.warn{color:#ffdba0}.db.err{color:#ffb4b4}.tools{display:flex;justify-content:space-between;gap:15px;align-items:end;margin:30px 0 18px}.tools input{min-width:280px;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.card{overflow:hidden;border-radius:27px;background:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid var(--line);box-shadow:0 24px 70px rgba(0,0,0,.3);transition:.2s}.card:hover{transform:translateY(-7px)}.pic{height:210px;display:grid;place-items:center;font-size:80px;background:radial-gradient(circle at 35% 20%,rgba(255,255,255,.18),transparent 40%);overflow:hidden}.pic img{width:100%;height:100%;object-fit:cover;display:block}.body{padding:18px}.body p{color:var(--muted);font-size:13px;line-height:1.55}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.price{font-size:23px;font-weight:900}.qty{display:flex;gap:9px;align-items:center;margin:14px 0}.qty button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text)}.sticky{position:sticky;bottom:15px;margin-top:24px;padding:14px 16px;border-radius:20px;display:flex;align-items:center;justify-content:space-between;background:rgba(5,12,23,.87);border:1px solid var(--line);backdrop-filter:blur(18px);z-index:15}.paygrid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}.panel{padding:22px;border-radius:27px;background:linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid var(--line);box-shadow:0 24px 70px rgba(0,0,0,.3)}.item{display:grid;grid-template-columns:1fr auto auto;gap:13px;padding:13px 0;border-top:1px solid rgba(255,255,255,.08)}.totals{margin-top:15px;padding:16px;border-radius:17px;background:rgba(255,255,255,.05)}.totals .row{padding:7px 0}.total b{font-size:28px}.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel label{display:grid;gap:7px;color:var(--muted);font-size:12px;margin-top:10px}.panel input{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text)}.qr{min-height:330px;background:white;border-radius:22px;display:grid;place-items:center;padding:20px;margin:18px 0}.qr #qr{display:none;max-width:260px}.qr #qr img,.qr #qr canvas{max-width:260px!important;width:100%!important;height:auto!important}.qr.ready #qr{display:block}.qr.ready .placeholder{display:none}.placeholder{color:#26364d;text-align:center;display:grid;gap:8px}.placeholder .icon{font-size:64px}.dnqr-ready{display:inline-flex;align-items:center;gap:7px;margin:0 0 10px 8px;padding:7px 10px;border-radius:999px;border:1px solid rgba(70,224,160,.25);background:rgba(70,224,160,.08);color:#a8f4d3;font-size:10px;font-weight:900;letter-spacing:.05em}.dnqr-ready:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 14px rgba(70,224,160,.75)}.checkout-handoff{position:fixed;inset:0;z-index:130;background:rgba(1,7,15,.78);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;padding:18px}.checkout-handoff.hidden{display:none}.handoff-card{width:min(520px,96vw);border:1px solid rgba(104,168,255,.22);border-radius:26px;background:linear-gradient(155deg,#14233a,#08111f 58%,#07131e);box-shadow:0 34px 100px rgba(0,0,0,.55);overflow:hidden;position:relative}.handoff-top{padding:24px 24px 18px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,rgba(104,168,255,.12),rgba(48,216,232,.05))}.handoff-brand{display:flex;align-items:center;justify-content:space-between;gap:12px}.handoff-brand strong{font-size:18px}.handoff-shield{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,var(--a),var(--b));color:#03101d;font-size:24px;font-weight:900;box-shadow:0 0 28px rgba(48,216,232,.22);animation:orbPulse 3.4s ease-in-out infinite}.handoff-body{padding:22px 24px 24px}.handoff-body h3{margin:0 0 8px;font-size:24px}.handoff-body p{margin:0;color:var(--muted);line-height:1.6}.handoff-summary{margin:18px 0;display:grid;gap:10px}.handoff-row{display:flex;justify-content:space-between;gap:18px;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.035)}.handoff-row span{color:var(--muted)}.handoff-row b{text-align:right}.handoff-provider{margin:14px 0;padding:13px 14px;border-radius:14px;border:1px solid rgba(70,224,160,.18);background:rgba(70,224,160,.055);color:#c9f7e3;font-size:12px;line-height:1.6}.handoff-provider strong{color:#fff}.handoff-actions{display:grid;grid-template-columns:1fr 1.35fr;gap:10px;margin-top:16px}.handoff-note{margin-top:12px;text-align:center;color:#7f92aa;font-size:10px;line-height:1.5}@media(max-width:560px){.handoff-actions{grid-template-columns:1fr}.handoff-card{border-radius:22px}.handoff-top,.handoff-body{padding-left:18px;padding-right:18px}}.payment-trust{grid-column:1/-1;margin-top:2px;padding:14px 18px;border:1px solid rgba(104,168,255,.16);border-radius:17px;background:rgba(255,255,255,.035);display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;text-align:center}.payment-trust .lock{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(70,224,160,.09);border:1px solid rgba(70,224,160,.2);color:#a8f4d3;font-size:14px}.payment-trust strong{color:#fff}.payment-trust .provider{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:999px;background:rgba(104,168,255,.08);border:1px solid rgba(104,168,255,.18);color:#cfe2ff;font-weight:800}.payment-trust .dot{width:6px;height:6px;border-radius:50%;background:#46e0a0;box-shadow:0 0 10px rgba(70,224,160,.7)}@media(max-width:560px){.payment-trust{padding:13px 14px;gap:8px}.payment-trust .provider{width:100%;justify-content:center}}.paystatus{padding:13px 14px;border-radius:15px;margin-top:14px;font-weight:900;font-size:13px}.paystatus.idle{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted)}.paystatus.pending{background:rgba(255,211,106,.09);border:1px solid rgba(255,211,106,.22);color:#ffe3a1}.paystatus.paid{background:rgba(70,224,160,.1);border:1px solid rgba(70,224,160,.24);color:#a8f4d3}.paystatus.failed{background:rgba(255,138,138,.1);border:1px solid rgba(255,138,138,.24);color:#ffc1c1}.full{width:100%;margin-top:12px}.hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.success{padding:18px;border-radius:18px;background:rgba(70,224,160,.09);border:1px solid rgba(70,224,160,.2);margin-top:14px}.success b{color:#a8f4d3}.paid-summary{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}.paid-summary .item{border-top:0;border-bottom:1px solid rgba(255,255,255,.08)}.download-btn{margin-top:9px;width:100%;border:0;border-radius:12px;padding:11px 14px;font-weight:900;background:linear-gradient(135deg,#46e0a0,#30d8e8);color:#03101d}.download-btn:disabled{opacity:.55;cursor:wait}.purchase-card{padding:20px;border-radius:22px;background:linear-gradient(155deg,rgba(255,255,255,.11),rgba(255,255,255,.04));border:1px solid var(--line)}.purchase-meta{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:8px 0 14px}.purchase-item{padding:14px 0;border-top:1px solid rgba(255,255,255,.08)}.account-badge{display:inline-flex;padding:5px 9px;border-radius:999px;background:rgba(70,224,160,.09);border:1px solid rgba(70,224,160,.2);color:#a8f4d3;font-size:11px;font-weight:800}.category-bar{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 24px}.cat-btn{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);padding:9px 14px;border-radius:999px;font-weight:800}.cat-btn:hover{color:var(--text);border-color:rgba(104,168,255,.5)}.cat-btn.active{color:#03101d;border-color:transparent;background:linear-gradient(135deg,var(--a),var(--b))}.product-cat{display:inline-flex;margin-bottom:10px;padding:5px 9px;border-radius:999px;background:rgba(104,168,255,.12);border:1px solid rgba(104,168,255,.22);color:#c8ddff;font-size:10px;font-weight:900;letter-spacing:.06em}.empty-products{grid-column:1/-1;padding:28px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.04);text-align:center;color:var(--muted)}
@@ -47,49 +45,9 @@ body{background:radial-gradient(ellipse at 78% 2%,rgba(28,80,125,.27),transparen
 .nav{align-items:center;gap:7px}.nav button{transition:background .2s,border-color .2s,transform .2s}.nav button:hover{border-color:rgba(85,225,231,.4);background:rgba(85,225,231,.085)}
 .nav .nav-cart{border:1px solid transparent;color:#061321}.nav .nav-cart:hover{background:linear-gradient(135deg,#91b8ff,#74f3f3);transform:translateY(-1px)}
 .page{width:min(1220px,92vw);padding-top:28px}
-.hero{min-height:545px;grid-template-columns:1.04fr .96fr;gap:35px;padding:34px 0 36px}
-.hero-copy{z-index:1;padding:16px 0}
-.hero .tag{color:#b8e8f4;background:rgba(85,225,231,.09);border-color:rgba(85,225,231,.2)}
-.hero h1{font-size:clamp(48px,5.35vw,78px);line-height:1.03;letter-spacing:-.065em;margin:26px 0 22px}
-.hero-highlight{background:linear-gradient(90deg,#74a8ff 1%,#55e1e7 70%,#a5eaff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{max-width:540px;font-size:17px;line-height:1.8;color:#b8c8dc}
-.hero-actions{display:flex;gap:11px;align-items:center;flex-wrap:wrap;margin-top:28px}.hero-actions button{padding:15px 22px;border-radius:13px;font-size:14px}
-.hero-primary{box-shadow:0 12px 35px rgba(66,197,221,.17)}.hero-secondary{border-color:rgba(145,177,224,.22)}
-.hero-caption{margin-top:27px;color:#849bb6;font-size:12px}
-.visual{min-height:475px;isolation:isolate}.visual:after,.visual:before{display:none}
-.showcase-halo{position:absolute;inset:4% 2%;z-index:-1;background:radial-gradient(circle,rgba(49,176,225,.18),transparent 64%);filter:blur(18px)}
-.featured-shell{position:relative;width:min(100%,520px);border:1px solid rgba(139,203,242,.23);border-radius:23px;background:linear-gradient(150deg,#152b46,#09172a 56%,#081424);box-shadow:0 25px 80px rgba(0,0,0,.44),0 0 65px rgba(61,174,218,.11);overflow:hidden;animation:showcaseIn 1s ease both}
-.featured-topbar{padding:14px 17px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(6,16,30,.73);border-bottom:1px solid rgba(255,255,255,.08);font-size:9px;letter-spacing:.12em;font-weight:900;color:#b1c5dc}
-.window-dots{display:inline-flex;gap:5px}.window-dots i{width:7px;height:7px;border-radius:50%;background:#fe8f95}.window-dots i:nth-child(2){background:#f2cf82}.window-dots i:nth-child(3){background:#65d9b5}
-.featured-live{font-size:9px;color:#64e7cf}
-.featured-picture{height:244px;padding:13px;background:radial-gradient(ellipse at 50% 20%,rgba(106,172,231,.14),transparent 64%),#071526;display:grid;place-items:center;overflow:hidden}
-.featured-picture img{display:block;width:100%;height:100%;object-fit:contain;border-radius:11px;filter:drop-shadow(0 9px 17px rgba(0,0,0,.42));animation:featuredFade .42s ease}
-.featured-empty{width:100%;height:100%;display:grid;place-content:center;gap:13px;text-align:center;border:1px dashed rgba(122,200,240,.2);border-radius:12px;color:#a6bfd9}
-.featured-empty>span{font-size:65px;filter:drop-shadow(0 0 22px rgba(85,225,231,.33))}.featured-empty small{font-size:12px}
-.featured-bottom{padding:20px 23px 21px;background:linear-gradient(140deg,rgba(25,50,77,.94),rgba(7,21,38,.98))}
-.featured-category{font-size:10px;letter-spacing:.11em;color:#66dedf;font-weight:900}
-.featured-product-row{display:flex;align-items:start;justify-content:space-between;gap:12px;margin:10px 0 20px}.featured-product-row h2{font-size:22px;line-height:1.25;letter-spacing:-.025em;margin:0;overflow-wrap:anywhere}.featured-product-row p{font-size:12px;margin:7px 0 0;color:#9aadc3;line-height:1.5;max-width:305px}
-.featured-price{font-size:19px;font-weight:900;white-space:nowrap;color:#f3faff}
-.featured-controls{display:flex;align-items:center;justify-content:space-between;gap:13px}.featured-view{padding:11px 16px;border-radius:11px;border:1px solid rgba(100,213,221,.3);background:rgba(69,222,224,.13);color:#b4f9f2;font-weight:800;font-size:12px}.featured-view:hover{background:rgba(69,222,224,.24)}
-.featured-navigation{display:flex;align-items:center;gap:10px}.featured-navigation button{height:30px;width:30px;border-radius:9px;border:1px solid rgba(159,211,247,.25);background:rgba(255,255,255,.05);color:#fff;font-size:22px;line-height:1}
-.featured-dots{display:flex;gap:5px;align-items:center}.featured-dot{display:block;border:0;width:7px;height:7px;border-radius:20px;background:#395a77;padding:0;transition:all .22s}.featured-dot.is-active{background:#55e1e7;width:18px}
-.showcase-float{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;border:1px solid rgba(119,196,240,.2);background:rgba(10,34,59,.93);border-radius:13px;padding:12px 14px;font-size:20px;box-shadow:0 14px 30px rgba(0,0,0,.28);pointer-events:none;animation:showcaseFloat 6s ease-in-out infinite}.showcase-float span{font-size:9px;letter-spacing:.09em;color:#c0d4e7;font-weight:900}.showcase-float-a{left:-20px;top:17%}.showcase-float-b{right:-14px;bottom:13%;animation-delay:-3s}
-@keyframes showcaseFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}@keyframes showcaseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}@keyframes featuredFade{from{opacity:.4;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
-.trust-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:10px 0 56px}
-.trust-point{display:flex;gap:13px;align-items:center;min-height:82px;padding:17px 15px;border:1px solid rgba(148,194,230,.13);border-radius:17px;background:rgba(255,255,255,.035)}
-.trust-point strong,.trust-point span{display:block}.trust-point strong{font-size:12px;color:#f2f7fc;margin-bottom:5px}.trust-point div>span{font-size:11px;line-height:1.5;color:#95abc3}.trust-symbol{width:37px;height:37px;flex-shrink:0;display:grid!important;place-items:center;border-radius:12px;color:#73f2e5;background:rgba(85,225,231,.085);border:1px solid rgba(85,225,231,.16);font-size:19px}
 .tools{scroll-margin-top:110px;margin:10px 0 20px}.tools h2{font-size:clamp(27px,3.5vw,40px);margin:9px 0 4px}.products-lead{color:#91a9c3;margin:0;font-size:13px}
 .search-wrap{display:flex;gap:8px;align-items:center;position:relative}.search-icon{position:absolute;left:14px;font-size:24px;color:#91a8c2}.tools input{padding-left:42px;min-width:295px;outline:none}.tools input:focus{border-color:rgba(85,225,231,.65);box-shadow:0 0 0 3px rgba(85,225,231,.07)}
 .category-bar{margin-bottom:25px}.cat-btn{font-size:12px;font-weight:750}.cat-btn.active{box-shadow:0 8px 24px rgba(73,196,217,.12)}
-.grid{gap:20px}.card{display:flex;flex-direction:column;border-radius:22px;background:linear-gradient(145deg,rgba(25,45,69,.96),rgba(11,25,43,.95));border-color:rgba(145,198,230,.17);box-shadow:0 15px 40px rgba(0,0,0,.19);transition:transform .24s,box-shadow .24s,border-color .24s}
-.card:hover,.card:focus-within{transform:translateY(-5px);border-color:rgba(85,225,231,.37);box-shadow:0 21px 53px rgba(0,0,0,.32),0 0 35px rgba(85,225,231,.07)}
-.card .pic{height:220px;background:radial-gradient(circle at 50% 35%,rgba(70,143,194,.15),transparent 73%),#081725;position:relative}
-.card .pic img{object-fit:contain;padding:10px;transition:transform .3s}.card:hover .pic img{transform:scale(1.035)}
-.preview-label{position:absolute;left:13px;bottom:12px;background:rgba(5,17,33,.82);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px);border-radius:8px;padding:5px 8px;color:#d9e9f7;font-size:10px;letter-spacing:.04em}
-.card .body{display:flex;flex-direction:column;flex:1;padding:20px}.card .body h3{font-size:18px;line-height:1.35;letter-spacing:-.018em;margin:2px 0 9px;min-height:48px}
-.card .product-summary{line-height:1.58;color:#9cb1c7;font-size:12px;margin:0 0 15px;min-height:38px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.card .product-price-row{margin-top:auto;padding:4px 0 8px}.price{font-size:23px}.product-format{font-size:10px;color:#8eaac4;border:1px solid rgba(144,192,231,.13);border-radius:9px;padding:6px 8px}
-.card .qty{margin:11px 0}.card .qty button:disabled{opacity:.38;cursor:not-allowed}.card .view-details{margin-top:10px;font-size:12px}.card .primary{font-size:13px}
 .how-section{scroll-margin-top:105px;padding:45px 0 8px}.section-heading{max-width:630px}.section-heading h2{font-size:clamp(29px,3.6vw,40px);line-height:1.2;margin:15px 0 10px}.section-heading p{color:#a1b4c9;margin:0 0 25px;line-height:1.7}
 .how-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.how-step{background:linear-gradient(155deg,rgba(22,46,72,.87),rgba(8,23,40,.87));border:1px solid rgba(158,199,226,.14);border-radius:19px;padding:22px;position:relative;overflow:hidden;transition:transform .24s,border-color .24s}.how-step:hover{transform:translateY(-4px);border-color:rgba(85,225,231,.32)}
 .how-number{position:absolute;top:15px;right:17px;font-size:12px;font-weight:900;color:#4c708b}.how-icon{height:50px;width:50px;border-radius:15px;display:grid;place-items:center;background:rgba(85,225,231,.075);border:1px solid rgba(85,225,231,.12);font-size:26px;color:#76e7e7}
@@ -145,84 +103,88 @@ body.checkout-locked{overflow:hidden}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="cinematic.css?v=20261020-1">
-<link rel="preload" href="robot-mascot.svg?v=20261020-2" as="image" type="image/svg+xml">
-<link rel="stylesheet" href="robot-red.css?v=20261020-2">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="storefront/flight.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="storefront/store.css?v=2">
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
+ <symbol id="i-logo" viewBox="0 0 36 32"><path fill="currentColor" stroke="none" d="M9 1h27l-4 7H5zm-4 11h23l-4 7H1zm-4 11h27l-4 7H0z"/></symbol>
+ <symbol id="i-bag" viewBox="0 0 24 24"><path d="M4.5 7.5h15l1.2 12a1.5 1.5 0 0 1-1.5 1.5H4.8a1.5 1.5 0 0 1-1.5-1.5zM8.5 10V6a3.5 3.5 0 0 1 7 0v4"/></symbol>
+ <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 20V12L3 7m9 5 9-5M7.5 4.5l9 5"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+ <symbol id="i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16m-4-4 4 4 4-4m6 4V4m-4 4 4-4 4 4"/></symbol>
+ <symbol id="i-menu" viewBox="0 0 24 24"><path d="M2 7h20M2 16h20"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="m10 7 7 5-7 5z"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+ <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></symbol>
+</svg>
 <header class="top">
-  <button class="brand brand-button" onclick="show('home')" aria-label="EasyABC homepage">Easy<span>ABC</span></button>
-  <nav class="nav" aria-label="Main navigation">
-    <button class="nav-home" onclick="show('home')">Home</button>
-    <button class="nav-tools" onclick="scrollToSection('products')">Products</button>
-    <button class="nav-community" onclick="scrollToSection('community')">Community</button>
-    <button class="nav-purchases" onclick="showPurchases()">My Purchases</button>
-    <button class="primary nav-cart" onclick="goPay()" aria-label="Open checkout cart">🛒 <span id="cartCount">0</span></button>
+ <div class="frame mast">
+  <button class="wordmark" onclick="show('home')" aria-label="EasyABC homepage"><svg class="ico" aria-hidden="true"><use href="#i-logo"/></svg> Easy<span>ABC</span></button>
+  <nav id="mainMenu" aria-label="Main navigation">
+   <button data-section="home" aria-current="location" onclick="show('home')">Home</button>
+   <button data-section="products" onclick="scrollToSection('products')">Products</button>
+   <button data-section="how-it-works" onclick="scrollToSection('how-it-works')">How it works</button>
+   <button data-section="community" onclick="scrollToSection('community')">Community</button>
   </nav>
+  <div class="account">
+   <button data-section="purchases" onclick="showPurchases()" aria-label="My Purchases"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg> <span>My Purchases</span></button>
+   <button id="bagButton" aria-label="Open cart" onclick="openBag()"><svg class="ico" aria-hidden="true"><use href="#i-bag"/></svg> <span id="cartCount">0</span></button>
+   <button id="menuSwitch" aria-label="Toggle navigation" aria-expanded="false" aria-controls="mainMenu"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  </div>
+ </div>
 </header>
-
 <section id="home" class="page active">
-<section class="cinema-hero" aria-label="EasyABC digital tools showcase">
-  <div class="cinema-blur-orb one" aria-hidden="true"></div><div class="cinema-blur-orb two" aria-hidden="true"></div>
-  <div class="cinema-hero-core">
-    <div class="cinema-hero-copy">
-      <div class="cinema-eyebrow"><span class="cinema-dot-live"></span><span>EASYABC / DIGITAL WORKSHOP</span><i></i><span>BUILT TO SIMPLIFY</span></div>
-      <h1 class="cinema-title"><span class="cinema-title-line">MAKE WORK</span><span class="cinema-title-line cinema-title-outline">FEEL</span><span class="cinema-title-line cinema-title-gradient">EASIER<span class="cinema-mark">.</span></span></h1>
-      <p class="cinema-description">Less time doing the same things over and over. More time making things happen. Discover thoughtfully built apps, trading tools and templates for everyday work.</p>
-      <div class="cinema-hero-actions"><button class="primary" onclick="scrollToSection('products')">Explore the collection ↗</button><button class="cinema-ghost" onclick="scrollToSection('how-it-works')">How EasyABC works →</button></div>
-      <div class="cinema-hero-stats"><div><b id="cinemaToolCount">—</b><span>Tools to explore</span></div><span class="stat-divider" aria-hidden="true"></span><div><b>100%</b><span>Digital products</span></div><span class="stat-divider" aria-hidden="true"></span><div><b>01</b><span>Simple checkout</span></div></div>
+ <section class="stage" aria-label="EasyABC highlights" aria-roledescription="carousel">
+  <div class="backdrop" aria-hidden="true"><img src="storefront/flight.webp" fetchpriority="high" class="flight visible" alt=""></div>
+  <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="frame stageInside">
+   <div class="copy" aria-live="polite">
+     <div class="kicker" id="slideLabel">EasyABC digital store</div>
+     <h1 id="slideTitle">Smart tools.<br><span>Less busywork.</span></h1>
+     <p id="slideDesc">Trading apps, Excel templates and PDF tools to make everyday work easier.</p>
+     <div class="actions">
+       <button class="primary" id="explore" onclick="scrollToSection('products')">Explore products <svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></button>
+       <button class="guide" id="guide" onclick="openGuide()"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg> How it works</button>
+     </div>
+   </div>
+   <div class="reel" hidden>
+    <div class="counter"><span id="position">01</span><div id="markers"></div><span id="slideCount"></span></div>
+    <div class="arrows">
+     <button aria-label="Previous highlight" onclick="stepSlide(-1)"><svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></button>
+     <button aria-label="Next highlight" onclick="stepSlide(1)"><svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></button>
     </div>
-    <div class="cinema-artstage" aria-label="Browse an actual featured EasyABC product">
-      <div class="cinema-art-ring" aria-hidden="true"></div>
-      <img class="cinema-robot" src="robot-mascot.svg?v=20261020-2" alt="" aria-hidden="true" loading="eager" decoding="async" fetchpriority="high">
-      <div class="featured-shell">
-      <div class="featured-topbar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>FEATURED ON EASYABC</span><span class="featured-live">● CATALOG</span></div>
-      <div id="featuredPicture" class="featured-picture"><div class="featured-empty"><span aria-hidden="true">✦</span><small>Discover our latest tools</small></div></div>
-      <div class="featured-bottom">
-        <div class="featured-category" id="featuredCategory">DIGITAL TOOLS</div>
-        <div class="featured-product-row"><div><h2 id="featuredTitle">Featured Tools</h2><p id="featuredDescription">Explore our digital products.</p></div><div class="featured-price" id="featuredPrice"></div></div>
-        <div class="featured-controls">
-          <button class="featured-view" onclick="openFeaturedProduct()">Explore this tool <span aria-hidden="true">↗</span></button>
-          <div class="featured-navigation"><button onclick="moveFeatured(-1)" aria-label="Previous featured product">‹</button><span id="featuredDots" class="featured-dots" aria-label="Featured product position"></span><button onclick="moveFeatured(1)" aria-label="Next featured product">›</button></div>
-        </div>
-      </div>
-    </div>
-      <div class="cinema-floating-label one" aria-hidden="true"><strong>↗</strong>BUILD SMARTER</div>
-      <div class="cinema-floating-label two" aria-hidden="true"><strong>✦</strong>YOUR DIGITAL TOOLKIT</div>
-    </div>
+   </div>
   </div>
-  <div class="cinema-hero-base"><span class="cinema-kicker-index">EASYABC © 2026 / BUILT TO SIMPLIFY</span><span class="cinema-scroll-mark">DISCOVER THE TOOLS <i aria-hidden="true">↓</i></span></div>
-</section>
-<div class="cinema-ticker" aria-label="Practical digital tools, big ideas, less manual work"><div class="cinema-ticker-line" aria-hidden="true">
-  <span class="cinema-ticker-bright">LESS MANUAL WORK</span><b>✳</b><span>MORE GOOD IDEAS</span><b>✳</b><span class="cinema-ticker-bright">MADE TO BE USEFUL</span><b>✳</b><span>DIGITAL FIRST</span><b>✳</b>
-  <span class="cinema-ticker-bright">LESS MANUAL WORK</span><b>✳</b><span>MORE GOOD IDEAS</span><b>✳</b><span class="cinema-ticker-bright">MADE TO BE USEFUL</span><b>✳</b><span>DIGITAL FIRST</span><b>✳</b>
-</div></div>
-<div class="trust-strip cinema-trust-rail" aria-label="Shopping with EasyABC">
-  <div class="trust-point"><span class="trust-symbol">🔒</span><div><strong>Secure checkout</strong><span>Payment through Stripe</span></div></div>
-  <div class="trust-point"><span class="trust-symbol">↓</span><div><strong>Digital delivery</strong><span>Download after confirmed payment</span></div></div>
-  <div class="trust-point"><span class="trust-symbol">▦</span><div><strong>Convenient payment</strong><span>Secure Stripe Checkout</span></div></div>
-  <div class="trust-point"><span class="trust-symbol">↺</span><div><strong>Purchase recovery</strong><span>Access again using your email</span></div></div>
-</div>
-<section class="cinema-editorial" id="featured-collection" aria-labelledby="cinemaCollectionTitle">
-  <div class="cinema-section-top" data-studio-reveal>
-    <div><div class="cinema-overline">CURATED FOR YOUR WORKFLOW</div><h2 id="cinemaCollectionTitle">A little less work.<br><em>A lot more done.</em></h2></div>
-    <p>Meet the latest picks from the EasyABC catalog. Explore details, real previews and prices before choosing.</p>
+ </section>
+ <div class="frame">
+ <section id="products" aria-labelledby="catalogTitle">
+  <div class="catalogHead">
+   <h2 id="catalogTitle">Explore products</h2>
+   <div class="find">
+    <label><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="search" aria-label="Search products" placeholder="Search products..." oninput="render()"></label>
+    <label class="sort"><svg class="ico" aria-hidden="true"><use href="#i-sort"/></svg><span id="sortLabel">Sort by</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg><select aria-label="Sort products" id="sort" onchange="sortProducts()">
+      <option value="default">Featured</option><option value="asc">Price low to high</option><option value="desc">Price high to low</option><option value="az">Name A–Z</option>
+    </select></label>
+   </div>
   </div>
-  <div id="cinemaStoryGrid" class="cinema-story-grid" aria-live="polite"><div class="cinema-story-empty">Loading the latest tools…</div></div>
-</section>
-<div id="dbDebug" class="db"><span class="live-dot"></span>Syncing live catalog…</div>
-<div id="products" class="tools" data-studio-reveal><div><span class="cinema-overline">THE EASYABC TOOLKIT</span><h2>Good tools.<br>Better workflows.</h2><p class="products-lead">Explore digital downloads for trading, productivity, reporting and everyday tasks — built to make your day easier.</p></div><label class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input id="search" aria-label="Search products" placeholder="Search tools and templates..." oninput="render()"></label></div>
-<div id="categoryBar" class="category-bar"></div>
-<div id="grid" class="grid"></div>
-
+  <div id="categoryBar" class="category-bar" role="group" aria-label="Product categories"></div>
+  <div id="dbDebug" class="db" role="status">Loading products…</div>
+  <div id="grid"></div>
+ </section>
 <section id="how-it-works" class="how-section" aria-labelledby="howTitle">
- <div class="section-heading" data-studio-reveal><span class="cinema-overline">SIMPLE FROM START TO FINISH</span><h2 id="howTitle">Discover it. Get it.<br>Make it yours.</h2><p>From browsing your favourite tool to unlocking the download.</p></div>
+ <div class="section-heading"><h2 id="howTitle">How it works</h2></div>
  <div class="how-grid">
-   <div class="how-step"><span class="how-number">01</span><span class="how-icon" aria-hidden="true">⌕</span><h3>Explore products</h3><p>Open a product to review its description, screenshots and price.</p></div>
-   <div class="how-step"><span class="how-number">02</span><span class="how-icon" aria-hidden="true">🔒</span><h3>Checkout safely</h3><p>Review your cart and complete payment using Stripe.</p></div>
-   <div class="how-step"><span class="how-number">03</span><span class="how-icon" aria-hidden="true">↓</span><h3>Get your download</h3><p>Once payment is confirmed, your download is unlocked.</p></div>
-   <div class="how-step"><span class="how-number">04</span><span class="how-icon" aria-hidden="true">↺</span><h3>Access it again</h3><p>Use My Purchases and your checkout email to recover access.</p></div>
+   <div class="how-step"><span class="how-number">01</span><span class="how-icon" aria-hidden="true"><svg class="ico"><use href="#i-search"/></svg></span><h3>Explore products</h3><p>Open a product to review its description, screenshots and price.</p></div>
+   <div class="how-step"><span class="how-number">02</span><span class="how-icon" aria-hidden="true"><svg class="ico"><use href="#i-lock"/></svg></span><h3>Checkout safely</h3><p>Review your cart and complete payment using Stripe.</p></div>
+   <div class="how-step"><span class="how-number">03</span><span class="how-icon" aria-hidden="true"><svg class="ico"><use href="#i-download"/></svg></span><h3>Get your download</h3><p>Once payment is confirmed, your download is unlocked.</p></div>
+   <div class="how-step"><span class="how-number">04</span><span class="how-icon" aria-hidden="true"><svg class="ico"><use href="#i-box"/></svg></span><h3>Access it again</h3><p>Use My Purchases and your checkout email to recover access.</p></div>
  </div>
  <div class="faq-panel">
    <div><span class="tag">GOOD TO KNOW</span><h3>Questions before checkout?</h3><p>Quick answers about downloads and payment.</p></div>
@@ -271,10 +233,31 @@ body.checkout-locked{overflow:hidden}
   </div>
 </div>
 
-<div class="sticky" aria-label="Shopping cart"><div class="sticky-total"><b>🛒 <span id="qtyTotal">0</span> item(s) selected</b><div class="muted">Total: <strong id="cartTotal">RM0.00</strong></div></div><button class="primary" onclick="goPay()">Proceed to Payment →</button></div>
-<footer class="site-footer"><div><strong class="footer-logo">Easy<span>ABC</span></strong><p>Small tools. More time for what matters.</p></div><div class="footer-links"><button onclick="scrollToSection('products')">Products</button><button onclick="scrollToSection('community')">Community</button><button onclick="showPurchases()">My Purchases</button></div><p class="footer-note">Digital products are provided subject to their individual descriptions and the checkout notice. Trading involves risk.</p></footer>
+<footer class="site-footer">
+ <div class="footer-links">
+  <button class="wordmark" onclick="show('home')" aria-label="Back to homepage"><svg class="ico" aria-hidden="true"><use href="#i-logo"/></svg> Easy<span>ABC</span></button>
+  <button onclick="scrollToSection('products')">Products</button><button onclick="scrollToSection('community')">Community</button><button onclick="showPurchases()">My Purchases</button>
+ </div>
+ <p class="footer-note">Digital products are subject to their individual descriptions and the checkout notice. Trading involves risk.</p>
+</footer>
+</div>
+<dialog id="bag" aria-labelledby="bagTitle">
+ <div class="basket">
+ <div class="row"><h2 id="bagTitle">Your cart</h2><button class="round" aria-label="Close cart" onclick="bag.close()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+ <div id="bagItems"></div>
+ <div class="bagFoot">
+  <div class="row"><span>Total</span><strong id="cartTotal">RM0.00</strong></div>
+  <button class="primary" id="reviewOrder" onclick="bag.close();goPay()">Proceed to checkout <svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></button>
+  <button class="plain" onclick="bag.close();scrollToSection('products')">Continue shopping</button>
+ </div>
+ </div>
+</dialog>
+<dialog id="walkthrough" aria-labelledby="tourTitle">
+ <div class="row"><h2 id="tourTitle">How it works</h2><button class="round" aria-label="Close guide" onclick="walkthrough.close()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+ <div id="tourSteps"></div>
+ <button class="primary" onclick="walkthrough.close();scrollToSection('products')">Explore products <svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></button>
+</dialog>
 </section>
-
 <section id="payment" class="page">
 <div class="tools"><div><span class="tag">PAYMENT</span><h2 id="paymentHeading">Complete your order</h2></div><button class="ghost" onclick="show('home')">← Back</button></div>
 <div class="paygrid">
@@ -428,9 +411,12 @@ body.checkout-locked{overflow:hidden}
   </div>
 </div>
 
-<div id="productModal" class="product-modal hidden" onclick="modalBackdrop(event)">
+<dialog id="lightbox" aria-label="Full product preview" onclick="this.close()">
+  <button class="round" aria-label="Close full preview">×</button><img id="fullPreview" alt="">
+</dialog>
+<div id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalName" class="product-modal hidden" onclick="modalBackdrop(event)">
   <div class="modal-card">
-    <button class="modal-close" onclick="closeProductModal()">×</button>
+    <button class="modal-close" aria-label="Close product details" onclick="closeProductModal()">×</button>
     <div class="modal-grid">
       <div>
         <div id="galleryStage" class="gallery-stage"></div>
@@ -442,17 +428,14 @@ body.checkout-locked{overflow:hidden}
         <div id="modalDesc" class="modal-desc"></div>
         <div class="modal-benefits"><span>✓ Digital download after payment confirmation</span><span>✓ Access again through My Purchases</span></div>
         <div id="modalPrice" class="modal-price">RM0.00</div>
-        <div class="qty">
-          <button id="modalMinus">−</button>
-          <b id="modalQty">0</b>
-          <button id="modalPlus">+</button>
-        </div>
         <button id="modalAdd" class="primary" style="width:100%">Add to Cart</button>
       </div>
     </div>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const SUPABASE_URL='https://rygtjnzccemtpkjellgs.supabase.co';
 const SUPABASE_KEY='sb_publishable_WQibr98hDPjOIVqA0twL1g_OVUxgynh';
@@ -698,48 +681,31 @@ function coverForProduct(product){
   return list.find(m=>m.is_cover)||list[0]||null;
 }
 function modalBackdrop(e){if(e.target===document.getElementById('productModal'))closeProductModal()}
-function closeProductModal(){document.getElementById('productModal').classList.add('hidden');const v=document.querySelector('#galleryStage video');if(v)v.pause();modalProductId=null}
+let productTrigger;
+function closeProductModal(){document.getElementById('productModal').classList.add('hidden');const v=document.querySelector('#galleryStage video');if(v)v.pause();modalProductId=null;productTrigger?.focus({preventScroll:true})}
 function openProduct(id){
   const p=products.find(x=>String(x.id)===String(id));if(!p)return;
   trackEvent('product_view',p.id);
+  productTrigger=document.activeElement;
   modalProductId=p.id;modalMediaIndex=0;
-  document.getElementById('modalName').textContent=p.n;
+  document.getElementById('modalName').textContent=cleanName(p.n);
   document.getElementById('modalDesc').textContent=p.d||'';
   document.getElementById('modalPrice').textContent=M(p.p);
   const cat=categoryName(p.category_id),catEl=document.getElementById('modalCategory');
   catEl.textContent=cat;catEl.classList.toggle('hidden',!cat);
-  document.getElementById('modalQty').textContent=qty(p.id);
-  document.getElementById('modalMinus').disabled=qty(p.id)===0;
-  document.getElementById('modalPlus').disabled=qty(p.id)>=1;
-  document.getElementById('modalAdd').disabled=qty(p.id)>=1;
-  document.getElementById('modalAdd').textContent=qty(p.id)>=1?'Added ✓':'Add to Cart';
-
-  document.getElementById('modalMinus').onclick=()=>{
-    setq(p.id,0);
-    document.getElementById('modalQty').textContent=0;
-    document.getElementById('modalMinus').disabled=true;
-    document.getElementById('modalPlus').disabled=false;
-    document.getElementById('modalAdd').disabled=false;
-    document.getElementById('modalAdd').textContent='Add to Cart';
-  };
-  document.getElementById('modalPlus').onclick=()=>{
-    setq(p.id,1);
-    document.getElementById('modalQty').textContent=1;
-    document.getElementById('modalMinus').disabled=false;
-    document.getElementById('modalPlus').disabled=true;
-    document.getElementById('modalAdd').disabled=true;
-    document.getElementById('modalAdd').textContent='Added ✓';
-  };
-  document.getElementById('modalAdd').onclick=()=>{
-    setq(p.id,1);
-    document.getElementById('modalQty').textContent=1;
-    document.getElementById('modalMinus').disabled=false;
-    document.getElementById('modalPlus').disabled=true;
-    document.getElementById('modalAdd').disabled=true;
-    document.getElementById('modalAdd').textContent='Added ✓';
+  const add=byId('modalAdd');
+  const selected=qty(p.id)>0;
+  add.textContent=selected?'View cart':'Add to cart';
+  add.onclick=()=>{
+    if(!qty(p.id))setq(p.id,1);
+    closeProductModal();
+    openBag();
   };
   renderGallery();
-  document.getElementById('productModal').classList.remove('hidden');
+  byId('productModal').classList.remove('hidden');
+  document.querySelector('.modal-card').scrollTop=0;
+  byId('modalDesc').scrollTop=0;
+  document.querySelector('.modal-close').focus({preventScroll:true});
 }
 function renderGallery(){
   const p=products.find(x=>String(x.id)===String(modalProductId));if(!p)return;
@@ -749,12 +715,25 @@ function renderGallery(){
   }
   if(modalMediaIndex>=list.length)modalMediaIndex=0;
   const m=list[modalMediaIndex],url=mediaUrl(m.storage_path);
-  const nav=list.length>1?'<button class="gallery-nav gallery-prev" onclick="event.stopPropagation();galleryMove(-1)">‹</button><button class="gallery-nav gallery-next" onclick="event.stopPropagation();galleryMove(1)">›</button>':'';
+  const nav=list.length>1?'<button class="gallery-nav gallery-prev" aria-label="Previous preview" onclick="event.stopPropagation();galleryMove(-1)">‹</button><button class="gallery-nav gallery-next" aria-label="Next preview" onclick="event.stopPropagation();galleryMove(1)">›</button>':'';
   stage.innerHTML=(m.media_type==='video'?'<video src="'+esc(url)+'" controls playsinline></video>':'<img src="'+esc(url)+'" alt="'+esc(p.n)+'">')+nav;
-  thumbs.innerHTML=list.map((x,i)=>{
+  const image=stage.querySelector('img');
+  if(image){
+    const zoom=document.createElement('button');
+    zoom.className='enlarge';
+    zoom.setAttribute('aria-label','Enlarge product preview');
+    zoom.onclick=()=>{
+      byId('fullPreview').src=image.src;
+      byId('fullPreview').alt=image.alt;
+      byId('lightbox').showModal();
+    };
+    image.replaceWith(zoom);
+    zoom.append(image);
+  }
+  thumbs.innerHTML=list.length<2?'':list.map((x,i)=>{
     const u=mediaUrl(x.storage_path);
     const inside=x.media_type==='video'?'<span class="video-thumb">▶</span>':'<img src="'+esc(u)+'" alt="">';
-    return '<button class="gallery-thumb '+(i===modalMediaIndex?'active':'')+'" onclick="modalMediaIndex='+i+';renderGallery()">'+inside+'</button>';
+    return '<button aria-label="Show preview '+(i+1)+'" class="gallery-thumb '+(i===modalMediaIndex?'active':'')+'" onclick="modalMediaIndex='+i+';renderGallery()">'+inside+'</button>';
   }).join('');
 }
 function galleryMove(step){
@@ -763,122 +742,243 @@ function galleryMove(step){
   modalMediaIndex=(modalMediaIndex+step+list.length)%list.length;renderGallery();
 }
 
-/* Featured showcase: uses real images already managed by EasyABC's product media table. */
-let featuredIndex=0;
-let featuredProductId='';
-function featuredList(){
-  return products.slice().sort((a,b)=>Number(!!coverForProduct(b))-Number(!!coverForProduct(a))).slice(0,5);
-}
-function renderFeatured(){
-  const stage=document.getElementById('featuredPicture');
-  if(!stage)return;
-  const list=featuredList();
-  if(!list.length){
-    featuredProductId='';
-    document.getElementById('featuredTitle').textContent='Discover EasyABC';
-    document.getElementById('featuredDescription').textContent='Digital tools will appear here once the catalog loads.';
-    document.getElementById('featuredPrice').textContent='';
-    document.getElementById('featuredDots').innerHTML='';
-    return;
-  }
-  const existing=list.findIndex(p=>String(p.id)===featuredProductId);
-  if(existing>=0)featuredIndex=existing;
-  else if(featuredIndex>=list.length)featuredIndex=0;
-  const p=list[featuredIndex];
-  const cover=coverForProduct(p),src=cover?mediaUrl(cover.storage_path):'';
-  if(featuredProductId!==String(p.id)||stage.dataset.image!==src){
-    stage.innerHTML=src?'<img src="'+esc(src)+'" alt="Preview of '+esc(p.n)+'" decoding="async" loading="eager">':'<div class="featured-empty"><span aria-hidden="true">'+esc(p.e)+'</span><small>See product details and available previews</small></div>';
-    stage.dataset.image=src;
-  }
-  featuredProductId=String(p.id);
-  document.getElementById('featuredTitle').textContent=p.n;
-  document.getElementById('featuredDescription').textContent=productSummary(p.d);
-  document.getElementById('featuredCategory').textContent=(categoryName(p.category_id)||'EASYABC PRODUCT').toUpperCase();
-  document.getElementById('featuredPrice').textContent=M(p.p);
-  document.getElementById('featuredDots').innerHTML=list.map((item,i)=>'<button class="featured-dot '+(i===featuredIndex?'is-active':'')+'" aria-label="Show featured product '+(i+1)+'" aria-pressed="'+(i===featuredIndex)+'" onclick="selectFeatured('+i+')"></button>').join('');
-}
-function selectFeatured(index){
-  const list=featuredList();
-  if(!list.length)return;
-  featuredIndex=Math.max(0,Math.min(index,list.length-1));
-  featuredProductId='';
-  renderFeatured();
-}
-function moveFeatured(step){
-  const list=featuredList();
-  if(!list.length)return;
-  featuredIndex=(featuredIndex+step+list.length)%list.length;
-  featuredProductId='';
-  renderFeatured();
-}
-function openFeaturedProduct(){
-  const p=featuredList()[featuredIndex];
-  if(p)openProduct(p.id);
-}
-function scrollToSection(id){
-  if(!document.getElementById('home')?.classList.contains('active'))show('home');
-  requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}));
-}
-setInterval(()=>{
-  if(document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  if(document.getElementById('home')?.classList.contains('active'))moveFeatured(1);
-},6500);
+// The store server remains authoritative for product details, media and prices.
+const byId = id => document.getElementById(id);
+const icon = name => '<svg class="ico" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+const bag = byId('bag'), walkthrough = byId('walkthrough');
+const stage = document.querySelector('.stage');
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+const two = n => String(n).padStart(2,'0');
+const cleanName = n => n.replace(/_/g,' ').replace(/\s*&\s*/g,' & ').replace(/\s+/g,' ').trim();
+const shortCat = name => name === 'Android Phone Application' ? 'Android apps' : name;
 
+function productArt(p){
+  const name = cleanName(p.n);
+  if (/market watch/i.test(name)){
+    if (/pkg|package|bundle|desktop.*android/i.test(name)) return 'bundle';
+    if (/android/i.test(name)) return 'phone';
+    return /v\.?\s*2/i.test(name)?'globe':'market';
+  }
+  if (/lens pro/i.test(name)) return 'lens';
+  if (/accounting/i.test(name)) return /inventory/i.test(name)?'stock':'finance';
+  if (/pdf desk/i.test(name)) return 'pdf';
+  return '';
+}
+function coverMarkup(p){
+  const art = productArt(p);
+  const path = coverForProduct(p)?.storage_path;
+  const url = art ? 'storefront/'+art+'.webp' : path ? mediaUrl(path) : '';
+  return url ? '<img src="'+esc(url)+'" loading="lazy" decoding="async" alt="">' : icon('box');
+}
+
+const startSlide = {
+  label:byId('slideLabel').textContent, heading:byId('slideTitle').innerHTML,
+  desc:byId('slideDesc').textContent, art:'flight'
+};
+const spotlights = [
+  {art:'market',heading:'Market<br><span>Watch.</span>',desc:'Follow market trends and compare timeframes with TradeLens Monitor for desktop.'},
+  {art:'lens',heading:'EasyABC<br><span>Lens Pro.</span>',desc:'Choose from 40 filters for photos and video on your Android phone.'},
+  {art:'finance',heading:'Business<br><span>accounting.</span>',desc:'Record income and expenses in one simple Excel template for your business.'},
+  {art:'pdf',heading:'EasyABC<br><span>PDF Desk.</span>',desc:'Merge, split and organise PDF files on your PC. Your documents stay on your device.'}
+];
+let slides=[startSlide],currentSlide=0, slideSignature='';
+function updateHighlights(){
+  const items=[startSlide];
+  for(const info of spotlights){
+    const p=products.find(p=>productArt(p)===info.art);
+    if(p)items.push({...info,product:p,label:cleanName(p.n)});
+  }
+  const signature=JSON.stringify(items.map(s=>[s.product?.id,s.label,s.product?.p]));
+  if(signature===slideSignature)return;
+  slideSignature=signature;
+  slides=items;
+  document.querySelector('.reel').hidden=slides.length<2;
+  byId('slideCount').textContent=two(slides.length);
+  byId('markers').innerHTML=slides.map((s,i)=>'<button aria-label="Show '+esc(s.label)+'" onclick="selectSlide('+i+')"></button>').join('');
+  selectSlide(Math.min(currentSlide,slides.length-1));
+}
+function selectSlide(index){
+  currentSlide=index;
+  stage.classList.toggle('spotlight',index!==0);
+  const s=slides[index], p=s.product;
+  let picture=stage.querySelector('.backdrop .'+s.art);
+  if(!picture){
+    picture=new Image();
+    picture.alt='';
+    picture.className=s.art;
+    picture.src='storefront/'+s.art+'.webp';
+    stage.querySelector('.backdrop').append(picture);
+  }
+  stage.querySelectorAll('.backdrop img').forEach(el=>el.classList.toggle('visible',el===picture));
+  byId('position').textContent=two(index+1);
+  document.querySelectorAll('#markers button').forEach((el,i)=>el.setAttribute('aria-pressed',String(index===i)));
+  byId('slideLabel').textContent=s.label;
+  byId('slideTitle').innerHTML=s.heading;
+  byId('slideDesc').textContent=s.desc;
+  byId('explore').innerHTML=(p?'View product · '+M(p.p):'Explore products')+icon('next');
+  byId('explore').onclick=()=>p?openProduct(p.id):scrollToSection('products');
+  byId('guide').innerHTML=p?'All products '+icon('down'):icon('play')+'How it works';
+  byId('guide').onclick=p?()=>scrollToSection('products'):openGuide;
+  if(!reduced.matches) stage.querySelector('.copy').animate([{opacity:.3,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:360,easing:'ease-out'});
+}
+function stepSlide(n){selectSlide((currentSlide+n+slides.length)%slides.length)}
+let touchStart;
+stage.addEventListener('touchstart',e=>{touchStart=e.touches.length===1?e.touches[0]:null},{passive:true});
+stage.addEventListener('touchend',e=>{
+  if(!touchStart)return;
+  const dx=e.changedTouches[0].clientX-touchStart.clientX;
+  const dy=e.changedTouches[0].clientY-touchStart.clientY;
+  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*2)stepSlide(dx>0?-1:1);
+  touchStart=null;
+},{passive:true});
+
+function scrollToSection(id){
+  if(!byId('home').classList.contains('active'))show('home');
+  requestAnimationFrame(()=>byId(id)?.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'}));
+}
 function categoryName(id){
-  if(id===null||id===undefined||id==='') return '';
   return categories.find(c=>String(c.id)===String(id))?.name||'';
 }
 function setCategory(id){
   activeCategory=String(id);
-  renderCategories();
+  for(const button of byId('categoryBar').children){
+    const selected=button.dataset.cat===activeCategory;
+    button.setAttribute('aria-pressed',String(selected));
+    button.classList.toggle('active',selected);
+  }
   render();
 }
 function renderCategories(){
-  const bar=document.getElementById('categoryBar');
-  if(!bar)return;
-  const buttons=[
-    `<button class="cat-btn ${activeCategory==='all'?'active':''}" onclick="setCategory('all')">All Products</button>`,
-    ...categories.map(cat=>`<button class="cat-btn ${activeCategory===String(cat.id)?'active':''}" onclick="setCategory('${cat.id}')">${esc(cat.name)}</button>`)
-  ];
-  bar.innerHTML=buttons.join('');
+  const bar=byId('categoryBar');
+  bar.replaceChildren();
+  for(const c of [{id:'all',name:'All products'},...categories]){
+    const button=document.createElement('button');
+    button.dataset.cat=String(c.id);
+    button.textContent=shortCat(c.name);
+    button.className='cat-btn'+(activeCategory===String(c.id)?' active':'');
+    button.setAttribute('aria-pressed',String(activeCategory===String(c.id)));
+    button.onclick=()=>setCategory(c.id);
+    bar.append(button);
+  }
 }
-
-function productSummary(value){
-  const clean=String(value||'').replace(/\s+/g,' ').trim();
-  if(!clean)return 'Open the details for more information about this digital product.';
-  return clean.length>126?clean.slice(0,123).trimEnd()+'…':clean;
+function sortProducts(){
+  const sort=byId('sort');
+  byId('sortLabel').textContent=sort.value==='default'?'Sort by':sort.selectedOptions[0].textContent;
+  render();
+}
+function clearProducts(){
+  byId('search').value='';
+  setCategory('all');
+  byId('search').focus({preventScroll:true});
 }
 function render(){
-  const q=document.getElementById('search').value.toLowerCase().trim();
+  const query=cleanName(byId('search').value).toLowerCase();
   const filtered=products.filter(p=>{
-    const matchesSearch=p.n.toLowerCase().includes(q)||(p.d||'').toLowerCase().includes(q);
-    const matchesCategory=activeCategory==='all'||String(p.category_id||'')===activeCategory;
-    return matchesSearch&&matchesCategory;
-  });
-  document.getElementById('grid').innerHTML=filtered.length?filtered.map((p,idx)=>{
     const cat=categoryName(p.category_id);
-    const cover=coverForProduct(p);
-    const img=cover?mediaUrl(cover.storage_path):'';
-    const media=img?'<img src="'+esc(img)+'" alt="Preview of '+esc(p.n)+'" loading="lazy" decoding="async">':esc(p.e);
-    const selected=qty(p.id)>=1;
-    return '<article class="card" data-accent="'+(idx%4)+'" role="group" aria-label="'+esc(p.n)+'"><div class="pic" data-art="EA/">'+media+'<span class="preview-label">'+(img?'PRODUCT PREVIEW':'DIGITAL PRODUCT')+'</span></div>'+
-      '<div class="body">'+(cat?'<span class="product-cat">'+esc(cat)+'</span>':'')+
-      '<h3>'+esc(p.n)+'</h3><p class="product-summary">'+esc(productSummary(p.d))+'</p>'+
-      '<div class="row product-price-row"><span class="price">'+M(p.p)+'</span><span class="product-format">Digital download</span></div>'+
-      '<div class="qty"><button aria-label="Remove '+esc(p.n)+' from cart" onclick="setq('+Number(p.id)+',0)" '+(!selected?'disabled':'')+'>−</button><b>'+qty(p.id)+'</b><button aria-label="Add '+esc(p.n)+' to cart" onclick="setq('+Number(p.id)+',1)" '+(selected?'disabled':'')+'>+</button><span class="muted small">Max 1</span></div>'+
-      '<button class="primary" onclick="setq('+Number(p.id)+',1)" '+(selected?'disabled':'')+'>'+(selected?'Added ✓':'Add to Cart ↗')+'</button>'+
-      '<button class="view-details" onclick="openProduct('+Number(p.id)+')">View Details &amp; Previews →</button></div></article>';
-  }).join(''):'<div class="empty-products">No products found. Try another category or search term.</div>';
-  const n=cart.reduce((a,b)=>a+b.q,0),t=total();
-  document.getElementById('cartCount').textContent=n;
-  document.getElementById('qtyTotal').textContent=n;
-  document.getElementById('cartTotal').textContent=M(t);
-  document.querySelector('.sticky')?.classList.toggle('has-items',n>0);
-  renderFeatured();
-  window.EasyABCCinema?.renderStories();
+    const terms=cleanName([p.n,p.d,cat,shortCat(cat)].join(' ')).toLowerCase();
+    return (activeCategory==='all'||String(p.category_id)===activeCategory)&&terms.includes(query);
+  });
+  const sort=byId('sort').value;
+  if(sort==='asc')filtered.sort((a,b)=>a.p-b.p);
+  if(sort==='desc')filtered.sort((a,b)=>b.p-a.p);
+  if(sort==='az')filtered.sort((a,b)=>cleanName(a.n).localeCompare(cleanName(b.n)));
+  const focused=document.activeElement?.dataset.buy;
+  byId('grid').innerHTML=filtered.length?filtered.map(p=>{
+    const id=Number(p.id), name=esc(cleanName(p.n)), selected=qty(id)>0;
+    const cat=esc(shortCat(categoryName(p.category_id))||'Digital product');
+    const badge=/^pkg 2 /i.test(name)?cat+' · Bundle 2':/^pkg 1 /i.test(name)?cat+' · Bundle 1':cat;
+    return `<article class="product">
+     <button class="inspect" aria-label="View ${name} details" onclick="openProduct(${id})">
+       <span class="art">${coverMarkup(p)}<span class="kind">${badge}</span><span class="peek">${icon('up')}</span></span>
+       <h3>${name}</h3>
+     </button>
+     <div class="productFoot"><strong>${M(p.p)}</strong>
+       <button data-buy="${id}" aria-label="${selected?'View cart for':'Add to cart'} ${name}" class="buy ${selected?'added':''}" onclick="${selected?'openBag()':'setq('+id+',1)'}">
+         ${icon(selected?'check':'bag')}${selected?'In cart':'Add to cart'}
+       </button>
+     </div>
+    </article>`;
+  }).join(''):'<div class="nothing"><h3>No matching products</h3><button class="ghost" onclick="clearProducts()">Clear search and filters</button></div>';
+  if(focused)byId('grid').querySelector('[data-buy="'+Number(focused)+'"]')?.focus({preventScroll:true});
+  updateHighlights();
+  renderBag();
   renderPay();
 }
-
+function renderBag(){
+  byId('cartCount').textContent=cart.length;
+  byId('bagButton').setAttribute('aria-label','Open cart, '+cart.length+' selected');
+  byId('cartTotal').textContent=M(total());
+  byId('reviewOrder').disabled=!cart.length;
+  byId('bagItems').innerHTML=cart.length?cart.map(i=>{
+    const p=products.find(p=>String(p.id)===String(i.id));
+    if(!p)return '';
+    const name=esc(cleanName(p.n));
+    return `<div class="basketItem">${coverMarkup(p)}<div><b>${name}</b><div>${M(p.p)}</div></div>
+      <button class="round" aria-label="Remove ${name}" onclick="setq(${Number(p.id)},0)">${icon('close')}</button></div>`;
+  }).join(''):'<div class="noItems">'+icon('bag')+'<h3>Your cart is empty</h3>Choose a product to get started.</div>';
+}
+function openBag(){
+  if(paymentFlowActive)return;
+  if(!byId('home').classList.contains('active'))show('home');
+  renderBag();
+  bag.showModal();
+}
+function openGuide(){
+  byId('tourSteps').innerHTML=document.querySelector('.how-grid').innerHTML;
+  walkthrough.showModal();
+}
+for(const dialog of [bag,walkthrough]){
+  dialog.addEventListener('click',e=>{
+    const r=dialog.getBoundingClientRect();
+    if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close();
+  });
+}
+function toggleMenu(open){
+  byId('menuSwitch').setAttribute('aria-expanded',String(open));
+  byId('menuSwitch').innerHTML=icon(open?'close':'menu');
+  byId('mainMenu').classList.toggle('expanded',open);
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#menuSwitch'))toggleMenu(!byId('mainMenu').classList.contains('expanded'));
+  else if(byId('mainMenu').classList.contains('expanded'))toggleMenu(false);
+});
+document.addEventListener('keydown',e=>{
+  if(paymentFlowActive || document.querySelector('dialog[open],.announcement-modal:not(.hidden),.disclaimer-modal:not(.hidden),.checkout-handoff:not(.hidden)'))return;
+  if(!byId('productModal').classList.contains('hidden')){
+    if(e.key==='Escape')closeProductModal();
+    if(e.key==='Tab'){
+      const first=document.querySelector('.modal-close'),last=byId('modalAdd');
+      if(e.shiftKey && e.target===first){ e.preventDefault(); last.focus(); }
+      if(!e.shiftKey && e.target===last){ e.preventDefault(); first.focus(); }
+    }
+    if(e.target.tagName!=='VIDEO'){
+      if(e.key==='ArrowLeft')galleryMove(-1);
+      if(e.key==='ArrowRight')galleryMove(1);
+    }
+  }else if(e.key==='Escape')toggleMenu(false);
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&byId('home').classList.contains('active')){
+    e.preventDefault();
+    scrollToSection('products');
+    byId('search').focus({preventScroll:true});
+  }
+});
+let activeNav='';
+function syncMenu(){
+  let section=document.querySelector('.page.active')?.id;
+  if(section==='home'){
+    for(const id of ['products','how-it-works','community']){
+      if(byId(id).getBoundingClientRect().top<window.innerHeight*.32)section=id;
+    }
+  }
+  if(section===activeNav)return;
+  activeNav=section;
+  document.querySelectorAll('[data-section]').forEach(btn=>{
+    if(btn.dataset.section===section)btn.setAttribute('aria-current','location');
+    else btn.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('scroll',syncMenu,{passive:true});
+window.addEventListener('resize',syncMenu,{passive:true});
 
 function parseBillTimestamp(value){
   // Earlier versions saved created_at as Date.now() (milliseconds).
@@ -1073,7 +1173,7 @@ function renderPay(){
   note.classList.toggle('hidden',!bill||billMatchesCart(bill));
   if(bill&&!billMatchesCart(bill))note.textContent='This is an earlier '+M(amount)+' payment bill, separate from your current '+M(total())+' cart. Use Back, then Proceed to Payment if you want to buy the current selection instead.';
 }
-function show(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));scrollTo({top:0,behavior:'smooth'})}
+function show(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));scrollTo({top:0,behavior:'instant'});syncMenu()}
 function goPay(){
   if(paymentFlowActive)return;
   if(!cart.length){alert('Add at least one product first.');return;}
@@ -1351,6 +1451,7 @@ function readPaymentFlowMarker(){
   }catch{return null}
 }
 function disableStoreDuringPayment(disabled){
+  if(disabled){bag.close();walkthrough.close();byId('lightbox').close()}
   document.body.classList.toggle('checkout-locked',disabled);
   document.querySelectorAll('.top,.page,#checkoutHandoff,#checkoutDisclaimer,#announcementModal,#productModal').forEach(el=>{
     el.inert=disabled;
@@ -1819,7 +1920,7 @@ function restorePendingOrder(){
 }
 
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){
+  if(e.key==='Escape' && !document.querySelector('dialog[open]')){
     closeCheckoutHandoff();
     closeDisclaimer();
   }
@@ -1980,5 +2081,4 @@ async function init(){
 }
 init().catch(e=>{console.error(e);setDb('Connecting to live catalog • retrying…','warn');setTimeout(retryCatalog,3000)});
 </script>
-<script src="cinematic.js?v=20261020-1"></script>
 </body></html>
