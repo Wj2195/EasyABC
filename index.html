@@ -284,13 +284,13 @@ body.checkout-locked{overflow:hidden}
 </div>
 
 <div id="paymentPanel" class="panel"><span class="tag">STRIPE CHECKOUT</span><div class="dnqr-ready">PAY VIA STRIPE</div><h2 id="payTitle">Secure Payment</h2><p id="payDesc" class="muted">Create your order first. EasyABC will create the exact bill amount, then you can pay through secure Stripe Checkout.</p>
-<div id="qrBox" class="qr"><div class="placeholder"><div class="icon">▦</div><b>Payment link not yet created</b><span>Review your cart and click Create Secure Payment first.</span></div><div id="qr"></div></div>
+<div id="qrBox" class="qr"><div class="placeholder"><div class="icon">▦</div><b>Checkout QR not yet created</b><span>Review your cart and click Create Secure Payment first.</span></div><div id="qr"></div></div>
 <button id="openPayBtn" class="primary full hidden" onclick="openPayment()">Continue to Stripe</button>
 <div class="row" style="margin-top:15px"><span>Order No.</span><b id="orderNo">-</b></div>
 <div class="row" style="margin-top:9px"><span>Amount</span><b id="payAmount">RM0.00</b></div>
 <div id="paymentStatus" class="paystatus idle">NOT CREATED</div>
 <div id="billExpiryInfo" class="bill-expiry-info hidden" aria-live="polite"></div>
-<div id="successBox" class="success hidden"><b>✓ Payment successful</b><div class="muted small" style="margin-top:6px">Your order is confirmed and the payment has been received.</div><div id="instantDownloads" style="margin-top:14px"></div><button class="ghost full" style="margin-top:12px" onclick="finishOrder()">Back to Shop</button></div>
+<div id="successBox" class="success hidden"><b>✓ Payment successful</b><div class="muted small" style="margin-top:6px">Your order is confirmed and the payment has been received.</div><div id="instantDownloads" style="margin-top:14px"></div><button class="primary full" style="margin-top:12px" onclick="showPurchases()">My Purchases &amp; Downloads →</button><button class="ghost full" style="margin-top:12px" onclick="finishOrder()">Back to Shop</button></div>
 </div>
 
 <div class="payment-trust">
@@ -1284,7 +1284,7 @@ async function createPayment(){
     document.getElementById('exact').textContent=M(data.amount);
     document.getElementById('payAmount').textContent=M(data.amount);
     document.getElementById('payTitle').textContent='Payment Link Ready';
-    document.getElementById('payDesc').textContent='This QR opens secure Stripe Checkout for the exact order amount. Choose from the payment methods shown on Stripe.';
+    document.getElementById('payDesc').textContent='Scan this QR with your phone camera to open Stripe Checkout for the exact order amount. This is a checkout link, not a bank-app DuitNow QR. Choose an available payment method on Stripe.';
     const qrEl=document.getElementById('qr');
     qrEl.innerHTML='';
     if(typeof QRCode==='undefined') throw new Error('QR library failed to load. Please refresh and try again.');
@@ -1643,6 +1643,7 @@ async function applyOrder(order){
   if(order.status==='paid'){
     orderPaymentConfirmed=true;
     finishPaymentProgress();
+    show('payment');
     const completedOrderId=currentOrderId;
     let paidItems=[];
     try{
@@ -1731,6 +1732,64 @@ function subscribeOrder(id){
   if(pollTimer)clearInterval(pollTimer);
   pollTimer=setInterval(refreshOrder,3000);
   refreshOrder();
+}
+
+
+async function handleStripeReturn(){
+  const params=new URLSearchParams(location.search);
+  const outcome=params.get('payment_return');
+  if(!['success','cancelled'].includes(outcome))return false;
+  const orderId=params.get('order_id')||'';
+  show('payment');
+  finishPaymentProgress();
+  document.getElementById('paymentHeading').textContent='Checking your payment';
+  document.getElementById('customerPanel').classList.add('hidden');
+  document.getElementById('qrBox').classList.add('hidden');
+  document.getElementById('openPayBtn').classList.add('hidden');
+  document.getElementById('payTitle').textContent=outcome==='cancelled'?'Payment not completed':'Confirming your payment';
+  document.getElementById('payDesc').textContent=outcome==='cancelled'
+    ?'You returned from checkout. We are checking your order; returning here does not cancel a payment already in progress.'
+    :'Please wait while we verify your payment. Your downloads will appear after payment is confirmed.';
+  setPaymentStatus('pending','CHECKING PAYMENT — PLEASE DO NOT PAY AGAIN');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)){
+    document.getElementById('payDesc').textContent='The order reference is missing or invalid. Open My Purchases to recover your downloads.';
+    document.getElementById('items').innerHTML='<button class="primary" onclick="showPurchases()">My Purchases &amp; Downloads →</button>';
+    return true;
+  }
+  // Only the authenticated database result can confirm payment; URL flags cannot.
+  try{
+    const {data:order,error}=await client.from('orders').select('id,status,amount,order_no,paid_at,created_at,expires_at').eq('id',orderId).maybeSingle();
+    if(error)throw error;
+    if(!order){
+      document.getElementById('payTitle').textContent='Recover your purchase';
+      document.getElementById('payDesc').textContent='Open My Purchases and use your checkout email to recover access on this browser.';
+      document.getElementById('items').innerHTML='<button class="primary" onclick="showPurchases()">My Purchases &amp; Downloads →</button>';
+      return true;
+    }
+    currentOrderId=order.id;
+    const {data:items,error:itemError}=await client.from('order_items').select('product_id,product_name,unit_price,quantity,line_total').eq('order_id',order.id);
+    if(itemError)throw itemError;
+    activeBillSnapshot={amount:Number(order.amount),items:items||[],verified:true,created_at:order.created_at,expires_at:order.expires_at};
+    document.getElementById('orderNo').textContent=order.order_no;
+    document.getElementById('sub').textContent=M(order.amount);
+    document.getElementById('exact').textContent=M(order.amount);
+    document.getElementById('payAmount').textContent=M(order.amount);
+    document.getElementById('items').innerHTML=(items||[]).map(i=>'<div class="item"><b>'+esc(i.product_name)+'</b><span>'+i.quantity+'</span><b>'+M(i.line_total)+'</b></div>').join('')+
+      '<button class="ghost full" onclick="showPurchases()">My Purchases &amp; Downloads →</button>';
+    await applyOrder(order);
+    if(order.status==='pending'){
+      subscribeOrder(order.id);
+      document.getElementById('payDesc').textContent=outcome==='cancelled'
+        ?'Payment is not confirmed. You can check My Purchases or return to the shop. If your bank was charged, wait for confirmation before paying again.'
+        :'Payment confirmation may take a moment. Keep this page open; it updates automatically when your download is ready.';
+      document.getElementById('items').insertAdjacentHTML('beforeend','<button class="ghost full" style="margin-top:10px" onclick="refreshOrder()">Check payment status</button><button class="ghost full" style="margin-top:10px" onclick="finishOrder()">Back to Shop</button>');
+    }
+  }catch(error){
+    console.warn('Could not verify payment return',error);
+    document.getElementById('payDesc').textContent='We could not check payment yet. Refresh to retry, or open My Purchases using your checkout email. Do not pay again if your bank was charged.';
+    document.getElementById('items').innerHTML='<button class="primary" onclick="location.reload()">Retry confirmation</button><button class="ghost" onclick="showPurchases()">My Purchases</button>';
+  }
+  return true;
 }
 
 function restorePendingOrder(){
@@ -1908,7 +1967,7 @@ async function init(){
   try{
     await ensureCustomerSession();
     document.getElementById('authHint').textContent='Checkout session ready.';
-    restorePendingOrder();
+    if(!await handleStripeReturn())restorePendingOrder();
     const savedNickname=localStorage.getItem('easyabc_community_nickname')||'';
     const nicknameInput=document.getElementById('communityNickname');
     if(nicknameInput&&savedNickname)nicknameInput.value=savedNickname;
