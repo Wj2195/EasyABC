@@ -753,7 +753,8 @@ color:#aff8ff;box-shadow:0 0 12px #3bb9d926;font:900 10px Arial;letter-spacing:1
 .onlineTeammateName::before{content:'◆';font-size:8px;color:#6ad5ff;margin-right:5px}
 @media(max-width:800px){.onlineTeammateName{font-size:9px;padding:2px 5px;max-width:110px}}
 </style>
-<link rel="stylesheet" href="./meridian-check-lobby.css?v=4.0">
+<link rel="stylesheet" href="./meridian-check-lobby.css?v=4.0.1">
+<link rel="preload" as="font" href="./assets/barlow-bold.woff" type="font/woff" crossorigin>
 <link rel="preload" as="image" href="./assets/meridian.webp">
 </head>
 <body>
@@ -864,14 +865,14 @@ color:#aff8ff;box-shadow:0 0 12px #3bb9d926;font:900 10px Arial;letter-spacing:1
   </div>
 </div><div id="hitmarker">✕</div><div id="combatFeedback" role="status" aria-live="polite"></div><div id="damageDirection"></div>
  <div class="bottomHUD"><div class="healthPanel"><div class="unit">OPERATIVE <b id="szHudUsername">ALPHA 01</b></div><div class="hpRow"><span class="hpIcon">✚</span><strong id="hpText">100</strong><div class="hpTrack"><div id="hpFill"></div></div></div><div class="subStat"><span id="shieldStatus">SHIELD READY</span><span id="killStat">0 KILLS · 0 DEATHS</span></div></div><div class="weaponPanel"><div class="weaponLabel"><span id="weaponType">ASSAULT RIFLE</span><span id="weaponName">VORTEX AR</span></div><div class="ammoRow"><strong id="ammoCount">30</strong><span class="ammoSlash">/</span><span id="reserveCount">150</span><span class="ammoBullet">▥</span></div><div id="reloadDisplay">R TO RELOAD</div></div></div>
- <div class="keyHints"><span>[SHIFT] SPRINT</span><span>[SPACE] JUMP</span><span>[R] RELOAD</span><span>[1–9] WEAPON</span><span>[U] UNSTUCK</span><span>[P] SCOREBOARD</span></div>
+ <div class="keyHints"><span>[SHIFT] SPRINT</span><span>[SPACE] JUMP</span><span>[R] RELOAD</span><span>[1–9] WEAPON</span><span>[E] FIRE</span><span>[P] SCOREBOARD</span></div>
  <div id="energyChargeHUD" class="hidden"><span id="energyChargeText">HOLD FIRE 2s</span><div class="chargeMeter"><div id="energyChargeFill"></div></div></div>
 <div id="announcement" class="announcement"></div>
  <div id="respawnScreen" class="hidden"><div>YOU WERE ELIMINATED</div><strong id="respawnCountdown">3</strong><small>REDEPLOYMENT IN PROGRESS</small></div>
  <div id="mobileControls"><div id="joyBase"><div id="joyNub"></div></div><div id="lookZone"></div><button id="mobileFireSmall" type="button" aria-label="Fire with left thumb">●<small>FIRE</small></button><button id="mobileShieldPower" type="button" aria-label="Activate Shield Power, 3 second immunity, 60 second cooldown">◈<small id="shieldPowerMobileText">SHIELD</small></button><button id="mobileFire">● <small>FIRE</small></button><button id="mobileAds">◎<small>AIM</small></button><button id="mobileJump">⬆<small>JUMP</small></button><button id="mobileCrouch" type="button" aria-pressed="false">⬇<small>CROUCH</small></button><button id="mobileReload">↻<small>RELOAD</small></button><button id="mobileSwitch">⇄<small>SWAP</small></button></div>
 </div>
 <div id="modal" class="hidden"><div class="modalBox"><div class="modalTop"><span id="modalEyebrow">COMBAT DATA //</span><button id="closeModal" title="Close">✕</button></div><h2 id="modalTitle">PAUSED</h2><p id="modalSubtitle">You are temporarily out of combat.</p><div id="modalContent"></div><div id="modalActions"><button id="resumeBtn" class="primaryBtn">RESUME MATCH ▶</button><button id="menuBtn" class="secondaryBtn">BACK TO MENU</button></div></div></div>
-<script src="./meridian-check-social.js?v=4.0"></script>
+<script src="./meridian-check-social.js?v=4.0.1"></script>
 <script>
 /* STRIKEZONE FPS v2.0 — Advanced graphics pipeline with safe software fallback. Original solo browser shooter. */
 (() => {
@@ -880,9 +881,9 @@ const $=id=>document.getElementById(id); let canvas=$('arena'); const hud=$('hud
 let gl=null,softCtx=null,graphicsWarning='';
 try{gl=canvas.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,depth:true,powerPreference:'default'});}catch(e){graphicsWarning=String(e?.message||e);}
 
-const VS=`attribute vec3 aPos;attribute vec3 aNormal;attribute float aMat;uniform vec3 uCamera;uniform float uYaw;uniform float uPitch;uniform float uAspect;uniform float uFov;uniform float uWeapon;varying vec3 vWorld;varying vec3 vNormal;varying float vMat;varying float vDistance;
+const VS=`attribute vec3 aPos;attribute vec3 aNormal;attribute float aMat;uniform mediump vec3 uCamera;uniform float uYaw;uniform float uPitch;uniform float uAspect;uniform float uFov;uniform mediump float uWeapon;varying mediump vec3 vWorld;varying mediump vec3 vNormal;varying mediump float vMat;varying mediump float vDistance;
 void main(){vec3 delta=aPos-uCamera;vec3 right=vec3(cos(uYaw),0.0,-sin(uYaw));vec3 front=vec3(sin(uYaw),0.0,cos(uYaw));float px;float py;float pz;if(uWeapon>0.5){px=aPos.x;py=aPos.y;pz=aPos.z;}else{px=dot(delta,right);float z=dot(delta,front);py=delta.y*cos(uPitch)-z*sin(uPitch);pz=delta.y*sin(uPitch)+z*cos(uPitch);}float f=1.0/tan(uFov*0.5);float near=0.045;float far=245.0;gl_Position=vec4(px*f/uAspect,py*f,pz*(far+near)/(far-near)-2.0*far*near/(far-near),pz);vWorld=aPos;vNormal=aNormal;vMat=aMat;vDistance=pz;}`;
-const FS=`precision mediump float;varying vec3 vWorld;varying vec3 vNormal;varying float vMat;varying float vDistance;uniform float uWeapon;uniform float uTime;uniform vec3 uCamera;
+const FS=`precision mediump float;varying mediump vec3 vWorld;varying mediump vec3 vNormal;varying mediump float vMat;varying mediump float vDistance;uniform mediump float uWeapon;uniform float uTime;uniform mediump vec3 uCamera;
 float hash(vec3 p){return fract(sin(dot(floor(p),vec3(12.9898,78.233,39.425)))*43758.5453);}void main(){float m=floor(vMat+0.5);vec3 c=vec3(.6);if(m<.5)c=vec3(.48,.40,.32);else if(m<1.5)c=vec3(.79,.72,.59);else if(m<2.5)c=vec3(.94,.86,.67);else if(m<3.5)c=vec3(.27,.35,.43);else if(m<4.5)c=vec3(.50,.29,.14);else if(m<5.5)c=vec3(.83,.29,.17);else if(m<6.5)c=vec3(.22,.40,.20);else if(m<7.5)c=vec3(.35,.23,.15);else if(m<8.5)c=vec3(.48,.64,.73);else if(m<9.5)c=vec3(.105,.14,.18);else if(m<10.5)c=vec3(.12,.47,.70);else if(m<11.5)c=vec3(.10,.38,.69);else if(m<12.5)c=vec3(.76,.16,.11);else if(m<13.5)c=vec3(.38,.43,.32);else if(m<14.5)c=vec3(.75,.61,.42);else if(m<15.5)c=vec3(.94,.69,.29);else if(m<16.5)c=vec3(.15,.7,.42);else if(m<17.5)c=vec3(.25,.20,.16);else if(m<18.5)c=vec3(.94,.45,.19);else if(m<19.5)c=vec3(.86,.88,.81);else if(m<20.5)c=vec3(.04,.055,.07);
 else if(m<21.5)c=vec3(.30,.43,.51); /* weathered steel */
 else if(m<22.5)c=vec3(.18,.34,.28); /* foliage */
@@ -1886,8 +1887,18 @@ updateShieldMenu();
 const player={x:0,z:-17,y:0,groundY:0,yVel:0,yaw:0,pitch:0,hp:100,alive:true,kills:0,deaths:0,weapon:0,ammo:weapons.map(w=>w.mag),reserves:weapons.map(w=>w.reserve),scopeZoom:1,lastShot:0,reloadUntil:0,ads:false,crouch:false,shoot:false,bob:0,recoil:0,flash:0,hurt:0,lastSafeX:0,lastSafeZ:-17,stuckTimer:0,landBob:0,lastDamage:-99,energyChargeStart:-1,energyReady:false,shockVX:0,shockVZ:0,shieldHP:360,shieldLastDamage:-99,shieldPowerUntil:0,shieldPowerReadyAt:0};
 let mode='tdm',running=false,paused=false,ended=false,showHelp=false,matchRemaining=240,blue=0,red=0,bots=[],keys={},last=0,frame=0,fpsMark=0,fps=60,nowSec=0,finishTime=0,announceUntil=0,gunLast=0,modalType='',touchMove={x:0,y:0},audioCtx=null,mobileCrouched=false;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hypot=(x,z)=>Math.hypot(x,z),rand=(a,b)=>a+Math.random()*(b-a);
-function overlaps(x,z,r=.37){if(!inPlayableArea(x,z,r))return true;for(const o of colliders){if(x+r>o.x&&x-r<o.X&&z+r>o.z&&z-r<o.Z)return true;}return false;}
-function collidesCircle(x,z,r=.34){if(!inPlayableArea(x,z,r))return true;for(const o of colliders){const qx=clamp(x,o.x,o.X),qz=clamp(z,o.z,o.Z);if((x-qx)*(x-qx)+(z-qz)*(z-qz)<r*r)return true;}return false;}
+// The movement footprint is static. Pad buckets by the largest routine
+// query radius so each lookup tests one cell, even on a cell boundary.
+const obstacleBins=Array.from({length:32*48},()=>[]);
+function binKey(x,z){return Math.floor((z+96)*.25)*32+Math.floor((x+64)*.25);}
+for(const c of colliders){
+ for(let j=Math.floor((c.z+94)*.25);j<=Math.floor((c.Z+98)*.25);j++)
+  for(let i=Math.floor((c.x+62)*.25);i<=Math.floor((c.X+66)*.25);i++)
+   obstacleBins[j*32+i]?.push(c);
+}
+function neighbors(x,z,r){return r>2?colliders:(obstacleBins[binKey(x,z)]||colliders);}
+function overlaps(x,z,r=.37){if(!inPlayableArea(x,z,r))return true;for(const o of neighbors(x,z,r)){if(x+r>o.x&&x-r<o.X&&z+r>o.z&&z-r<o.Z)return true;}return false;}
+function collidesCircle(x,z,r=.34){if(!inPlayableArea(x,z,r))return true;for(const o of neighbors(x,z,r)){const qx=clamp(x,o.x,o.X),qz=clamp(z,o.z,o.Z);if((x-qx)*(x-qx)+(z-qz)*(z-qz)<r*r)return true;}return false;}
 function resolvePosition(x,z,r=.34){
  x=clamp(x,-MAP_ONE.halfWidth+r,MAP_ONE.halfWidth-r);z=clamp(z,-MAP_ONE.baseEnd+r,MAP_ONE.baseEnd-r);
  if(!collidesCircle(x,z,r))return {x,z,hit:false};
@@ -3572,7 +3583,8 @@ function updateEnergyChargeHUD(){
 function releaseEnergyCharge(){
  const start=player.energyChargeStart;
  if(start<0)return;
- const valid=player.weapon===6&&player.alive&&running&&!paused&&!ended&&nowSec-start>=weapons[6].charge;
+ const valid=player.weapon===6&&player.alive&&running&&!paused&&!ended&&
+  Math.max(nowSec,performance.now()/1000)-start>=weapons[6].charge;
  cancelEnergyCharge();
  if(valid)launchEnergyShot();
  else if(player.weapon===6&&running&&!paused) $('energyChargeText').textContent='CHARGE CANCELLED · HOLD 2s';
@@ -4151,16 +4163,16 @@ function drawMinimap(){
  // Camera follows the player's live world position; no full-map zoom-out.
  ctx.translate(W/2,H/2);ctx.scale(scale,scale);
  ctx.translate(-player.x,-player.z);
- ctx.fillStyle='#817f76';ctx.fillRect(-54,-60,108,120);
- ctx.fillStyle='#80929b';ctx.fillRect(-17,-82,34,22);
- ctx.fillStyle='#ae8d78';ctx.fillRect(-17,60,34,22);
- ctx.fillStyle='#4b4655';
+ ctx.fillStyle='#47565e';ctx.fillRect(-54,-60,108,120);
+ ctx.fillStyle='#536872';ctx.fillRect(-17,-82,34,22);
+ ctx.fillStyle='#755a4f';ctx.fillRect(-17,60,34,22);
+ ctx.fillStyle='#a29e91';
  for(const c of colliders){
   if(c.X<minX||c.x>maxX||c.Z<minZ||c.z>maxZ)continue;
   const w=c.X-c.x,d=c.Z-c.z;if(w>22&&d>22)continue;
   ctx.fillRect(c.x,c.z,w,d);
  }
- ctx.fillStyle='#cb8dda';ctx.fillRect(-10,-9,20,18);
+ 
  // Conceal undiscovered map cells until the operative approaches.
  const left=Math.max(0,Math.floor((minX-MINIMAP_X0)/MINIMAP_CELL));
  const right=Math.min(MINIMAP_COLS-1,Math.ceil((maxX-MINIMAP_X0)/MINIMAP_CELL));
@@ -4194,7 +4206,8 @@ function drawMinimap(){
   }
  }
  ctx.translate(player.x,player.z);ctx.rotate(-player.yaw);
- ctx.fillStyle='#f3ffff';ctx.strokeStyle='#122430';ctx.lineWidth=.32;
+ ctx.fillStyle='#ffdeb73d';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,9.8,1.02,2.12);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#fff6cc';ctx.strokeStyle='#122430';ctx.lineWidth=.32;
  ctx.beginPath();ctx.moveTo(0,1.85);ctx.lineTo(-1.55,-1.25);
  ctx.lineTo(1.55,-1.25);ctx.closePath();ctx.fill();ctx.stroke();
  ctx.restore();
@@ -5113,25 +5126,29 @@ if(running&&!paused&&!ended){
 }
 if(running&&!paused){updateShieldPowerHUD();updateDamageFX(dt);}
 if(running){syncSniperScope();renderScene(paused?0:dt);updateTeammateLabels();}requestAnimationFrame(tick);}requestAnimationFrame(tick);
+function lockView(){
+ if(document.pointerLockElement===canvas||!canvas.isConnected||!document.hasFocus()||!canvas.requestPointerLock)return;
+ try{canvas.requestPointerLock()?.catch(()=>{});}catch(_){}
+}
 function startGame(){
  // Fullscreen must be requested in the original PLAY/DEPLOY user gesture.
  requestMobileLandscape();
  document.body.classList.add('playing');ensureAudio();mode=document.querySelector('.modeCard.selected')?.dataset.mode||'tdm';resetGame();running=true;paused=false;ended=false;$('mainMenu').classList.add('hidden');hud.classList.remove('hidden');$('modal').classList.add('hidden');$('matchMode').textContent=mode==='zombie'?'BOSS HUNT · TEAM DAMAGE':mode==='tdm'?'TEAM DEATHMATCH':mode==='ffa'?'FREE FOR ALL':'GUN RACE';$('feed').innerHTML='';
- if(!isMobileGameDevice())canvas.requestPointerLock?.();
+ if(!isMobileGameDevice())lockView();
  announce(mode==='zombie'?'OVERLORD DETECTED · DEFEAT THE BOSS!':'MATCH START — GOOD LUCK',2.1);last=performance.now()/1000;}
 function goMenu(){resetEffects();
  activeMobileFire.clear();
  if(onlineRole)onlineStop();
  cancelEnergyCharge();energyShots.length=0;energyWaves.length=0;
  boss=null;zombies=[];ammoDrops=[];bossLightningBolts.length=0;updateBossHUD();hud.classList.remove('sniper-scoped');$('sniperScope').classList.add('hidden');document.body.classList.remove('playing');running=false;paused=false;ended=false;player.shoot=false;keys={};hud.classList.add('hidden');$('mainMenu').classList.remove('hidden');$('modal').classList.add('hidden');document.exitPointerLock?.();}
-const helpEntries=[['F','TOGGLE FULLSCREEN'],['I','TOGGLE MOUSE DIRECTION'],['W A S D','MOVE'],['MOUSE','LOOK AROUND'],['LEFT CLICK','FIRE'],['RIGHT CLICK / V','AIM'],['SHIFT','SPRINT'],['SPACE','JUMP'],['R','RELOAD'],['DMR / SNIPER: Z / X / SCROLL','ZOOM IN / OUT'],['1 TO 9 / MOBILE SWAP','CHANGE WEAPON'],['LIGHTSABER','MELEE · NO AMMUNITION'],['ZOMBIE & MONSTER','FINAL HIT ON THE BOSS WINS'],['AEGIS S8','FRONT SHIELD · FIRE TO BASH'],['NOVA PULSE · HOLD 2 SECONDS','RELEASE TO FIRE SHOCKWAVE'],['C','CROUCH'],['U','UNSTUCK / REPOSITION'],['P / ESC','PAUSE / SCOREBOARD']];
+const helpEntries=[['F','TOGGLE FULLSCREEN'],['I','TOGGLE MOUSE DIRECTION'],['W A S D','MOVE'],['MOUSE','LOOK · RIGHT DRAG IF UNLOCKED'],['LEFT CLICK / E','FIRE'],['RIGHT CLICK / V','AIM'],['SHIFT','SPRINT'],['SPACE','JUMP'],['R','RELOAD'],['DMR / SNIPER: Z / X / SCROLL','ZOOM IN / OUT'],['1 TO 9 / MOBILE SWAP','CHANGE WEAPON'],['LIGHTSABER','MELEE · NO AMMUNITION'],['ZOMBIE & MONSTER','FINAL HIT ON THE BOSS WINS'],['AEGIS S8','FRONT SHIELD · FIRE TO BASH'],['NOVA PULSE · HOLD 2 SECONDS','RELEASE TO FIRE SHOCKWAVE'],['C','CROUCH'],['U','UNSTUCK / REPOSITION'],['P / ESC','PAUSE / SCOREBOARD']];
 function openModal(kind,title,subtitle){cancelEnergyCharge();modalType=kind;
  if(running)paused=kind==='result'||!onlineStarted;
  player.shoot=false;if(onlineStarted)keys={};$('modalEyebrow').textContent=kind==='help'?'FIELD MANUAL //':kind==='result'?'AFTER ACTION REPORT //':'TACTICAL INTERFACE //';$('modalTitle').textContent=title;$('modalSubtitle').textContent=subtitle;
 const content=$('modalContent');if(kind==='help'){content.innerHTML='<div class="controlsGrid">'+helpEntries.map(([a,b])=>`<div>${b}<b>${a}</b></div>`).join('')+'</div><p>Mobile: move with the left joystick; swipe on the right to look; AIM and FIRE are together on the right, while JUMP and tap-to-toggle CROUCH are at the bottom center.</p>';}else{const others=bots.map(b=>({name:b.name,kills:b.kills,team:b.team})).sort((a,b)=>b.kills-a.kills).slice(0,5);content.innerHTML=`<div class="modalStat"><div><strong>${player.kills}</strong><small>KILLS</small></div><div><strong>${player.deaths}</strong><small>DEATHS</small></div><div><strong>${Math.max(0,Math.round(player.kills*100+player.kills*50))}</strong><small>XP EARNED</small></div></div><p style="margin:20px 0 7px;font-weight:bold">SCOREBOARD</p>${[['YOU',player.kills],...others.map(b=>[b.name,b.kills])].map(([n,v])=>`<div style="display:flex;justify-content:space-between;border-bottom:1px solid #ffffff1c;padding:8px 0;color:#d8e6ed;font-size:12px"><span>${n}</span><b>${v} ELIMINATIONS</b></div>`).join('')}`;}
 $('modal').classList.remove('hidden');$('resumeBtn').textContent=kind==='result'?'PLAY AGAIN ▶':kind==='help'&&!running?'BACK TO LOBBY':'RESUME MATCH ▶';$('resumeBtn').onclick=()=>{if(kind==='result')startGame();else closeModal();};$('menuBtn').textContent=running?'BACK TO MENU':'CLOSE';$('menuBtn').onclick=()=>running?goMenu():closeModal();document.exitPointerLock?.();}
 function closeModal(){if(modalType==='result')return;$('modal').classList.add('hidden');if(running){paused=false;if(!matchRemaining||ended)return;
- if(!isMobileGameDevice())canvas.requestPointerLock?.();}else paused=false;}
+ if(!isMobileGameDevice())lockView();}else paused=false;}
 function pauseGame(){if(!running||ended)return;
  if(!$('modal').classList.contains('hidden'))closeModal();
  else openModal('pause',onlineStarted?'ONLINE MATCH MENU':'MATCH PAUSED',
@@ -5146,11 +5163,15 @@ $('deploy').addEventListener('click',()=>{
 });$('howTo').addEventListener('click',()=>openModal('help','CONTROLS & TACTICS','Master these controls before deploying into the arena.'));document.querySelectorAll('.modeCard').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.modeCard').forEach(c=>c.classList.remove('selected'));b.classList.add('selected');beep('switch');}));$('pauseBtn').addEventListener('click',pauseGame);$('closeModal').addEventListener('click',closeModal);$('resumeBtn').addEventListener('click',closeModal);$('menuBtn').addEventListener('click',goMenu);
 window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyI'&&!e.repeat){toggleLookDirection();return;}if(e.code==='KeyF'&&!e.repeat){toggleGameFullscreen();return;}keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyP'||e.code==='Escape'){if(running)pauseGame();}if(!running||paused)return;if(e.code==='KeyR')reload();
  if(e.code==='KeyQ')activateShieldPower(player);
- if(e.code==='Digit1')switchWeapon(0);if(e.code==='Digit2')switchWeapon(1);if(e.code==='Digit3')switchWeapon(2);if(e.code==='Digit4')switchWeapon(3);if(e.code==='Digit5')switchWeapon(4);if(e.code==='Digit6')switchWeapon(5);if(e.code==='Digit7')switchWeapon(6);if(e.code==='Digit8')switchWeapon(7);if(e.code==='Digit9')switchWeapon(8);if(e.code==='KeyV')player.ads=!player.ads;if(e.code==='KeyZ')changeScopeZoom(1);if(e.code==='KeyX')changeScopeZoom(-1);});window.addEventListener('keyup',e=>{keys[e.code]=false;});
+ if(e.code==='KeyE'&&player.alive){player.shoot=true;shoot();}
+ if(e.code==='Digit1')switchWeapon(0);if(e.code==='Digit2')switchWeapon(1);if(e.code==='Digit3')switchWeapon(2);if(e.code==='Digit4')switchWeapon(3);if(e.code==='Digit5')switchWeapon(4);if(e.code==='Digit6')switchWeapon(5);if(e.code==='Digit7')switchWeapon(6);if(e.code==='Digit8')switchWeapon(7);if(e.code==='Digit9')switchWeapon(8);if(e.code==='KeyV')player.ads=!player.ads;if(e.code==='KeyZ')changeScopeZoom(1);if(e.code==='KeyX')changeScopeZoom(-1);});window.addEventListener('keyup',e=>{
+ if(e.code==='KeyE'&&keys.KeyE&&running){releaseEnergyCharge();player.shoot=false;}
+ keys[e.code]=false;
+});
 canvas.addEventListener('click',()=>{
  if(!isMobileGameDevice()&&running&&!paused&&!ended&&
    document.pointerLockElement!==canvas&&matchRemaining>0)
-  canvas.requestPointerLock?.();
+  lockView();
 });canvas.addEventListener('mousedown',e=>{if(running&&!paused){if(e.button===0){player.shoot=true;shoot();}if(e.button===2)player.ads=true;}});window.addEventListener('mouseup',e=>{if(e.button===0){releaseEnergyCharge();player.shoot=false;}if(e.button===2)player.ads=false;});canvas.addEventListener('contextmenu',e=>e.preventDefault());// v2.1: corrected look is the reverse of the previous build's X/Y mapping.
 let lookDirection='corrected';
 try{lookDirection=localStorage.getItem('strikezone-look-v21')==='original'?'original':'corrected';}catch(e){}
@@ -5169,7 +5190,7 @@ function toggleLookDirection(){
 }
 refreshLookButton();$('lookModeBtn').addEventListener('click',toggleLookDirection);
 window.__strikezoneLookTest={applyLookDelta,getMode:()=>lookDirection,toggleLookDirection};
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&running&&!paused&&player.alive){applyLookDelta(e.movementX,e.movementY,.00215);}});
+document.addEventListener('mousemove',e=>{if(running&&!paused&&player.alive&&(document.pointerLockElement===canvas||(!document.pointerLockElement&&e.target===canvas&&(e.buttons&2)))){applyLookDelta(e.movementX,e.movementY,.00215);}});
 window.addEventListener('blur',()=>{keys={};cancelEnergyCharge();player.shoot=false;
  if(running&&!paused&&!ended&&!onlineStarted)
   openModal('pause','MATCH PAUSED','The game was paused when you switched away.');
@@ -5543,6 +5564,6 @@ if(!document.getElementById('rendererState').textContent.includes('renderer'))do
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}
 </script>
-<script type="module" src="./meridian-check-ultra-renderer.js?v=4.0"></script>
-<script src="./meridian-check-lobby.js?v=4.0"></script>
+<script type="module" src="./meridian-check-ultra-renderer.js?v=4.0.1"></script>
+<script src="./meridian-check-lobby.js?v=4.0.1"></script>
 </body></html>

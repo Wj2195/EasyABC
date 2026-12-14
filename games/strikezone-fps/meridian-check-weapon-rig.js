@@ -7,7 +7,7 @@ export function createWeaponRig(THREE, scene, fx){
   const resources=new Set(), mats=new Set(), textures=new Set();
   const stockColors=[0x29343b,0x34383c,0x51534c,0x68452b,0x2c3339,0x987a50];
   const limbSkin=new THREE.MeshStandardMaterial({color:0x987966,roughness:.94});
-  const metal=new THREE.MeshStandardMaterial({color:0x626d73,metalness:.83,roughness:.34});
+  const metal=new THREE.MeshStandardMaterial({color:0x626d73,metalness:.66,roughness:.48});
   const darkMetal=new THREE.MeshStandardMaterial({color:0x27333a,metalness:.84,roughness:.31});
   const brightMetal=new THREE.MeshStandardMaterial({color:0x9ba7ad,metalness:.84,roughness:.30});
   const rubber=new THREE.MeshStandardMaterial({color:0x222729,metalness:.08,roughness:.93});
@@ -42,8 +42,30 @@ export function createWeaponRig(THREE, scene, fx){
     m.map=brushed;m.roughnessMap=brushed;m.envMapIntensity=.77;
     m.bumpMap=brushed;m.bumpScale=.009;
   }
-  const gripTex=texture(21983,'#a8a8a8');
+  const gripTex=texture(21983,'#cacaca');
   const camoTex=texture(33511,'#8b968f');
+  // Surface grain, edge abrasion and fabric at first-person scale.
+  const grain=brushed.image.getContext('2d');
+  let state=521;
+  const random=()=>(state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
+  for(let i=0;i<19500;i++){
+    grain.fillStyle=random()>.38?'rgba(19,23,27,.18)':'rgba(255,255,241,.32)';
+    grain.fillRect(random()*256,random()*256,random()*2+.2,1);
+  }
+  for(let i=0;i<360;i++){
+    const x=random()*256,y=random()*256;
+    grain.strokeStyle=i%2?'#13171140':'#fffce778';
+    grain.lineWidth=random()*.58+.19;
+    grain.beginPath();grain.moveTo(x,y);grain.lineTo(x+random()*33,y+(random()-.5)*6);grain.stroke();
+  }
+  brushed.repeat.set(3.1,3.1);
+  const fabric=camoTex.image.getContext('2d');
+  for(let i=0;i<270;i++){
+    fabric.fillStyle=['#3b463861','#242d296e','#afa47d94','#6463436b'][i%4];
+    const x=random()*256,y=random()*256;
+    for(let j=0;j<8;j++)fabric.fillRect(x+random()*27,y+random()*19,6+random()*14,4+random()*7);
+  }
+  for(let i=0;i<256;i+=3){fabric.fillStyle='#dcd4bb21';fabric.fillRect(0,i,256,.65);}
   const materials={
     black:new THREE.MeshStandardMaterial({color:0x58656b,map:gripTex,roughness:.72,metalness:.10}),
     olive:new THREE.MeshStandardMaterial({color:0x87917b,map:gripTex,roughness:.78,metalness:.08}),
@@ -54,6 +76,9 @@ export function createWeaponRig(THREE, scene, fx){
     skin:limbSkin,steel:metal,dark:darkMetal,chrome:brightMetal,
     rubber,glass,detail:marking,brass
   };
+  for(const m of [materials.black,materials.olive,materials.glove,rubber]){
+    m.bumpMap=brushed;m.bumpScale=.0024;m.roughnessMap=brushed;
+  }
   Object.values(materials).forEach(m=>mats.add(m));
   function geometry(g){resources.add(g);return g;}
   function mesh(parent,geo,mat,pos){
@@ -103,6 +128,14 @@ export function createWeaponRig(THREE, scene, fx){
       const endZ=z+side*len*.47;
       mesh(parent,new THREE.TorusGeometry(rad*.82,rad*.16,8,24),side===-1?metal:darkMetal,[0,y,endZ]);
     }
+    const housing=mesh(parent,new THREE.CylinderGeometry(rad*.93,rad*.94,len*.92,28,1,true),darkMetal,[0,y,z]);
+    housing.rotation.x=Math.PI/2;
+    const lens=new THREE.MeshPhysicalMaterial({color:0x79bddb,roughness:.18,transparent:true,opacity:.29,
+      metalness:.22,side:THREE.DoubleSide,depthWrite:false});
+    mats.add(lens);
+    mesh(parent,new THREE.CircleGeometry(rad*.83,24),lens,[0,y,z+len*.46]);
+    for(let j=0;j<3;j++)
+      mesh(parent,new THREE.TorusGeometry(rad,.0035,4,26),j===1?metal:rubber,[0,y,z+len*.3-.022*j]);
     for(let n=0;n<4;n++){
       const angle=n*Math.PI/2;
       const ox=Math.cos(angle)*rad*.85,oy=Math.sin(angle)*rad*.85;
@@ -185,6 +218,14 @@ export function createWeaponRig(THREE, scene, fx){
     const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;textures.add(tex);
     const labelMat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false});mats.add(labelMat);
     const label=mesh(parent,new THREE.PlaneGeometry(.245,.054),labelMat,[width/2+.015,.045,.095]);
+    const mark=mesh(parent,new THREE.PlaneGeometry(.225,.048),labelMat,[-width/2-.002,.014,-.021]);
+    mark.rotation.y=-Math.PI/2;
+    for(const x of [-.091,.091]){
+      tube(parent,x,.04,len*.5+.005,.015,.019,darkMetal,.015,12);
+      tube(parent,x,.04,len*.5+.016,.006,.007,brightMetal,.006,6);
+    }
+    box(parent,0,.048,len*.5+.009,.119,.019,.012,darkMetal,.002);
+    for(let j=-1;j<=1;j++)box(parent,j*.026,.048,len*.5+.019,.014,.012,.008,marking,0);
     label.rotation.y=Math.PI/2;
     return width;
   }
@@ -381,7 +422,7 @@ export function createWeaponRig(THREE, scene, fx){
     // aligning a solid receiver/optic with the camera's center ray.
     // Bullet direction and aim magnification are independent of this visual pose.
     const hipX=weapon===8?.40:weapon===7?-.35:weapon===4?.41:.40;
-    const baseScale=weapon===8?.90:weapon===7?.90:weapon===4?.94:weapon===5?.83:weapon===6?.87:.91;
+    const baseScale=weapon===8?.90:weapon===7?.90:weapon===4?.94:weapon===5?.78:weapon===6?.8:.824;
     const clearAds=aim&&weapon!==2&&weapon!==5;
     const adsX=weapon===7?-.45:weapon===4?.47:weapon===3?.47:.44;
     const adsY=weapon===7?-.48:weapon===4?-.73:weapon===3?-.78:weapon===6?-.70:-.70;
@@ -389,9 +430,9 @@ export function createWeaponRig(THREE, scene, fx){
     // Small ADS scale reduction keeps even a large shotgun receiver clear.
     g.scale.setScalar(baseScale*(clearAds?.91:1));
     g.position.set(clearAds?adsX:hipX+gait,
-      (clearAds?adsY:-.32)+shake-s.recoil*.23,
+      (clearAds?adsY:i===7?-.32:-.38)+shake-s.recoil*.1,
       clearAds?adsZ:weapon===4?-.66:-.80);
-    g.rotation.set(s.recoil*.235,0,gait*.34+(aim?0:-.035));
+    g.rotation.set(s.recoil*.235,i<7?.072:0,gait*.34+(aim?0:-.035));
     g.position.z+=s.recoil*.45;
     if(i===8&&g.userData.saber){
       const slash=Math.max(0,Math.min(1,(s.flash||0)/.18));

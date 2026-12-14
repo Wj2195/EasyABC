@@ -1,6 +1,6 @@
 /* STRIKEZONE FPS v4.0 · Operation Meridian */
-import {buildDistrict} from './district.js?v=4.0';
-import {makeEffects} from './effects.js?v=4.0';
+import {buildDistrict} from './district.js?v=4.0.1';
+import {makeEffects} from './effects.js?v=4.0.1';
 const bridge = window.StrikeZoneRenderBridge;
 const status = document.getElementById('rendererState');
 const tag = document.getElementById('gfxTag');
@@ -34,7 +34,7 @@ if (!bridge) {
 
 async function startModernRenderer(THREE){
   const parent=document.body;
-  const renderer=new THREE.WebGLRenderer({alpha:false,antialias:true,powerPreference:'high-performance',precision:'highp'});
+  const renderer=new THREE.WebGLRenderer({alpha:false,antialias:false,powerPreference:'high-performance',precision:'highp'});
   renderer.domElement.id='modernCanvas';
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -57,8 +57,8 @@ async function startModernRenderer(THREE){
   const gunKey=new THREE.DirectionalLight(0xffe3bd,2.72);gunKey.position.set(-2,4,4);gunScene.add(gunKey);
   // Soft blue opposing fill light reveals receiver edges, scope and grips without flattening the metal.
   const gunFill=new THREE.DirectionalLight(0x9fc2de,1.44);gunFill.position.set(3,1,2);gunScene.add(gunFill);
-  const hemi=new THREE.HemisphereLight(0xc7defe,0x987153,1.32);scene.add(hemi);
-  const sun=new THREE.DirectionalLight(0xffd0a1,3.86);
+  const hemi=new THREE.HemisphereLight(0xc7defe,0x987153,1.57);scene.add(hemi);
+  const sun=new THREE.DirectionalLight(0xffd0a1,3.59);
   sun.position.set(-91,85,126);sun.target.position.set(0,0,0);sun.castShadow=true;
   sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=68;sun.shadow.camera.bottom=-68;
   sun.shadow.camera.near=.8;sun.shadow.camera.far=310;sun.shadow.bias=-.00019;sun.shadow.normalBias=.051;
@@ -165,14 +165,34 @@ async function startModernRenderer(THREE){
       geo.setAttribute('normal',new THREE.Float32BufferAttribute(e.normal,3));
       geo.setAttribute('uv',new THREE.Float32BufferAttribute(e.uv,2));geo.computeBoundingSphere();
       const material=matFor(id);
-      if(!dynamic&&!weapon)district.shadeGeometry(geo,material,id);
+      if(!dynamic&&!weapon){
+        material.side=THREE.FrontSide;
+        district.shadeGeometry(geo,material,id);
+      }
       const mesh=new THREE.Mesh(geo,material);
       mesh.castShadow=!dynamic&&!weapon&&![0,17,19,20,24,25].includes(id);
       mesh.receiveShadow=!weapon;meshes.push(mesh);
     }
     return meshes;
   }
-  for(const mesh of grouped(bridge.geometry()))scene.add(mesh);
+  const architecture=grouped(bridge.geometry());
+  for(const mesh of architecture){
+    scene.add(mesh);
+    mesh.userData.full=mesh.material;
+    mesh.userData.simple=new THREE.MeshLambertMaterial({
+      vertexColors:true,side:THREE.FrontSide,aoMap:mesh.material.aoMap,aoMapIntensity:.86
+    });
+  }
+  function setArchitectureQuality(light){
+    for(const mesh of architecture){
+      const {full,simple}=mesh.userData;
+      if(light){
+        simple.color.copy(full.color);simple.emissive.copy(full.emissive);
+        simple.emissiveIntensity=full.emissiveIntensity;simple.map=full.map;
+      }
+      mesh.material=light?simple:full;
+    }
+  }
   const actorGroup=new THREE.Group();scene.add(actorGroup);
   const gunGroup=new THREE.Group();gunScene.add(gunGroup);
 
@@ -682,9 +702,9 @@ async function startModernRenderer(THREE){
       const previewRig=humanoidSystem.createPreview();
       previewScene.add(previewRig.root);
       previewScene.add(new THREE.HemisphereLight(0xcde3f7,0x825938,1.68));
-      const keyLight=new THREE.DirectionalLight(0xfce7cf,2.74);
+      const keyLight=new THREE.DirectionalLight(0xcfe8ff,3.48);
       keyLight.position.set(-2.8,4.5,5);previewScene.add(keyLight);
-      const rimLight=new THREE.DirectionalLight(0xffb060,5.8);
+      const rimLight=new THREE.DirectionalLight(0xffb165,6.04);
       rimLight.position.set(3,3,-2.5);previewScene.add(rimLight);
       const previewCam=new THREE.PerspectiveCamera(35,1,.1,20);
       previewCam.position.set(0,1.17,3.72);
@@ -695,7 +715,7 @@ async function startModernRenderer(THREE){
       previewRenderer.setClearColor(0x000000,0);
       previewRenderer.outputColorSpace=THREE.SRGBColorSpace;
       previewRenderer.toneMapping=THREE.ACESFilmicToneMapping;
-      previewRenderer.toneMappingExposure=1.26;
+      previewRenderer.toneMappingExposure=1.37;
       let selected=Number(document.getElementById('loadoutSelect')?.value||0),selectedTeam=0;
       let angle=.32,orbit=.32,dragging=false,lastDrag=0,paintedAt=0,w=0,h=0;
       let importedPreview=null,previewFramed=false;
@@ -711,9 +731,9 @@ async function startModernRenderer(THREE){
         // Fit both height and width of the actual animated body; account for
         // the preview's real aspect ratio rather than a hard-coded zoom.
         const distance=Math.max(2.76,
-          size.y/(2*tanHalf)*1.11,
-          size.x/(2*tanHalf*previewCam.aspect)*1.11);
-        const lookY=center.y-.018;
+          size.y/(2*tanHalf)*1.19,
+          Math.min(size.x,size.y*.54)/(2*tanHalf*previewCam.aspect)*1.04);
+        const lookY=center.y-.045;
         previewCam.position.set(center.x,lookY+.045,center.z+distance);
         previewCam.lookAt(center.x,lookY,center.z);
         previewCam.updateProjectionMatrix();
@@ -799,7 +819,7 @@ async function startModernRenderer(THREE){
   // in the menu AND matches. Asset/model failures leave the old FPS playable.
   // Keep loading async: don't freeze gameplay or wait before showing the lobby.
   let detailedHumans=null;
-  import('./meridian-check-tactical-soldier.js?v=4.0')
+  import('./meridian-check-tactical-soldier.js?v=4.0.1')
     .then(module=>module.loadTacticalSoldiers(THREE,scene))
     .then(system=>{
       // Validate the animated mesh and its bounds BEFORE activating it in
@@ -1124,7 +1144,7 @@ async function startModernRenderer(THREE){
   // lightweight gun meshes remain available as the fallback.
   let realisticWeapons=null;
   try{
-    const module=await import('./meridian-check-weapon-rig.js?v=4.0');
+    const module=await import('./meridian-check-weapon-rig.js?v=4.0.1');
     realisticWeapons=module.createWeaponRig(THREE,gunScene,effects.maps);
     if(realisticWeapons.weaponCount!==9)throw new Error('Incomplete weapon set');
   }catch(error){
@@ -1135,11 +1155,12 @@ async function startModernRenderer(THREE){
   let quality=bridge.quality||'high',sizeW=0,sizeH=0,shadowSize=0,activeActors=[],activeGun=[];
   let lastActors=-1,lastGun=-1,started=false;
   const cleanup=(meshes)=>{for(const m of meshes){m.parent?.remove(m);m.geometry.dispose();}};
-  let targetDpr=1,scale=1,cost=16,samples=0;
+  let targetDpr=1,scale=1,cost=16,samples=0,economy=false;
   function resizeTarget(){
-    const budget=quality==='performance'?1100000:quality==='ultra'?4700000:2500000;
+    const budget=quality==='performance'?860000:quality==='ultra'?3440000:2090000;
     const cap=Math.sqrt(budget/Math.max(1,innerWidth*innerHeight));
-    const ratio=Math.min(targetDpr,cap)*scale;
+    const full=Math.min(targetDpr,cap);
+    const ratio=Math.max(Math.min(full,.53),full*scale);
     renderer.setPixelRatio(ratio);
     sizeW=0;sizeH=0;
     updateStatus('MERIDIAN 3D · '+quality.toUpperCase()+' · '+ratio.toFixed(2)+'× · '+
@@ -1147,7 +1168,9 @@ async function startModernRenderer(THREE){
   }
   function setQuality(profile){
     quality=profile;
-    targetDpr=profile==='performance'?.85:profile==='ultra'?1.8:Math.min(1.3,devicePixelRatio||1);
+    targetDpr=profile==='performance'?.82:profile==='ultra'?1.48:Math.min(1.25,devicePixelRatio||1);
+    economy=profile==='performance';
+    setArchitectureQuality(economy);
     const desired=profile==='ultra'?3072:2048;
     renderer.shadowMap.enabled=profile!=='performance';
     if(shadowSize!==desired){
@@ -1162,12 +1185,20 @@ async function startModernRenderer(THREE){
   window.addEventListener('resize',resizeTarget);
   // Slow changes and hysteresis prevent resolution pumping during a blast.
   function tune(ms){
-    if(ms<=0||ms>260)return;
-    cost=.95*cost+.05*ms;
-    if(++samples<90)return;
-    samples=0;
-    const next=cost>31?Math.max(.65,scale-.12):cost<19?Math.min(1,scale+.075):scale;
-    if(next!==scale){scale=next;resizeTarget();}
+    if(ms<=0||document.hidden)return;
+    cost=.86*cost+.14*Math.min(132,ms);
+    samples++;
+    const minimum=quality==='ultra'?.46:.59;
+    let next=scale;
+    if(cost>55&&samples>=9)next=Math.max(minimum,scale*.72);
+    else if(cost>29&&samples>=32)next=Math.max(minimum,scale-.095);
+    else if(cost<19&&samples>=110)next=Math.min(1,scale+.055);
+    if(next!==scale){scale=next;samples=0;cost=24;resizeTarget();}
+    else if(cost>54&&scale===minimum&&!economy&&samples>=14){
+      economy=true;setArchitectureQuality(true);
+    }else if(cost<19&&scale>.82&&economy&&quality!=='performance'){
+      economy=false;setArchitectureQuality(false);
+    }
   }
   setQuality(quality);
   window.addEventListener('strike-zone-graphics',e=>setQuality(e.detail?.profile||'high'));
@@ -1186,6 +1217,7 @@ async function startModernRenderer(THREE){
       if(s.paused&&wasPaused&&sizeW&&sizeH){requestAnimationFrame(loop);return;}
       wasPaused=s.paused;const dt=s.paused?0:Math.min(.06,Math.max(0,ms/1000));
       if(!s.paused)tune(ms);
+      if(economy)setArchitectureQuality(true);
       const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
       if(sizeW!==w||sizeH!==h){sizeW=w;sizeH=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();gunCam.aspect=w/h;gunCam.updateProjectionMatrix();}
       const x=s.x,y=s.y+(s.crouch?.98:1.72)-s.landBob,z=s.z;
