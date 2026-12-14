@@ -19,7 +19,7 @@ let saved=restore(get(saveKey)??get('ward13.save')),status='title',screen='',run
 let pendingCheckpoint=false,busy=false,keys={},stick={x:0,z:0},stickId=null,drag=null,sprint=false,duck=false,holding=false
 let previous=performance.now(),count=0,fpsTime=0,nextLevel,escapeTime=0
 let wantLock=false,activePanel=null,timers={},lastSave=0
-const {sin,cos,PI}=Math
+const {sin,cos,PI,abs}=Math
 const difficulty={Story:'Explore at your own pace. Hunters are slower and less likely to notice you.',Survival:'Listen for footsteps. Sprinting will draw attention, and light can give you away.',Nightmare:'Hunters move faster, hear farther and can catch you in two strikes.'}
 const savePrefs=()=>put(prefKey,pref)
 function setText(id,value){if($(id).textContent!==value)$(id).textContent=value}

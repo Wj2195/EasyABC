@@ -1,0 +1,85 @@
+import fs from 'node:fs'
+import {registerHooks} from 'node:module'
+import assert from 'node:assert/strict'
+registerHooks({
+ load(url,ctx,next){
+  if(url.endsWith('/three.module.min.js'))return {shortCircuit:true,format:'module',source:`
+   export * from "${url}?real"
+   export class WebGLRenderer{
+    constructor(){this.capabilities={maxSamples:4}}
+    setClearColor(){}
+    setSize(w,h){this.w=w;this.h=h}
+    getDrawingBufferSize(p){p.set(this.w,this.h)}
+    setRenderTarget(){}
+    render(s,c){if(!s.isObject3D||!c.isCamera)throw Error('bad draw')}
+   }
+   export class TextureLoader{async loadAsync(){return {}}}
+  `}
+  return next(url,ctx)
+ }
+})
+// Load module under unique specifier to use a renderer test double.
+const objs={}
+const button=id=>objs[id]??=new TestElement()
+class TestElement{
+ constructor(){
+ this.hidden=false;this.dataset={};this.textContent='';this.classList={toggle(){},add(){},remove(){}}
+ this.style={};this.firstElementChild={style:{}};this.value='';this.children=[];this.events={}
+ }
+ set innerHTML(s){
+   this.html=s
+   for(const a of s.matchAll(/id="([^"]*)"/g))button(a[1])
+ }
+ get innerHTML(){return this.html}
+ querySelector(){return null}
+ querySelectorAll(){return []}
+ addEventListener(k,f){this.events[k]=f}
+ focus(){}
+ append(){}
+ setPointerCapture(){}
+ setAttribute(){}
+}
+const queue=[],store=new Map()
+Object.assign(globalThis,{
+ document:Object.assign(new TestElement(),{createElement:()=>new TestElement(),body:new TestElement(),getElementById:button,querySelectorAll:()=>[],querySelector:button}),
+ innerWidth:1280,innerHeight:720,devicePixelRatio:1,window:new TestElement(),matchMedia:()=>({matches:process.argv[2]==='mobile'}),bootTimer:null,
+ localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)},requestAnimationFrame:fn=>queue.push(fn),
+ fetch:async url=>({ok:true,arrayBuffer:async()=>fs.readFileSync(new URL('../'+url.slice(2),import.meta.url)).buffer})
+})
+let err=false
+console.error=(...args)=>{console.log(...args);err=true}
+await import('../game.js?entry')
+const frame=async(tm)=>{await new Promise(r=>setImmediate(r));for(let fn of queue.splice(0))fn(tm)}
+let time=performance.now()
+const run=async(n)=>{for(let j=0;j<n;j++)await frame(time+=16.67)}
+button('newGame').onclick();button('difficulty').value='Story';button('sex').value='Female'
+let p=button('enter').onclick()
+await run(12);await p;await run(100)
+console.log(button('mission').textContent,button('prompt').innerHTML)
+assert.ok(button('prompt').innerHTML.includes('Examine'))
+const key=async code=>{document.events.keydown({code,preventDefault(){}});await run(2);document.events.keyup({code})}
+await key('KeyE');await run(307)
+assert.ok(button('mission').textContent.includes('Reception'))
+await key('KeyP');assert.equal(button('heading').textContent,'Paused')
+button('bagBtn').onclick();assert.equal(button('heading').textContent,'Inventory')
+button('closeBag').onclick();await run(120)
+await key('KeyI');await key('KeyI');await key('KeyF')
+if(process.argv[2]==='mobile'){
+ const pad=button('stick')
+ pad.getBoundingClientRect=()=>({width:100,height:100,left:0,top:0})
+ pad.onpointerdown({pointerId:1,clientX:50,clientY:0})
+ await run(180)
+ pad.events.pointerup({pointerId:1})
+ await key('KeyP');button('checkpoint').onclick()
+ const save=JSON.parse(store.get('ward13.mercy.1'))
+ console.log('touch z position',save.z)
+ assert.ok(save.z<10)
+ button('resume').onclick()
+}
+await run(40);await key('KeyP');button('quit').onclick()
+assert.ok(!button('continue').hidden)
+p=button('continue').onclick();await run(9);await p;await run(15)
+assert.ok(button('mission').textContent.includes('Reception'))
+assert.ok(!err)
+console.log('OK game startup, frame submission, pickup, pause, inventory and continue')
+process.exit(0)
