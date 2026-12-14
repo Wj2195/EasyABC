@@ -18,8 +18,16 @@ const bank=assets().then(data=>({data})).catch(error=>({error}))
 let saved=restore(get(saveKey)??get('ward13.save')),status='title',screen='',run,lens,world,actor,phantom
 let pendingCheckpoint=false,busy=false,keys={},stick={x:0,z:0},stickId=null,drag=null,sprint=false,duck=false,holding=false
 let previous=performance.now(),count=0,fpsTime=0,nextLevel,escapeTime=0,fps=0
+let idleFrames=0,idleTime=0,menuRate=0,gameRate=0
 let wantLock=false,activePanel=null,timers={},lastSave=0
 const {sin,cos,PI,abs}=Math
+function rateLabel(){
+ const samples=[]
+ if(menuRate)samples.push('Menu '+menuRate+' FPS')
+ if(gameRate)samples.push('Last play '+gameRate+' FPS')
+ const el=$('rateInfo')
+ if(el)setText('rateInfo',samples.join('   /   '))
+}
 const difficulty={Story:'Explore at your own pace. Hunters are slower and less likely to notice you.',Survival:'Listen for footsteps. Sprinting will draw attention, and light can give you away.',Nightmare:'Hunters move faster, hear farther and can catch you in two strikes.'}
 const savePrefs=()=>put(prefKey,pref)
 function setText(id,value){if($(id).textContent!==value)$(id).textContent=value}
@@ -117,8 +125,9 @@ function instructions(parent='title'){
 function settings(parent='title'){
  const slider=(id,label,min=0)=>'<div class="line"><label for="'+id+'">'+label+' · <span id="'+id+'Val">'+pref[id]+'</span></label><input id="'+id+'" type="range" min="'+min+'" max="100" value="'+pref[id]+'"></div>'
  const check=(id,label)=>'<div class="line"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="checkbox" '+(pref[id]?'checked':'')+'></div>'
- modal('settings','Game preferences','Settings',select('quality','Graphics',['Ultra','Balanced','Low'],pref.quality)+slider('volume','Sound')+slider('look','Look speed',10)+check('captions','Subtitles & sound cues')+check('reduced','Reduce camera movement')+check('steady','Steady lighting')+
+ modal('settings','Game preferences','Settings',select('quality','Graphics',['Ultra','Balanced','Low'],pref.quality)+slider('volume','Sound')+slider('look','Look speed',10)+check('captions','Subtitles & sound cues')+check('reduced','Reduce camera movement')+check('steady','Steady lighting')+'<div id="rateInfo" class="caps"></div>'+
   '<p class="aside">Ultra adds anti-aliasing and sharper reflections. Balanced adapts to your device. Low turns off reflections and flashlight shadows.</p><div class="row">'+(parent==='title'?button('import','Import save')+'<input type="file" id="file" hidden accept=".json,application/json">':'')+button('done','Done',true)+'</div>',parent)
+ rateLabel()
  for(const id of ['volume','look'])$(id).oninput=()=>{pref[id]=Number($(id).value);setText(id+'Val',pref[id]);savePrefs();displayTitle()}
  for(const id of ['captions','reduced','steady'])$(id).onchange=()=>{pref[id]=$(id).checked;savePrefs()}
  $('quality').onchange=()=>{pref.quality=$('quality').value;savePrefs();if(lens){lens.scale=1;lens.economy=false;lens.resize();fpsTime=count=fps=0}}
@@ -352,7 +361,19 @@ function frame(now){
  requestAnimationFrame(frame)
  let elapsed=(now-previous)/1000;previous=now
  if(status==='escaping'){escapeScene(clamp(elapsed,.001,.095));return}
- if(status!=='active'||!run)return
+ if(status!=='active'||!run){
+   // A slow browser refresh can be independent of GPU load. Establish a
+   // baseline while there is no WebGL work and the menu is visible.
+   if(status==='title'&&!document.hidden&&elapsed>0&&elapsed<2.5){
+     idleTime+=elapsed;idleFrames++
+     if(idleTime>=1.54&&idleFrames>=3){
+       menuRate=Math.max(1,Math.round(idleFrames/idleTime))
+       if(screen==='settings')rateLabel()
+       idleFrames=idleTime=0
+     }
+   }
+   return
+ }
  const dt=clamp(elapsed,.001,.18)
  const move={x:stick.x+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),
    z:stick.z+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp)),
@@ -371,8 +392,12 @@ function frame(now){
    fpsTime+=Math.min(1,elapsed);count++
    if(fpsTime>=1.74&&count>=5){
      const rate=count/fpsTime,was=lens.scale
-     fps=Math.round(rate)
-     if(rate<19&&was<.76&&!lens.lite){
+     fps=gameRate=Math.round(rate)
+     // Scaling resolution won't raise a frame rate capped by the browser.
+     const capped=menuRate>0&&menuRate<=15&&rate>=menuRate*.61
+     if(capped){
+       if(lens.economy||was!==1){lens.economy=false;lens.scale=1;lens.resize()}
+     }else if(rate<19&&was<.76&&!lens.lite){
        lens.economy=true;lens.scale=.78;lens.resize()
      }else{
        if(rate<18)lens.scale=Math.max(.45,was*.72)
