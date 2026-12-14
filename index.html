@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111216">
 <title>EasyABC | Smart Apps, Templates & Digital Tools</title>
-<meta name="description" content="Explore EasyABC digital tools, automation apps, trading analysis utilities and Excel templates. Browse, pay securely with ToyyibPay and download after payment confirmation.">
+<meta name="description" content="Explore EasyABC digital tools, automation apps, trading analysis utilities and Excel templates. Browse, pay securely with Stripe and download after payment confirmation.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="EasyABC — Smart Tools. Less Manual Work.">
 <meta property="og:description" content="Practical digital apps and templates for trading, reporting and everyday productivity.">
@@ -110,7 +110,7 @@ body{background:radial-gradient(ellipse at 78% 2%,rgba(28,80,125,.27),transparen
 @media(prefers-reduced-motion:reduce){.featured-shell,.showcase-float,.featured-picture img,.card,.how-step{animation:none!important;transition:none!important}.card:hover,.how-step:hover{transform:none!important}}
 
 
-/* Keep EasyABC read-only while a ToyyibPay payment session is active. */
+/* Keep EasyABC read-only while a Stripe payment session is active. */
 body.checkout-locked{overflow:hidden}
 .payment-progress{position:fixed;inset:0;z-index:350;display:flex;justify-content:center;align-items:center;padding:16px;background:rgba(2,9,20,.91);backdrop-filter:blur(18px);overflow-y:auto}
 .payment-progress-card{width:min(550px,100%);margin:auto;border-radius:26px;border:1px solid rgba(92,209,229,.25);background:linear-gradient(155deg,#172b43,#0b192b 61%,#081625);box-shadow:0 30px 100px rgba(0,0,0,.62);overflow:hidden}
@@ -199,9 +199,9 @@ body.checkout-locked{overflow:hidden}
   <span class="cinema-ticker-bright">LESS MANUAL WORK</span><b>✳</b><span>MORE GOOD IDEAS</span><b>✳</b><span class="cinema-ticker-bright">MADE TO BE USEFUL</span><b>✳</b><span>DIGITAL FIRST</span><b>✳</b>
 </div></div>
 <div class="trust-strip cinema-trust-rail" aria-label="Shopping with EasyABC">
-  <div class="trust-point"><span class="trust-symbol">🔒</span><div><strong>Secure checkout</strong><span>Payment through ToyyibPay</span></div></div>
+  <div class="trust-point"><span class="trust-symbol">🔒</span><div><strong>Secure checkout</strong><span>Payment through Stripe</span></div></div>
   <div class="trust-point"><span class="trust-symbol">↓</span><div><strong>Digital delivery</strong><span>Download after confirmed payment</span></div></div>
-  <div class="trust-point"><span class="trust-symbol">▦</span><div><strong>Convenient payment</strong><span>DuitNow QR &amp; FPX</span></div></div>
+  <div class="trust-point"><span class="trust-symbol">▦</span><div><strong>Convenient payment</strong><span>Secure Stripe Checkout</span></div></div>
   <div class="trust-point"><span class="trust-symbol">↺</span><div><strong>Purchase recovery</strong><span>Access again using your email</span></div></div>
 </div>
 <section class="cinema-editorial" id="featured-collection" aria-labelledby="cinemaCollectionTitle">
@@ -220,7 +220,7 @@ body.checkout-locked{overflow:hidden}
  <div class="section-heading" data-studio-reveal><span class="cinema-overline">SIMPLE FROM START TO FINISH</span><h2 id="howTitle">Discover it. Get it.<br>Make it yours.</h2><p>From browsing your favourite tool to unlocking the download.</p></div>
  <div class="how-grid">
    <div class="how-step"><span class="how-number">01</span><span class="how-icon" aria-hidden="true">⌕</span><h3>Explore products</h3><p>Open a product to review its description, screenshots and price.</p></div>
-   <div class="how-step"><span class="how-number">02</span><span class="how-icon" aria-hidden="true">🔒</span><h3>Checkout safely</h3><p>Review your cart and complete payment using ToyyibPay.</p></div>
+   <div class="how-step"><span class="how-number">02</span><span class="how-icon" aria-hidden="true">🔒</span><h3>Checkout safely</h3><p>Review your cart and complete payment using Stripe.</p></div>
    <div class="how-step"><span class="how-number">03</span><span class="how-icon" aria-hidden="true">↓</span><h3>Get your download</h3><p>Once payment is confirmed, your download is unlocked.</p></div>
    <div class="how-step"><span class="how-number">04</span><span class="how-icon" aria-hidden="true">↺</span><h3>Access it again</h3><p>Use My Purchases and your checkout email to recover access.</p></div>
  </div>
@@ -280,12 +280,12 @@ body.checkout-locked{overflow:hidden}
 <div class="paygrid">
 <div>
 <div class="panel"><h3>Order Summary</h3><div id="billContext" class="bill-context hidden"></div><div id="items"></div><div class="totals"><div class="row"><span>Subtotal</span><b id="sub">RM0.00</b></div><div class="row total"><span>Exact Amount</span><b id="exact">RM0.00</b></div></div></div>
-<div id="customerPanel" class="panel" style="margin-top:18px"><div id="previousBillNotice" class="previous-bill-notice hidden"></div><h3>Customer Details</h3><div class="form"><label>Name<input id="name" placeholder="Customer name" autocomplete="name" required></label><label>Phone<input id="phone" placeholder="0123456789" autocomplete="tel" required></label></div><label>Email <span class="muted">(for receipt & purchase recovery)</span><input id="email" type="email" placeholder="you@example.com" autocomplete="email" required></label><label>Reference / Note<input id="note" placeholder="Optional"></label><button id="createPayBtn" class="primary" style="margin-top:16px" onclick="createPayment()">Create Secure Payment</button><div class="muted small" style="margin-top:10px">Your name, email and phone will be passed securely to ToyyibPay so you do not need to type them again.</div><div id="authHint" class="muted small" style="margin-top:7px"></div></div>
+<div id="customerPanel" class="panel" style="margin-top:18px"><div id="previousBillNotice" class="previous-bill-notice hidden"></div><h3>Customer Details</h3><div class="form"><label>Name<input id="name" placeholder="Customer name" autocomplete="name" required></label><label>Phone<input id="phone" placeholder="0123456789" autocomplete="tel" required></label></div><label>Email <span class="muted">(for receipt & purchase recovery)</span><input id="email" type="email" placeholder="you@example.com" autocomplete="email" required></label><label>Reference / Note<input id="note" placeholder="Optional"></label><button id="createPayBtn" class="primary" style="margin-top:16px" onclick="createPayment()">Create Secure Payment</button><div class="muted small" style="margin-top:10px">Your email is prefilled in Stripe Checkout. Your contact details are saved with your EasyABC order.</div><div id="authHint" class="muted small" style="margin-top:7px"></div></div>
 </div>
 
-<div id="paymentPanel" class="panel"><span class="tag">DUITNOW QR + FPX</span><div class="dnqr-ready">PAY VIA TOYYIBPAY</div><h2 id="payTitle">Secure Payment</h2><p id="payDesc" class="muted">Create your order first. EasyABC will create the exact bill amount, then you can pay through ToyyibPay using DuitNow QR or FPX.</p>
+<div id="paymentPanel" class="panel"><span class="tag">STRIPE CHECKOUT</span><div class="dnqr-ready">PAY VIA STRIPE</div><h2 id="payTitle">Secure Payment</h2><p id="payDesc" class="muted">Create your order first. EasyABC will create the exact bill amount, then you can pay through secure Stripe Checkout.</p>
 <div id="qrBox" class="qr"><div class="placeholder"><div class="icon">▦</div><b>Payment link not yet created</b><span>Review your cart and click Create Secure Payment first.</span></div><div id="qr"></div></div>
-<button id="openPayBtn" class="primary full hidden" onclick="openPayment()">Continue to DuitNow QR</button>
+<button id="openPayBtn" class="primary full hidden" onclick="openPayment()">Continue to Stripe</button>
 <div class="row" style="margin-top:15px"><span>Order No.</span><b id="orderNo">-</b></div>
 <div class="row" style="margin-top:9px"><span>Amount</span><b id="payAmount">RM0.00</b></div>
 <div id="paymentStatus" class="paystatus idle">NOT CREATED</div>
@@ -296,8 +296,8 @@ body.checkout-locked{overflow:hidden}
 <div class="payment-trust">
   <span class="lock">🔒</span>
   <span><strong>Secure checkout</strong> — payment processing is handled by our trusted payment partner.</span>
-  <span class="provider"><span class="dot"></span> Powered by ToyyibPay</span>
-  <span>DuitNow QR • FPX</span>
+  <span class="provider"><span class="dot"></span> Powered by Stripe</span>
+  <span>Secure Stripe Checkout</span>
 </div>
 </div>
 </section>
@@ -388,40 +388,40 @@ body.checkout-locked{overflow:hidden}
     </div>
     <div class="handoff-body">
       <h3>Your order is ready</h3>
-      <p>EasyABC has prepared the exact amount and your checkout details. You will continue to ToyyibPay, our secure payment partner, to generate your DuitNow QR.</p>
+      <p>EasyABC has prepared the exact amount and your checkout details. You will continue to Stripe, our secure payment partner, to complete your payment.</p>
 
       <div class="handoff-summary">
         <div class="handoff-row"><span>Order</span><b id="handoffOrderNo">-</b></div>
         <div class="handoff-row"><span>Amount</span><b id="handoffAmount">RM0.00</b></div>
-        <div class="handoff-row"><span>Payment method</span><b>DuitNow QR</b></div>
+        <div class="handoff-row"><span>Payment method</span><b>Stripe Checkout</b></div>
       </div>
 
       <div class="handoff-provider">
-        <strong>Next step:</strong> On ToyyibPay, select <b>DuitNow QR</b>, then generate and scan the QR using your banking or e-wallet app.
+        <strong>Next step:</strong> Choose an available payment method on Stripe and complete your payment.
       </div>
 
       <div class="handoff-actions">
         <button class="ghost full" onclick="closeCheckoutHandoff()">Not yet</button>
-        <button id="handoffLaunchBtn" class="primary full" onclick="launchToyyibPay()">Continue to ToyyibPay →</button>
+        <button id="handoffLaunchBtn" class="primary full" onclick="launchStripe()">Continue to Stripe →</button>
       </div>
-      <div class="handoff-note">Payment processing is handled securely by ToyyibPay. EasyABC will detect successful payment automatically and unlock your download.</div>
+      <div class="handoff-note">Payment processing is handled securely by Stripe. EasyABC will detect successful payment automatically and unlock your download.</div>
     </div>
   </div>
 </div>
 
 <div id="paymentProgressOverlay" class="payment-progress hidden" role="dialog" aria-modal="true" aria-labelledby="progressTitle" aria-describedby="progressMessage" tabindex="-1">
   <div class="payment-progress-card">
-    <div class="progress-topline"><span class="progress-brand">Easy<span>ABC</span></span><span class="progress-provider">SECURE PAYMENT • TOYYIBPAY</span></div>
+    <div class="progress-topline"><span class="progress-brand">Easy<span>ABC</span></span><span class="progress-provider">SECURE PAYMENT • STRIPE</span></div>
     <div class="progress-body">
       <div class="progress-spinner" aria-hidden="true"><div class="progress-inner">🔒</div></div>
       <span class="progress-tag"><span class="live-dot"></span> PAYMENT IN PROGRESS</span>
       <h2 id="progressTitle">Waiting for your payment</h2>
-      <p id="progressMessage" aria-live="polite">Please complete your payment in the ToyyibPay tab. EasyABC is checking your order automatically.</p>
+      <p id="progressMessage" aria-live="polite">Please complete your payment in the Stripe tab. EasyABC is checking your order automatically.</p>
       <div class="progress-steps" aria-label="Payment process"><span class="done">1. Order ready</span><span class="current">2. Awaiting payment</span><span>3. Download unlocked</span></div>
       <div class="progress-order"><div><span>Order</span><strong id="progressOrder">—</strong></div><div><span>Payment amount</span><strong id="progressAmount">—</strong></div></div>
       <p class="progress-hint">EasyABC is temporarily locked to prevent duplicate payment tabs and orders. Please keep this page open. It will unlock when payment is confirmed or reported as failed.</p>
       <button id="progressCheckBtn" class="ghost progress-check" onclick="checkPaymentProgress()">↻ Check payment status now</button>
-      <button id="progressRecoverBtn" class="ghost progress-recover hidden" onclick="returnToCheckout()">I have closed ToyyibPay — Return to checkout</button>
+      <button id="progressRecoverBtn" class="ghost progress-recover hidden" onclick="returnToCheckout()">I have closed Stripe — Return to checkout</button>
       <p class="progress-recovery-message" id="progressRecoveryMessage" aria-live="polite"></p>
     </div>
     <div class="progress-footer"><span class="live-dot"></span> Status is verified from your EasyABC order, not from the browser tab.</div>
@@ -1081,7 +1081,7 @@ function goPay(){
     if(!confirm('The previous bill has passed its 1-hour payment window. Create a fresh checkout for your current cart? Do not pay the old link; a transaction already started may still be settling.'))return;
     resetBillForNewCart();
   }else if(currentOrderId&&!billMatchesCart(activeBillSnapshot)){
-    if(!confirm('The existing bill is '+M(activeBillSnapshot?.amount)+', but your current cart is '+M(total())+'. Start a new checkout? This will not cancel the previous ToyyibPay bill. Do not pay both.'))return;
+    if(!confirm('The existing bill is '+M(activeBillSnapshot?.amount)+', but your current cart is '+M(total())+'. Start a new checkout? This will not cancel the previous Stripe bill. Do not pay both.'))return;
     resetBillForNewCart();
   }
   showPreviousBillNotice();
@@ -1206,26 +1206,18 @@ async function ensureCustomerSession(){
   return data.session;
 }
 
-function toDuitNowUrl(url){
-  try{
-    const u=new URL(url);
-    u.searchParams.set('mode','paymentDuitNowQR');
-    return u.toString();
-  }catch{
-    return url+(url.includes('?')?'&':'?')+'mode=paymentDuitNowQR';
-  }
-}
+function toDuitNowUrl(url){ return url; }
 
 async function createPayment(){
   if(!cart.length||paymentFlowActive||currentOrderId||billCreating)return;
-  if(previousPendingBill&&!confirm('An earlier '+M(previousPendingBill.amount)+' ToyyibPay bill exists. Create a NEW bill for the selected '+M(total())+' cart? The old bill will not be cancelled. Do not pay both.'))return;
+  if(previousPendingBill&&!confirm('An earlier '+M(previousPendingBill.amount)+' Stripe bill exists. Create a NEW bill for the selected '+M(total())+' cart? The old bill will not be cancelled. Do not pay both.'))return;
   billCreating=true;
   orderPaymentConfirmed=false;
   const requestSnapshot=selectedBillSnapshot();
   const requestCreatedAt=new Date();
   const requestExpiresAt=new Date(requestCreatedAt.getTime()+BILL_EXPIRY_MS).toISOString();
   const btn=document.getElementById('createPayBtn');
-  btn.disabled=true;btn.textContent='Creating DuitNow-ready bill…';
+  btn.disabled=true;btn.textContent='Creating Stripe checkout…';
   setPaymentStatus('pending','CREATING PAYMENT…');
   try{
     const session=await ensureCustomerSession();
@@ -1256,7 +1248,7 @@ async function createPayment(){
       note:document.getElementById('note').value.trim()
     };
 
-    const {data,error}=await client.functions.invoke('create-payment',{body:payload});
+    const {data,error}=await client.functions.invoke('create-stripe-payment',{body:payload});
     if(error){
       let detail=error.message||String(error);
       try{const ctx=error.context;if(ctx&&typeof ctx.json==='function'){const j=await ctx.json();detail=j.error||j.detail||detail}}catch{}
@@ -1292,13 +1284,13 @@ async function createPayment(){
     document.getElementById('exact').textContent=M(data.amount);
     document.getElementById('payAmount').textContent=M(data.amount);
     document.getElementById('payTitle').textContent='Payment Link Ready';
-    document.getElementById('payDesc').textContent='This QR opens the ToyyibPay payment page. The bank DuitNow QR is generated on ToyyibPay after you select that payment method. This bill matches the order summary.';
+    document.getElementById('payDesc').textContent='This QR opens secure Stripe Checkout for the exact order amount. Choose from the payment methods shown on Stripe.';
     const qrEl=document.getElementById('qr');
     qrEl.innerHTML='';
     if(typeof QRCode==='undefined') throw new Error('QR library failed to load. Please refresh and try again.');
     new QRCode(qrEl,{text:paymentUrl,width:260,height:260,correctLevel:QRCode.CorrectLevel.M});
     document.getElementById('qrBox').classList.add('ready');
-    document.getElementById('openPayBtn').textContent='Continue to DuitNow QR';
+    document.getElementById('openPayBtn').textContent='Continue to Stripe';
     document.getElementById('openPayBtn').classList.remove('hidden');
     document.getElementById('openPayBtn').disabled=false;
     renderPay();
@@ -1387,7 +1379,7 @@ function beginPaymentProgress(restored=false){
   document.getElementById('progressRecoveryMessage').textContent='';
   paymentProgressText(
     restored?'Checking your existing payment':'Waiting for your payment',
-    restored?'EasyABC is checking the payment status for this order. Do not start a new payment if you have already paid.':'Complete payment in the ToyyibPay tab. EasyABC is waiting for confirmation and will unlock automatically.'
+    restored?'EasyABC is checking the payment status for this order. Do not start a new payment if you have already paid.':'Complete payment in the Stripe tab. EasyABC is waiting for confirmation and will unlock automatically.'
   );
   document.getElementById('paymentProgressOverlay').classList.remove('hidden');
   disableStoreDuringPayment(true);
@@ -1416,13 +1408,13 @@ function watchPaymentProgress(){
   if(!paymentFlowActive)return;
   const note=document.getElementById('progressRecoveryMessage');
   const recover=document.getElementById('progressRecoverBtn');
-  // window.closed remains readable even when ToyyibPay is cross-origin.
+  // window.closed remains readable even when Stripe is cross-origin.
   if(paymentWindow){
     try{
       if(paymentWindow.closed){
         paymentWindow=null;
         paymentTabClosedAt=Date.now();
-        paymentProgressText('Checking payment status','Your ToyyibPay tab was closed. Checking whether your payment was completed before unlocking EasyABC.');
+        paymentProgressText('Checking payment status','Your Stripe tab was closed. Checking whether your payment was completed before unlocking EasyABC.');
       }
     }catch(e){console.debug('Checking payment tab:',e)}
   }
@@ -1432,7 +1424,7 @@ function watchPaymentProgress(){
   const timedOut=longRunning&&Date.now()-Number(longRunning.started_at)>120000;
   if(pastRecoveryWait||timedOut){
     recover.classList.remove('hidden');
-    note.textContent='If payment is still processing at your bank, keep waiting. Returning to checkout does not cancel a ToyyibPay bill.';
+    note.textContent='If payment is still processing at your bank, keep waiting. Returning to checkout does not cancel a Stripe bill.';
   }
 }
 async function checkPaymentProgress(){
@@ -1452,20 +1444,20 @@ async function returnToCheckout(){
   // Do not unlock while the payment window is still open.
   try{
     if(paymentWindow&&!paymentWindow.closed){
-      alert('Your ToyyibPay payment tab is still open. Please finish payment or close that tab first, then return here.');
+      alert('Your Stripe payment tab is still open. Please finish payment or close that tab first, then return here.');
       return;
     }
   }catch{}
-  if(!confirm('Only return if you have stopped paying on ToyyibPay. An initiated bank payment may still be processing. This does NOT cancel the payment or void the existing bill. Continue?'))return;
+  if(!confirm('Only return if you have stopped paying on Stripe. An initiated bank payment may still be processing. This does NOT cancel the payment or void the existing bill. Continue?'))return;
   await refreshOrder();
   if(!paymentFlowActive)return; // A paid or failed status may just have arrived.
   finishPaymentProgress();
   setPaymentStatus('pending','PAYMENT NOT CONFIRMED — YOU CAN RESUME THIS ORDER');
-  document.getElementById('payDesc').textContent='Payment has not been confirmed. If you did not complete payment, you may reopen the SAME existing bill with Continue to DuitNow QR. If your bank was charged, wait for confirmation instead of paying again.';
+  document.getElementById('payDesc').textContent='Payment has not been confirmed. If you did not complete payment, you may reopen the SAME existing bill with Continue to Stripe. If your bank was charged, wait for confirmation instead of paying again.';
   document.getElementById('openPayBtn').disabled=false;
 }
 
-function launchToyyibPay(){
+function launchStripe(){
   const url=duitNowPaymentUrl||paymentUrl;
   if(!url||!currentOrderId||paymentFlowActive||!activeBillSnapshot?.verified||currentBillExpired()){updateBillExpiryDisplay();return;}
   // An EasyABC tab may already be monitoring this same payment order.
@@ -1481,16 +1473,16 @@ function launchToyyibPay(){
   try{
     // Opening a single reusable tab keeps EasyABC available for polling.
     // Unlike a short 1.8-second click guard, this lock lasts for the whole attempt.
-    paymentWindow=window.open('about:blank','easyabc_toyyibpay_checkout');
-    if(!paymentWindow)throw new Error('Your browser blocked the ToyyibPay payment tab.');
+    paymentWindow=window.open('about:blank','easyabc_stripe_checkout');
+    if(!paymentWindow)throw new Error('Your browser blocked the Stripe payment tab.');
     try{paymentWindow.opener=null}catch(e){}
     paymentWindow.location.replace(url);
     try{paymentWindow.focus()}catch(e){}
   }catch(e){
-    console.warn('Could not launch ToyyibPay:',e);
+    console.warn('Could not launch Stripe:',e);
     try{paymentWindow?.close()}catch(ignore){}
     finishPaymentProgress();
-    alert('Could not open ToyyibPay. Please allow pop-ups for EasyABC, then click Continue to DuitNow QR again. No second bill was created.');
+    alert('Could not open Stripe. Please allow pop-ups for EasyABC, then click Continue to Stripe again. No second bill was created.');
   }
 }
 function finishOrder(){
@@ -1750,7 +1742,7 @@ function restorePendingOrder(){
       localStorage.removeItem('easyabc_pending_order');return false;
     }
     // Expired bills are archived for reconciliation, not deleted from Supabase.
-    // Never reopen ToyyibPay for them.
+    // Never reopen Stripe for them.
     const marker=readPaymentFlowMarker();
     if(marker&&String(marker.order_id)===String(saved.id)&&!isBillExpired(saved)){
       // Restore an active payment progress monitor, not a new shopping session.
