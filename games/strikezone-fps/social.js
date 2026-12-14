@@ -375,11 +375,7 @@ async function init(options={}){
  setupDOM();setIdentity(makeGuest());
  restore().catch(e=>console.warn(e));
  setInterval(()=>{if(current().kind==='registered')refresh().catch(e=>console.warn(e));},12000);
- try{
-  if(!sessionStorage.getItem('sz-account-choice')){
-   openAccount('login');sessionStorage.setItem('sz-account-choice','shown');
-  }
- }catch(_){openAccount('login');}
+ // Open accounts from the profile button. Guest play is immediately available.
 }
 window.SZSocial={init,current,canHost:()=>current().kind==='registered',
  openAccount,openFriends,refresh,notify};

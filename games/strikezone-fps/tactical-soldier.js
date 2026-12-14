@@ -31,7 +31,8 @@ export async function loadTacticalSoldiers(THREE,scene){
  const TARGET_HEIGHT=1.83;
  const initialBounds=new THREE.Box3().setFromObject(asset.scene,true);
  if(initialBounds.isEmpty())throw new Error('Imported soldier has no visible geometry');
- const TEAM=[0x68c7f9,0xfa7882];
+ const TEAM=[0x49c5ff,0xff6655];
+ const finishes=[0x858b83,0x637484,0x888969,0x8d7858,0x806e63,0x9f9a83,0x7293a4,0x757f89,0x887169];
  const materialSteel=new THREE.MeshStandardMaterial({color:0x252d32,roughness:.54,metalness:.64});
  const materialGrip=new THREE.MeshStandardMaterial({color:0x111a20,roughness:.83});
  const materialTan=new THREE.MeshStandardMaterial({color:0x887b65,roughness:.82,metalness:.10});
@@ -165,10 +166,11 @@ export async function loadTacticalSoldiers(THREE,scene){
   // patches and weapon props are procedural: they never replace the human mesh.
   const patches=[];
   for(const side of [-1,1]){
-   const patch=cube(figure,new THREE.MeshStandardMaterial({color:TEAM[0],roughness:.70}),side*.27,1.50,.08,.09,.13,.20);
+   const patch=cube(figure,new THREE.MeshStandardMaterial({color:TEAM[0],roughness:.70}),side*.25,1.48,.03,.098,.087,.227);
    patch.rotation.z=side*.12;patch.visible=!preview;patches.push(patch);
   }
   const weaponHost=new THREE.Group();figure.add(weaponHost);
+  const skins=new Map();
   // Do not show uncalibrated block weapons in the close-up operator preview:
   // the imported human silhouette should be visible without floating props.
   weaponHost.visible=!preview;
@@ -200,13 +202,24 @@ export async function loadTacticalSoldiers(THREE,scene){
     container.visible=!!actor;
     if(!actor)return;
     const w=actor.weapon??0,side=actor.team===1?1:0;
-    if(team!==side){
+    if(team!==side||weapon!==w){
+     for(const m of bodyColors){
+      m.color.setHex(finishes[w]||finishes[0]);
+      if(!preview)m.color.lerp(new THREE.Color(side?0xef6141:0x408ccc),.26);
+      m.roughness=.65;m.metalness=.19;m.envMapIntensity=.52;
+     }
      for(const patch of patches)patch.material.color.setHex(TEAM[side]);
      team=side;
     }
     if(weapon!==w){
      weaponHost.clear();
-     equipWeapon(weaponHost,w);
+     if(!preview){
+      if(!skins.has(w)){
+       const host=new THREE.Group();
+       equipWeapon(host,w);skins.set(w,host);
+      }
+      weaponHost.add(skins.get(w));
+     }
      weapon=w;
     }
     const move=preview?0:Math.abs((actor.walk??0)-lastWalking);

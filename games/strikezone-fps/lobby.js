@@ -1,4 +1,4 @@
-/* STRIKEZONE v3.42 — Original tactical hangar lobby (no purchased assets). */
+/* STRIKEZONE · Operation Meridian */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const menu=$('mainMenu');
@@ -23,77 +23,77 @@ trainingHome.hidden=true;
 trainingHome.style.display='none';
 menu.append(trainingHome);
 trainingHome.append(training);
-header.insertAdjacentHTML('afterbegin',
- '<button id="szProfile" class="szProfile" type="button" aria-label="Open player account">'+
- '<span class="szProfileFace">◈</span><span><b id="szLobbyName">GUEST OPERATIVE</b>'+
- '<small id="szLobbyRank">TACTICAL OPERATIVE</small></span></button>');
-header.insertAdjacentHTML('beforeend',
- '<div class="szTopStatus"><span>✦ <b id="szLobbyXP">0</b> XP</span><span>◎ <b id="szLobbyKills">0</b> KILLS</span>'+
- '<button type="button" id="szTopFriends" aria-label="Friends">♟ FRIENDS</button>'+
- '<button type="button" id="szTopSettings" aria-label="Settings">⚙</button></div>');
+const icon=(d,cls='')=>'<svg class="'+cls+'" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+d+'"/></svg>';
+const profiles=[
+ 'M4 8l12-5 12 5v8l-12 13L4 16z M9 17l7-7 7 7M12 21l4-4 4 4',
+ 'M2 6h13l5 4h10l-8 8h-4l-4 9-4-10H7l-4-5h9M15 6l-3-3',
+ 'M16 1v8m0 14v8M1 16h8m14 0h8M16 5a11 11 0 1 0 .01 0M16 14l2 2-2 2-2-2z',
+ 'M16 3l12 4v9q0 7-12 13Q4 23 4 16V7z M16 9v14m-6-10h12',
+ 'M16 1l4 10 10 5-10 4-4 11-4-11-10-4 10-5z M4 4l3 3m18 18 3 3M4 28l3-3M25 7l3-3',
+ 'M2 20L24 3l-7 12h11L7 30l8-11z'
+];
+const profileIcon=icon('M22 10a6 6 0 1 0-12 0 6 6 0 0 0 12 0M5 28v-3a11 7 0 0 1 22 0v3z');
+const cog=icon('M5 8l3-3 4 2 2-4h4l2 4 4-2 3 3-2 4 4 2v4l-4 2 2 4-3 3-4-2-2 4h-4l-2-4-4 2-3-3 2-4-4-2v-4l4-2zM21 16a5 5 0 1 0-10 0 5 5 0 1 0 10 0');
+const friends=icon('M16 10a5 5 0 1 0-10 0 5 5 0 0 0 10 0M2 27v-3a9 6 0 0 1 18 0v3 M21 5a5 5 0 0 1 0 10M23 18q7 2 7 9');
+const globe=icon('M29 16A13 13 0 1 0 3 16a13 13 0 0 0 26 0M3 16h26M16 3c8 6 8 20 0 26-8-6-8-20 0-26z');
+const pin=icon('M16 30Q5 19 5 12a11 11 0 1 1 22 0Q27 19 16 30zM20 12a4 4 0 1 0-8 0 4 4 0 1 0 8 0');
+const rotate=icon('M6 11C0 15 3 22 16 22s17-7 10-11M12 18l5 4-5 4');
+const next=icon('M8 6l10 10L8 26M17 6l10 10-10 10');
+const sliders=icon('M4 8h7m6 0h11M4 16h16m6 0h2M4 24h3m6 0h15M11 5h6v6h-6zm9 8h6v6h-6zM7 21h6v6H7z');
+header.insertAdjacentHTML('beforeend',`
+  <nav id="szLobbyTabs" aria-label="Main lobby navigation">
+   <button type="button" class="on" id="szHome" aria-current="page">PLAY</button>
+   <button type="button" data-lobby-tab="equipment">EQUIPMENT</button>
+   <button type="button" data-lobby-tab="missions">MISSIONS</button>
+   <button type="button" data-lobby-tab="rankings">LEADERBOARD</button>
+   <button type="button" data-lobby-tab="news">NEWS</button>
+  </nav>
+  <div class="szTopStatus">
+   <button id="szTopFriends" aria-label="Friends" title="Friends">${friends}<span>FRIENDS</span></button>
+   <button id="szTopSettings" aria-label="Settings" title="Settings">${cog}</button>
+   <button id="szProfile" aria-label="Open player account" title="Player account">${profileIcon}
+    <span><b id="szLobbyName">GUEST</b><small id="szLobbyRank">SIGN IN</small></span>
+   </button>
+  </div>`);
 const markup=`
 <div id="szLobbyBody" class="szLobbyBody">
-  <aside class="szLobbyNews">
-    <section class="szNewsFeature"><span class="szLabel">LATEST UPDATE</span>
-      <h3>TACTICAL<br><em>EVOLUTION</em></h3>
-      <p>Enhanced squad AI · New operator lobby · Online friends</p>
-      <button type="button" class="szDetailLink" data-lobby-tab="news">VIEW UPDATE →</button>
-    </section>
-    <section class="szNewsTile"><span class="szLabel">FIELD TRAINING</span>
-      <h3>DAILY OPERATIONS</h3>
-      <p>Practice aiming, movement and squad tactics against AI.</p>
-      <button type="button" class="szDetailLink" data-lobby-tab="missions">VIEW TRAINING RECORD →</button>
-    </section>
-    <section class="szNewsTile squad"><span class="szLabel">SQUAD OPERATIONS</span>
-      <h3>FRIENDS & INVITES</h3>
-      <p>Create a private room and invite your registered friends.</p>
-      <button type="button" class="szDetailLink" data-lobby-tab="friends">OPEN FRIENDS →</button>
-    </section>
-  </aside>
-  <section class="szLobbyStage" aria-label="Selected soldier 3D preview">
-    <div class="szHangarLights" aria-hidden="true"></div>
-    <div class="szPreviewTop"><span class="szLabel">OPERATOR PREVIEW</span>
-      <span class="szTeamBadge"><i></i> BLUE TEAM</span></div>
-    <div class="szPreviewFloor" aria-hidden="true"></div>
-    <canvas id="szOperatorCanvas" aria-label="Animated 3D preview of selected playable operator"></canvas>
-    <div id="szPreviewFallback" class="szPreviewFallback" aria-live="polite">
-      <span class="szFallbackHelmet">⬡</span>
-      <span>INITIALIZING 3D OPERATOR</span>
-    </div>
-    <div class="szStageCaption"><span id="szStageRole">VANGUARD</span>
-      <span id="szStageWeapon">VORTEX AR · ASSAULT RIFLE</span>
-      <small>DRAG TO ROTATE THE SOLDIER</small></div>
-  </section>
-  <aside class="szLobbyGear">
-    <span class="szLabel">CURRENT LOADOUT</span>
-    <h2 id="szGearRole">VANGUARD</h2>
-    <p id="szGearDescription">Balanced frontline assault operator.</p>
-    <div class="szStatRow"><label>FIREPOWER</label><div><i id="szStatDamage"></i></div></div>
-    <div class="szStatRow"><label>FIRE RATE</label><div><i id="szStatRate"></i></div></div>
-    <div class="szStatRow"><label>RANGE</label><div><i id="szStatRange"></i></div></div>
-    <div class="szSelectedWeapon"><span class="szLabel">EQUIPPED WEAPON</span>
-      <b id="szGearWeapon">VORTEX AR</b><small id="szGearType">ASSAULT RIFLE</small></div>
-    <div id="szGearArmory"></div>
-    <div class="szPowerLabel">◈ SHIELD POWER <small>3s DEFENSE · 60s COOLDOWN</small></div>
-  </aside>
-  <aside class="szLobbyPlay">
-    <div class="szMapCard"><span class="szLabel">MAP 001</span>
-      <h3>TRI-SECTOR<br>LABYRINTH</h3><p>TACTICAL URBAN COMBAT</p></div>
-    <div id="szPlayActions"></div>
-    <span class="szPlayNote">OFFLINE TRAINING OR PRIVATE ONLINE MATCHES</span>
-  </aside>
+ <section class="szLobbyPlay" aria-label="Play Strikezone">
+   <div class="szKicker"><i></i>OPERATION &nbsp; 01</div>
+   <h1>MERIDIAN</h1>
+   <div class="szLocation">${pin} TRI-SECTOR LABYRINTH</div>
+   <div id="szPlayActions"></div>
+ </section>
+ <section class="szLobbyStage" aria-label="Selected operator preview">
+   <div class="szPreviewFloor" aria-hidden="true"></div>
+   <canvas id="szOperatorCanvas" aria-label="Drag to rotate your operator"></canvas>
+   <div id="szPreviewFallback" class="szPreviewFallback" aria-live="polite">
+     <span></span><span>LOADING OPERATOR</span>
+   </div>
+   <div class="szStageCaption">${rotate} DRAG TO ROTATE</div>
+ </section>
+ <aside class="szLobbyGear">
+  <div class="szLoadHead"><span class="szKicker">OPERATOR &nbsp;<b id="szIndex">01</b></span><span class="szTeamBadge"><i></i> BLUE TEAM</span></div>
+  <h2 id="szGearRole">VANGUARD</h2>
+  <p id="szGearDescription">Versatile armored fighter.</p>
+  <div id="szGearArmory"></div>
+  <div class="szStatRow"><span>POWER</span><div><i id="szStatDamage"></i></div></div>
+  <div class="szStatRow"><span>FIRE RATE</span><div><i id="szStatRate"></i></div></div>
+  <div class="szStatRow"><span>RANGE</span><div><i id="szStatRange"></i></div></div>
+  <div class="szPowerLabel">${icon(profiles[3])}<span>SHIELD POWER<small>3s defense &nbsp; / &nbsp; 60s cooldown</small></span></div>
+ </aside>
 </div>
-<section class="szRosterStrip" aria-label="Operator appearance choices">
- <header><span>CHARACTER LINEUP</span><small>SELECT TO EQUIP · YOUR CHOICE CHANGES THE MATCH LOADOUT</small></header>
+<section class="szRosterStrip" aria-label="Operator selection">
+ <header><span>SELECT OPERATOR</span><i></i><span id="szStats"><b id="szLobbyXP">0</b> XP &nbsp; &nbsp; / &nbsp; &nbsp; <b id="szLobbyKills">0</b> KILLS</span></header>
  <div id="szRosterItems" class="szRosterItems"></div>
 </section>
-<nav id="szLobbyTabs" class="szLobbyTabs" aria-label="Main lobby navigation">
- <button type="button" data-lobby-tab="equipment">◈ <span>EQUIPMENT</span></button>
- <button type="button" data-lobby-tab="missions">✦ <span>MISSIONS</span></button>
- <button type="button" data-lobby-tab="friends">♙ <span>FRIENDS</span></button>
- <button type="button" data-lobby-tab="rankings">▥ <span>LEADERBOARD</span></button>
- <button type="button" data-lobby-tab="news">▤ <span>NEWS</span></button>
-</nav>
+<div class="szFoot">
+ <button type="button" id="szFieldTraining">${cog} TRAINING & SETTINGS</button>
+ <button type="button" id="szManual">CONTROLS</button>
+ <button type="button" id="szAudio">SOUND</button>
+ <button type="button" id="szExpand">FULLSCREEN</button>
+ <small>STRIKEZONE &nbsp; / &nbsp; V4.0</small>
+</div>
+
 <div id="szLobbyDrawer" class="szLobbyDrawer" hidden role="dialog" aria-modal="true" aria-labelledby="szDrawerTitle">
  <div class="szDrawerCard"><header><h2 id="szDrawerTitle">EQUIPMENT</h2>
  <button type="button" id="szDrawerClose" aria-label="Close panel">✕</button></header>
@@ -102,18 +102,23 @@ const markup=`
 footer.insertAdjacentHTML('beforebegin',markup);
 $('szGearArmory').append(armory);
 $('szPlayActions').append(buttons.deploy,buttons.onlineBtn);
-buttons.deploy.innerHTML='⚔ <span>QUICK BATTLE</span>';
-buttons.onlineBtn.innerHTML='◎ <span>ONLINE ROOM</span>';
+buttons.deploy.innerHTML='<span>QUICK BATTLE<small id="szSelectedMode">TEAM DEATHMATCH</small></span>'+next;
+buttons.onlineBtn.innerHTML=globe+'<span>ONLINE ROOM</span>';
 const custom=document.createElement('button');
-custom.id='szCustomMatch';custom.type='button';custom.className='szGoldBtn';
-custom.innerHTML='♟ <span>CUSTOM MATCH</span>';
+custom.id='szCustomMatch';custom.type='button';
+custom.innerHTML=sliders+'<span>CUSTOM MATCH</span>';
 buttons.deploy.after(custom);
-const fieldTraining=document.createElement('button');
-fieldTraining.type='button';
-fieldTraining.id='szFieldTraining';
-fieldTraining.className='szFieldTrainingBtn';
-fieldTraining.textContent='⚙ FIELD TRAINING / SETTINGS';
-$('szPlayActions').append(fieldTraining);
+const fieldTraining=$('szFieldTraining');
+const syncMode=()=>$('szSelectedMode').textContent=modes.querySelector('.selected strong')?.textContent||'TEAM DEATHMATCH';
+modes.addEventListener('click',syncMode);syncMode();
+$('szManual').onclick=()=>buttons.howTo.click();
+$('szExpand').onclick=()=>buttons.menuFullscreen.click();
+$('szAudio').onclick=()=>{buttons.menuSound.click();syncSound();};
+$('szHome').onclick=()=>{closeDrawer();buttons.deploy.focus();};
+function syncSound(){
+ $('szAudio').textContent=buttons.menuSound.textContent.includes('OFF')?'SOUND OFF':'SOUND ON';
+}
+syncSound();new MutationObserver(syncSound).observe(buttons.menuSound,{childList:true,subtree:true});
 const drawer=$('szLobbyDrawer'),drawerContent=$('szDrawerContent'),title=$('szDrawerTitle');
 const gearMeta=[
  {role:'VANGUARD',type:'ASSAULT OPERATOR',description:'Versatile armored fighter for mid-range engagements.',weapon:0},
@@ -124,7 +129,7 @@ const gearMeta=[
  {role:'BLADE',type:'MELEE UNIT',description:'Fast close-combat operator with an energy blade.',weapon:8}
 ];
 const weaponNames=['VORTEX AR','RAPTOR SMG','RANGER DMR','JUDGE 12','SPECTRE P9','PHANTOM SR','NOVA PULSE','AEGIS S8','LIGHTSABER'];
-const weaponTypes=['ASSAULT RIFLE','SUBMACHINE GUN','MARKSMAN RIFLE','COMBAT SHOTGUN','SIDEARM','SNIPER RIFLE','ENERGY CANNON','BALLISTIC SHIELD','ENERGY BLADE'];
+
 const roleForWeapon=id=>id===1?gearMeta[1]:id===2||id===5?gearMeta[2]:
  id===7?gearMeta[3]:id===6?gearMeta[4]:id===8?gearMeta[5]:
  gearMeta[0];
@@ -132,8 +137,7 @@ const lineup=$('szRosterItems');
 for(const [index,role] of gearMeta.entries()){
  const item=document.createElement('button');item.type='button';
  item.className='szRosterCard';item.dataset.weapon=role.weapon;
- item.innerHTML='<span class="szRosterGlyph">'+['♜','⌁','⌖','⬡','◈','✧'][index]+'</span>'+
-  '<strong>'+role.role+'</strong><small>'+role.type+'</small>';
+ item.innerHTML=icon(profiles[index])+'<span><strong>'+role.role+'</strong><small>'+role.type+'</small></span>';
  item.addEventListener('click',()=>selectWeapon(role.weapon));lineup.append(item);
 }
 function selectWeapon(id){
@@ -144,12 +148,9 @@ function selectWeapon(id){
 function updateSelection(){
  const select=$('loadoutSelect');
  const weapon=Math.max(0,Math.min(8,Number(select.value)||0));
- const role=roleForWeapon(weapon),w=weaponNames[weapon];
- $('szStageRole').textContent=role.role;
+ const role=roleForWeapon(weapon);
  $('szGearRole').textContent=role.role;
- $('szStageWeapon').textContent=w+' · '+weaponTypes[weapon];
- $('szGearWeapon').textContent=w;
- $('szGearType').textContent=weaponTypes[weapon];
+ $('szIndex').textContent='0'+(1+gearMeta.indexOf(role));
  $('szGearDescription').textContent=role.description;
  const stats=[
   [76,72,64],[60,96,41],[85,38,82],[100,19,20],[65,60,43],
@@ -158,7 +159,10 @@ function updateSelection(){
  for(const [id,val] of [['szStatDamage',stats[0]],['szStatRate',stats[1]],['szStatRange',stats[2]]]){
   $(id).style.width=val+'%';
  }
- for(const b of lineup.children)b.classList.toggle('selected',Number(b.dataset.weapon)===weapon);
+ for(const b of lineup.children){
+  const selected=Number(b.dataset.weapon)===role.weapon;
+  b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));
+ }
  window.dispatchEvent(new CustomEvent('strike-zone-lobby-loadout',{detail:{weapon,role:role.role}}));
 }
 $('loadoutSelect').addEventListener('change',updateSelection);
@@ -177,7 +181,7 @@ function closeDrawer(){
 function openDrawer(label,nodes){
  title.textContent=label;
  for(const node of nodes)drawerContent.append(node);
- drawer.hidden=false;menu.classList.add('drawerOpen');
+ drawer.hidden=false;menu.classList.add('drawerOpen');$('szDrawerClose').focus({preventScroll:true});
 }
 function makeParagraph(t){const p=document.createElement('p');p.textContent=t;return p;}
 function openSettings(){
@@ -226,9 +230,11 @@ function openTab(tab){
   panel.append(stats);openDrawer('PLAYER LEADERBOARD',[panel]);
  }else if(tab==='news'){
   openDrawer('STRIKEZONE NEWS',[
-   makeParagraph('v3.42 — Redesigned tactical lobby with operator preview and selectable loadouts.'),
-   makeParagraph('v3.41 — Improved AI sound awareness, squad coordination, flanking and tactical weapons.'),
-   makeParagraph('Online multiplayer, friends and team selection remain available.')
+   makeParagraph('OPERATION MERIDIAN  /  V4.0'),
+   makeParagraph('Tri-Sector Labyrinth has new port scenery, late-afternoon light and weathered surfaces. Choose Fast, High or Ultra under Settings.'),
+   makeParagraph('NOVA now checks distance and cover. Direct hits deal 40 damage before protection. Splash damage falls off toward the edge of the blast.'),
+   makeParagraph('A red arc shows the direction of incoming damage. Blue hit markers indicate a block.'),
+   makeParagraph('Operator model by T. Choonyung / Mixamo, via the Three.js Soldier sample.')
   ]);
  }
 }
@@ -250,7 +256,7 @@ function refreshProfile(){
  if(menu.classList.contains('hidden'))return;
  const account=window.SZSocial?.current?.();
  $('szLobbyName').textContent=account?.name||'GUEST OPERATIVE';
- $('szLobbyRank').textContent=account?.kind==='registered'?'REGISTERED OPERATIVE':'GUEST OPERATIVE';
+ $('szLobbyRank').textContent=account?.kind==='registered'?'MY ACCOUNT':'GUEST · SIGN IN';
  $('szLobbyXP').textContent=$('careerXp')?.textContent||'0';
  $('szLobbyKills').textContent=$('careerKills')?.textContent||'0';
  summary.textContent='MATCHES: '+($('careerMatches')?.textContent||'0')+

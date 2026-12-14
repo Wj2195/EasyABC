@@ -1,7 +1,6 @@
-/* STRIKEZONE FPS v3.21 | corrected raised floor footing and blue/red shirts tactical soldier overhaul with optional enhanced WebGL2 renderer
- * Keeps the solo gameplay, AI, collisions and software fallback in index.html.
- * Three.js ESM is loaded over HTTPS only when browser WebGL2 is usable.
- */
+/* STRIKEZONE FPS v4.0 · Operation Meridian */
+import {buildDistrict} from './district.js?v=4.0.1';
+import {makeEffects} from './effects.js?v=4.0.1';
 const bridge = window.StrikeZoneRenderBridge;
 const status = document.getElementById('rendererState');
 const tag = document.getElementById('gfxTag');
@@ -35,37 +34,42 @@ if (!bridge) {
 
 async function startModernRenderer(THREE){
   const parent=document.body;
-  const renderer=new THREE.WebGLRenderer({alpha:false,antialias:true,powerPreference:'high-performance',precision:'highp'});
+  const renderer=new THREE.WebGLRenderer({alpha:false,antialias:false,powerPreference:'high-performance',precision:'highp'});
   renderer.domElement.id='modernCanvas';
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.48;
+  renderer.toneMappingExposure=1.17;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.needsUpdate=true;
   renderer.setClearColor(0x708d9f,1);
   parent.insertBefore(renderer.domElement, document.getElementById('gfxTag'));
   const scene=new THREE.Scene();
   scene.background=new THREE.Color(0x88aab7);
-  scene.fog=new THREE.FogExp2(0xd2c0a3,.0065);
+  scene.fog=new THREE.FogExp2(0xcbb8a0,.0122);
   const camera=new THREE.PerspectiveCamera(77,innerWidth/innerHeight,.055,330);
   const gunScene=new THREE.Scene();
   const gunCam=new THREE.PerspectiveCamera(69,innerWidth/innerHeight,.045,15);
   gunCam.position.set(0,0,0);
   gunCam.rotation.set(0,0,0);
-  gunScene.add(new THREE.AmbientLight(0xffffff,1.28));
-  const gunKey=new THREE.DirectionalLight(0xfff4da,2.4);gunKey.position.set(-2,4,4);gunScene.add(gunKey);
+  gunScene.add(new THREE.AmbientLight(0xc7dded,.84));
+  const gunKey=new THREE.DirectionalLight(0xffe3bd,2.72);gunKey.position.set(-2,4,4);gunScene.add(gunKey);
   // Soft blue opposing fill light reveals receiver edges, scope and grips without flattening the metal.
-  const gunFill=new THREE.DirectionalLight(0xa4cce5,1.15);gunFill.position.set(3,1,2);gunScene.add(gunFill);
-  const hemi=new THREE.HemisphereLight(0xd7edff,0x66533b,2.0);scene.add(hemi);
-  const sun=new THREE.DirectionalLight(0xffdfb6,3.4);
-  sun.position.set(-86,130,-52);sun.target.position.set(0,0,0);sun.castShadow=true;
-  sun.shadow.camera.left=-126;sun.shadow.camera.right=126;sun.shadow.camera.top=126;sun.shadow.camera.bottom=-126;
-  sun.shadow.camera.near=.8;sun.shadow.camera.far=260;sun.shadow.bias=-.00028;sun.shadow.normalBias=.028;
+  const gunFill=new THREE.DirectionalLight(0x9fc2de,1.44);gunFill.position.set(3,1,2);gunScene.add(gunFill);
+  const hemi=new THREE.HemisphereLight(0xc7defe,0x987153,1.57);scene.add(hemi);
+  const sun=new THREE.DirectionalLight(0xffd0a1,3.59);
+  sun.position.set(-91,85,126);sun.target.position.set(0,0,0);sun.castShadow=true;
+  sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=68;sun.shadow.camera.bottom=-68;
+  sun.shadow.camera.near=.8;sun.shadow.camera.far=310;sun.shadow.bias=-.00019;sun.shadow.normalBias=.051;
+  sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun,sun.target);
-  const rim=new THREE.DirectionalLight(0x66b6d6,.82);rim.position.set(48,22,45);scene.add(rim);
+  const rim=new THREE.DirectionalLight(0x93bed6,.53);rim.position.set(48,26,-45);scene.add(rim);
 
-  // Stable seeded textures generated locally: zero image downloads or tracking.
+  // Keep cached procedural materials until each high-detail map is available.
   function randomSeed(id){let seed=(15485863 + id*32452843)>>>0;return ()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967295;};}
+  const district=buildDistrict(THREE,scene,gunScene,renderer,bridge,randomSeed);
+  const effects=makeEffects(THREE,scene,bridge,randomSeed);
   const idPalette=bridge.materials();
   const neutral=(idPalette||[]).map(rgb=>new THREE.Color(`rgb(${rgb.map(v=>Math.max(0,Math.min(255,v))).join(',')})`));
   const mats=new Map();
@@ -140,7 +144,7 @@ async function startModernRenderer(THREE){
     const m=new THREE.MeshStandardMaterial({color:neutral[id]||0xc2b2a0,map,roughness:glass?.24:metal?.52:wood?.88:.94,
       metalness:metal?.53:glass?.18:.02,side:THREE.DoubleSide,bumpMap:(stone||wood||metal)?map:null,bumpScale:stone?.036:wood?.025:metal?.016:0,emissive:light?new THREE.Color(neutral[id]||0xffffff):new THREE.Color(0x000000),
       emissiveIntensity:light?.16:0,depthWrite:true});
-    mats.set(id,m);return m;
+    district.weather(id,m);mats.set(id,m);return m;
   };
   function grouped(data,{weapon=false,dynamic=false}={}){
     const sets=new Map();
@@ -160,38 +164,56 @@ async function startModernRenderer(THREE){
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(e.pos,3));
       geo.setAttribute('normal',new THREE.Float32BufferAttribute(e.normal,3));
       geo.setAttribute('uv',new THREE.Float32BufferAttribute(e.uv,2));geo.computeBoundingSphere();
-      const mesh=new THREE.Mesh(geo,matFor(id));mesh.castShadow=!weapon && ![0,17,19,20,24,25].includes(id);
+      const material=matFor(id);
+      if(!dynamic&&!weapon){
+        material.side=THREE.FrontSide;
+        district.shadeGeometry(geo,material,id);
+      }
+      const mesh=new THREE.Mesh(geo,material);
+      mesh.castShadow=!dynamic&&!weapon&&![0,17,19,20,24,25].includes(id);
       mesh.receiveShadow=!weapon;meshes.push(mesh);
     }
     return meshes;
   }
-  for(const mesh of grouped(bridge.geometry()))scene.add(mesh);
+  const architecture=grouped(bridge.geometry());
+  for(const mesh of architecture){
+    scene.add(mesh);
+    mesh.userData.full=mesh.material;
+    mesh.userData.simple=new THREE.MeshLambertMaterial({
+      vertexColors:true,side:THREE.FrontSide,aoMap:mesh.material.aoMap,aoMapIntensity:.86
+    });
+  }
+  function setArchitectureQuality(light){
+    for(const mesh of architecture){
+      const {full,simple}=mesh.userData;
+      if(light){
+        simple.color.copy(full.color);simple.emissive.copy(full.emissive);
+        simple.emissiveIntensity=full.emissiveIntensity;simple.map=full.map;
+      }
+      mesh.material=light?simple:full;
+    }
+  }
   const actorGroup=new THREE.Group();scene.add(actorGroup);
   const gunGroup=new THREE.Group();gunScene.add(gunGroup);
 
-  // Distant landscape ridges and physically lit atmospheric sky dome.
-  const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-    vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 p;uniform float t;void main(){float h=clamp(normalize(p).y*.5+.5,0.,1.);vec3 low=vec3(.78,.68,.52),mid=vec3(.48,.66,.77),top=vec3(.06,.20,.34);vec3 c=mix(low,mid,smoothstep(.13,.55,h));c=mix(c,top,smoothstep(.47,1.,h));vec3 ray=normalize(p);float sun=pow(max(dot(ray,normalize(vec3(-.58,.70,-.32))),0.),430.);c+=vec3(1.,.78,.48)*sun*.83;float dusk=pow(1.-abs(ray.y),7.);c+=vec3(.28,.12,.04)*dusk*.32;gl_FragColor=vec4(c,1.);}`,
-    uniforms:{t:{value:0}}});
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(180,32,20),skyMat);dome.frustumCulled=false;scene.add(dome);
+
   // A small range of high-contrast world details authored as original procedural art.
   const signTex=(label,sub,color)=>{
     const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
-    x.fillStyle='#102b3e';x.fillRect(0,0,512,128);x.fillStyle=color;x.fillRect(0,0,10,128);x.fillRect(0,0,512,5);
-    x.strokeStyle='#84b1bb';x.lineWidth=2;x.strokeRect(11,7,490,114);
+    x.fillStyle='#1a2427';x.fillRect(0,0,512,128);x.fillStyle=color;x.fillRect(0,0,10,128);x.fillRect(0,0,512,5);
+    x.strokeStyle='#7c837b';x.lineWidth=2;x.strokeRect(11,7,490,114);
     x.font='bold 42px Arial';x.fillStyle='#edf7f7';x.fillText(label,26,63);
     x.font='bold 18px Arial';x.fillStyle='#a8ccd9';x.fillText(sub,28,100);
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
   };
   const signs=[
-    {label:'BLUE BASE',sub:'NORTH DEPLOYMENT',color:'#39bef2',pos:[0,3.55,-80.9],yaw:0},
-    {label:'RED BASE',sub:'SOUTH DEPLOYMENT',color:'#f3744f',pos:[0,3.55,80.9],yaw:Math.PI},
-    {label:'NORTH CHECKPOINT',sub:'SECURE CORRIDOR · BLUE APPROACH',color:'#c9bd9e',pos:[0,4.6,-52.66],yaw:Math.PI},
-    {label:'ARMORY & STORES',sub:'INDOOR COMBAT · UNIT 09',color:'#c7ad80',pos:[0,4.6,-29.65],yaw:Math.PI},
-    {label:'TACTICAL COMMAND',sub:'CONTROL ROOM · UNIT 10',color:'#d7b95e',pos:[0,4.5,-7.65],yaw:Math.PI},
-    {label:'MAINTENANCE',sub:'SERVICE WORKSHOP · UNIT 11',color:'#a9bea4',pos:[0,4.6,14.35],yaw:Math.PI},
-    {label:'SOUTH CHECKPOINT',sub:'SECURE CORRIDOR · RED APPROACH',color:'#c9bd9e',pos:[0,4.6,37.34],yaw:Math.PI},
+    {label:'BLUE BASE',sub:'NORTH DEPLOYMENT',color:'#39bef2',pos:[0,3.55,-81.65],yaw:0},
+    {label:'RED BASE',sub:'SOUTH DEPLOYMENT',color:'#f3744f',pos:[0,3.55,81.65],yaw:Math.PI},
+    {label:'NORTH CHECKPOINT',sub:'SECURE CORRIDOR · BLUE APPROACH',color:'#c9bd9e',pos:[0,4.6,-53.42],yaw:Math.PI},
+    {label:'ARMORY & STORES',sub:'INDOOR COMBAT · UNIT 09',color:'#c7ad80',pos:[0,4.6,-29.88],yaw:Math.PI},
+    {label:'TACTICAL COMMAND',sub:'CONTROL ROOM · UNIT 10',color:'#d7b95e',pos:[0,4.5,-7.88],yaw:Math.PI},
+    {label:'MAINTENANCE',sub:'SERVICE WORKSHOP · UNIT 11',color:'#a9bea4',pos:[0,4.6,14.12],yaw:Math.PI},
+    {label:'SOUTH CHECKPOINT',sub:'SECURE CORRIDOR · RED APPROACH',color:'#c9bd9e',pos:[0,4.6,37.10],yaw:Math.PI},
   ];
   // Distinct readable signs on the eight buildings (the same signs on both
   // north- and south-facing entrances so players can orient while flanking).
@@ -208,11 +230,11 @@ async function startModernRenderer(THREE){
   let buildingId=0;
   for(const z of [-35,-12,12,35])for(const x of [-24,24]){
     const [label,sub,color]=buildingNames[buildingId++];
-    signs.push({label,sub,color,pos:[x,4.52,z-8.99],yaw:Math.PI});
-    signs.push({label,sub,color,pos:[x,4.52,z+8.99],yaw:0});
+    signs.push({label,sub,color,pos:[x,4.52,z-9.15],yaw:Math.PI});
+    signs.push({label,sub,color,pos:[x,4.52,z+9.15],yaw:0});
   }
   for(const sign of signs){
-    const tex=signTex(sign.label,sign.sub,sign.color);const m=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,fog:false});
+    const tex=signTex(sign.label,sign.sub,sign.color);const m=new THREE.MeshBasicMaterial({map:tex,side:THREE.FrontSide,fog:true});
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(3.9,.98),m);
     mesh.position.set(...sign.pos);mesh.rotation.y=sign.yaw;scene.add(mesh);
   }
@@ -222,6 +244,7 @@ async function startModernRenderer(THREE){
   const fluorescent=new THREE.MeshBasicMaterial({color:0xd7e9d7});
   const glazing=new THREE.MeshPhysicalMaterial({color:0x96c0bf,transparent:true,
       opacity:.15,metalness:.16,roughness:.19,depthWrite:false,side:THREE.DoubleSide});
+  const firstFixture=scene.children.length;
   const sectorZ=[-45,-22,0,22,45];
   const sectorLight=new THREE.BoxGeometry(2.3,.11,.33);
   const ductGeo=new THREE.CylinderGeometry(.15,.15,5.1,10);
@@ -238,12 +261,7 @@ async function startModernRenderer(THREE){
       const pipe=new THREE.Mesh(ductGeo,roofMetal);
       pipe.rotation.x=Math.PI/2;
       pipe.position.set(side*9.75,5.33+(i%2)*.65,z);scene.add(pipe);
-      for(const windowZ of [z-3.6,z+3.7]){
-        const glassPane=new THREE.Mesh(windowGeo,glazing);
-        glassPane.rotation.y=Math.PI/2;
-        glassPane.position.set(side*11.53,1.89,windowZ);
-        scene.add(glassPane);
-      }
+
       const sideSign=signTex(i%2?'RESTRICTED':'TACTICAL ACCESS',
         i%2?'AUTHORIZED PERSONNEL':'SECURE SECTION',i%2?'#e1b97b':'#aed3cb');
       const plaque=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.63),
@@ -252,25 +270,7 @@ async function startModernRenderer(THREE){
       plaque.rotation.y=Math.PI/2;scene.add(plaque);
     }
   });
-  // Genuine openings: the panes are translucent rather than opaque wall boxes.
-  // Physically, gameplay collisions come only from the sills, so bullets can
-  // pass through windows in both renderer profiles.
-  const paneMaterial=new THREE.MeshPhysicalMaterial({color:0x83b6c9,transparent:true,
-    opacity:.16,metalness:.25,roughness:.17,depthWrite:false,side:THREE.DoubleSide});
-  const paneGeoH=new THREE.PlaneGeometry(1.70,1.45),paneGeoV=new THREE.PlaneGeometry(1.57,1.45);
-  let blockIndex=0;
-  for(const z of [-35,-12,12,35])for(const x of [-24,24]){
-    const odd=blockIndex%2===1;
-    for(const [side,windowX] of [[-1,x+(odd?-4.3:4.5)],[1,x+(odd?4.4:-4.3)]]){
-      const p=new THREE.Mesh(paneGeoH,paneMaterial);
-      p.position.set(windowX,1.9,z+side*8.79);scene.add(p);
-    }
-    for(const [side,windowZ] of [[-1,z+(odd?-4.5:4.5)],[1,z+(odd?4.5:-4.5)]]){
-      const p=new THREE.Mesh(paneGeoV,paneMaterial);
-      p.rotation.y=Math.PI/2;p.position.set(x+side*8.75,1.9,windowZ);scene.add(p);
-    }
-    blockIndex++;
-  }
+
   // Curved ducts, ventilation fans and power hardware break up box silhouettes
   // in the enhanced GPU renderer. All are decorative above walking height.
   const ductMetal=new THREE.MeshStandardMaterial({color:0x56666d,metalness:.72,roughness:.42});
@@ -295,14 +295,26 @@ async function startModernRenderer(THREE){
     cap.position.set(x-sign*5.7,h+3.84,z+3.8);scene.add(cap);
     roofIndex++;
   }
-  // Visible industrial accents, pipes and illuminated signal panels.
-  const darkSteel=new THREE.MeshStandardMaterial({color:0x172a36,metalness:.62,roughness:.42});
-  const beacon=new THREE.MeshStandardMaterial({color:0x5bc4d0,emissive:0x30a9bc,emissiveIntensity:2.1,roughness:.29});
-  const cyl=new THREE.CylinderGeometry(.08,.08,5.0,12);
-  for(const [x,z] of [[-8,-8],[8,-8],[-8,8],[8,8]]){
-    const pole=new THREE.Mesh(cyl,darkSteel);pole.position.set(x,2.5,z);pole.castShadow=true;scene.add(pole);
-    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),beacon);lamp.position.set(x,5.08,z);scene.add(lamp);
+
+  // Identical static props share one draw per shape and finish.
+  const fixtures=new Map();
+  for(const mesh of scene.children.slice(firstFixture)){
+    if(!mesh.isMesh||mesh.material.map)continue;
+    const key=mesh.material.uuid+mesh.geometry.type+JSON.stringify(mesh.geometry.parameters);
+    if(!fixtures.has(key))fixtures.set(key,[]);
+    fixtures.get(key).push(mesh);
   }
+  for(const parts of fixtures.values()){
+    if(parts.length<2)continue;
+    const first=parts[0];
+    const batch=new THREE.InstancedMesh(first.geometry,first.material,parts.length);
+    parts.forEach((item,index)=>{
+      item.updateMatrix();batch.setMatrixAt(index,item.matrix);scene.remove(item);
+      if(item.geometry!==first.geometry)item.geometry.dispose();
+    });
+    scene.add(batch);
+  }
+  fixtures.clear();
   const botHelmets=[];
   const helmetMat=new THREE.MeshStandardMaterial({color:0x314753,roughness:.56,metalness:.14});
   const visorMat=new THREE.MeshStandardMaterial({color:0x131e2b,roughness:.21,metalness:.28});
@@ -314,72 +326,15 @@ async function startModernRenderer(THREE){
   // Procedural distance dust. Fully independent of gameplay / hit detection.
   const dustGeo=new THREE.BufferGeometry();const dustPos=[];
   const rng=randomSeed(2026);
-  for(let i=0;i<230;i++)dustPos.push((rng()-.5)*67,.4+rng()*6,(rng()-.5)*67);
+  for(let i=0;i<370;i++)dustPos.push((rng()-.5)*99,.3+rng()*7,(rng()-.5)*158);
   dustGeo.setAttribute('position',new THREE.Float32BufferAttribute(dustPos,3));
-  const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xfbe2ac,size:.055,transparent:true,opacity:.25,depthWrite:false}));scene.add(dust);
+  const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xfbe2ac,map:effects.maps.glow,size:.135,transparent:true,opacity:.39,depthWrite:false}));scene.add(dust);
 
 
-  // V3.0 art pass: decorative meshes are intentionally nonblocking.
-  // All playable collision geometry continues to come from index.html.
-  const art=new THREE.Group();scene.add(art);
-  const artStone=new THREE.MeshStandardMaterial({color:0xe0cbaa,roughness:.87,bumpMap:matFor(1).map,bumpScale:.024});
-  const artDark=new THREE.MeshStandardMaterial({color:0x273b46,metalness:.60,roughness:.42});
-  const artBronze=new THREE.MeshStandardMaterial({color:0xa97842,metalness:.45,roughness:.48});
-  const artWood=new THREE.MeshStandardMaterial({color:0xa76437,map:matFor(4).map,roughness:.78});
-  const artLeaf=new THREE.MeshStandardMaterial({color:0x3d7359,roughness:.91,side:THREE.DoubleSide});
-  const artCloth=new THREE.MeshStandardMaterial({color:0x4a989a,roughness:.97,side:THREE.DoubleSide});
-  const artRedCloth=new THREE.MeshStandardMaterial({color:0xb75c4b,roughness:.96,side:THREE.DoubleSide});
-  const artLight=new THREE.MeshStandardMaterial({color:0x82e1e7,emissive:0x3ca8b6,emissiveIntensity:1.6,roughness:.26});
-  function decorBox(x,y,z,w,h,d,mat,ry=0){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
-    m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;art.add(m);return m;
-  }
-  function decorCylinder(x,y,z,r,h,mat,sides=12){
-    const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,sides),mat);
-    m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;art.add(m);return m;
-  }
-  function cable(ax,ay,az,bx,by,bz){
-    const pts=[];for(let j=0;j<=10;j++){const t=j/10;pts.push(new THREE.Vector3(ax+(bx-ax)*t,ay+(by-ay)*t-Math.sin(t*Math.PI)*.48,az+(bz-az)*t));}
-    const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.026,5,false),artDark);
-    m.castShadow=true;art.add(m);
-  }
-  function palm(x,z,size){
-    decorCylinder(x,2*size,z,.15*size,4*size,artWood,8);
-    for(let i=0;i<7;i++){
-      const a=i*Math.PI*2/7;
-      const l=new THREE.Mesh(new THREE.ConeGeometry(.42*size,3.8*size,3),artLeaf);
-      l.position.set(x+Math.cos(a)*1.10*size,3.9*size,z+Math.sin(a)*1.10*size);
-      l.rotation.set(Math.PI/2-.27,0,-a);l.castShadow=true;art.add(l);
-    }
-  }
-  // High-set market awnings and rooftop equipment make building silhouettes distinct.
-  for(const [x,z,w,d,mat] of [[-18,-6,5.2,2.6,artCloth],[17,5,4.8,2.4,artRedCloth],[0,23,5.5,2.6,artCloth]]){
-    decorBox(x,4.8,z,w,.095,d,mat);
-    for(const side of [-1,1])decorBox(x+side*w*.46,4.57,z,.08,.43,d,mat);
-    decorBox(x,4.90,z-d*.48,w+.06,.10,.12,artBronze);
-  }
-  for(const [x,z,h] of [[-23,-13,7],[23,13,7],[22,-19,5.4],[-22,20,5.8],[0,26,5.5],[0,-27,5.5]]){
-    decorBox(x,h+.48,z,2.55,.26,1.75,artDark);
-    decorBox(x,h+.66,z,2.22,.08,1.46,artBronze);
-    for(const v of [-.68,.68])decorBox(x+v,h+.85,z,.11,.34,1.25,artDark);
-    decorCylinder(x+.65,h+1.20,z-.55,.16,.65,artDark);
-    decorBox(x-.65,h+.94,z+.48,1.25,.22,.42,artStone);
-  }
-  // Street furniture and distant palms are decorative; player movement is never blocked by them.
-  for(const [x,z,k] of [[-28,-25,1.0],[28,25,.92],[-28,25,.86],[28,-25,1.05]])palm(x,z,k);
-  for(const [x,z] of [[-27,-12],[27,14],[-26,17],[26,-13]]){
-    decorCylinder(x,3,z,.07,6,artDark);
-    decorBox(x,5.95,z,.60,.25,.44,artBronze);
-    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),artLight);lamp.position.set(x,5.70,z);art.add(lamp);
-  }
-  cable(-27,5.8,-12,-26,5.8,17);
-  cable(27,5.8,14,26,5.8,-13);
-  // More recognizable supply containers, overhead signboards and red / blue markers.
-  for(const [x,z] of [[-22,5],[23,-3],[-17,25],[17,-25]]){
-    decorBox(x,3.72,z,2.9,.88,.12,artDark);
-    for(const side of [-1,1])decorBox(x+side*1.32,3.70,z,.10,.92,.17,artBronze);
-    decorBox(x,3.72,z+.095,2.45,.15,.07,artLight);
-  }
+  // Only permanent architecture casts into the cached light map. Actors
+  // receive sunlight and use independent moving contact shadows.
+  const permanentCasters=new Set();
+  scene.traverse(o=>{if(o.castShadow)permanentCasters.add(o);});
   // Higher-detail muzzle and sight for the existing first-person weapon meshes.
   const gunAccents=new THREE.Group();gunScene.add(gunAccents);
   const accentMetal=new THREE.MeshStandardMaterial({color:0x242e38,metalness:.82,roughness:.25});
@@ -416,18 +371,7 @@ async function startModernRenderer(THREE){
     teamPatches.push(plate(.46,.15,.045,0,1.27,.38,armorBlue));
   }
 
-  // Ground elevation matches the original temple slab and its three entry steps.
-  function floorSurfaceAt(x,z){
-    let height=0;
-    if(Math.abs(x)<=7.02&&Math.abs(z)<=7.02)height=.60;
-    for(const side of [-1,1])for(let step=0;step<3;step++){
-      const centerZ=side*(8.4-step*.58);
-      const width=10.4-step*.85;
-      if(Math.abs(x)<=width*.5&&Math.abs(z-centerZ)<=.9)
-        height=Math.max(height,.405+step*.12);
-    }
-    return height;
-  }
+  const floorSurfaceAt=bridge.floorHeight;
   // v3.5: anatomically proportioned tactical operators — original procedural assets.
   // Full models are GPU-only. The original block soldiers remain a safe renderer fallback.
   function createOperatorSystem(){
@@ -777,10 +721,10 @@ async function startModernRenderer(THREE){
       const previewScene=new THREE.Scene();
       const previewRig=humanoidSystem.createPreview();
       previewScene.add(previewRig.root);
-      previewScene.add(new THREE.HemisphereLight(0xd6eeff,0x463e32,2.15));
-      const keyLight=new THREE.DirectionalLight(0xffe6c0,3.15);
+      previewScene.add(new THREE.HemisphereLight(0xcde3f7,0x825938,1.68));
+      const keyLight=new THREE.DirectionalLight(0xcfe8ff,3.48);
       keyLight.position.set(-2.8,4.5,5);previewScene.add(keyLight);
-      const rimLight=new THREE.DirectionalLight(0x70caff,2.75);
+      const rimLight=new THREE.DirectionalLight(0xffb165,6.04);
       rimLight.position.set(3,3,-2.5);previewScene.add(rimLight);
       const previewCam=new THREE.PerspectiveCamera(35,1,.1,20);
       previewCam.position.set(0,1.17,3.72);
@@ -791,9 +735,9 @@ async function startModernRenderer(THREE){
       previewRenderer.setClearColor(0x000000,0);
       previewRenderer.outputColorSpace=THREE.SRGBColorSpace;
       previewRenderer.toneMapping=THREE.ACESFilmicToneMapping;
-      previewRenderer.toneMappingExposure=1.45;
+      previewRenderer.toneMappingExposure=1.37;
       let selected=Number(document.getElementById('loadoutSelect')?.value||0),selectedTeam=0;
-      let angle=.32,dragging=false,lastDrag=0,paintedAt=0,w=0,h=0;
+      let angle=.32,orbit=.32,dragging=false,lastDrag=0,paintedAt=0,w=0,h=0;
       let importedPreview=null,previewFramed=false;
       function fitFullSoldier(){
         if(!importedPreview)return;
@@ -806,10 +750,10 @@ async function startModernRenderer(THREE){
         const tanHalf=Math.tan(THREE.MathUtils.degToRad(previewCam.fov)*.5);
         // Fit both height and width of the actual animated body; account for
         // the preview's real aspect ratio rather than a hard-coded zoom.
-        const distance=Math.max(3.2,
-          size.y/(2*tanHalf)*1.27,
-          size.x/(2*tanHalf*previewCam.aspect)*1.37);
-        const lookY=center.y-.055;
+        const distance=Math.max(2.76,
+          size.y/(2*tanHalf)*1.19,
+          Math.min(size.x,size.y*.54)/(2*tanHalf*previewCam.aspect)*1.04);
+        const lookY=center.y-.045;
         previewCam.position.set(center.x,lookY+.045,center.z+distance);
         previewCam.lookAt(center.x,lookY,center.z);
         previewCam.updateProjectionMatrix();
@@ -830,7 +774,7 @@ async function startModernRenderer(THREE){
         lobbyCanvas.setPointerCapture?.(event.pointerId);
       });
       lobbyCanvas.addEventListener('pointermove',event=>{
-        if(!dragging)return;angle+= (event.clientX-lastDrag)*.008;lastDrag=event.clientX;
+        if(!dragging)return;orbit=angle+=(event.clientX-lastDrag)*.008;lastDrag=event.clientX;
       });
       for(const ev of ['pointerup','pointercancel','lostpointercapture'])
         lobbyCanvas.addEventListener(ev,()=>dragging=false);
@@ -863,7 +807,9 @@ async function startModernRenderer(THREE){
           previewCam.aspect=w/h;previewCam.updateProjectionMatrix();
           previewFramed=false;
         }
-        if(!dragging)angle=.34+Math.sin(stamp*.00025)*.075;
+        if(!dragging)angle=orbit+Math.sin(stamp*.00034)*.065;
+        if(district.sky.material.map&&scene.environment&&!previewScene.environment)
+          previewScene.environment=scene.environment;
         if(importedPreview){
           try{
             importedPreview.sync({weapon:selected,team:selectedTeam},step,stamp*.001,angle);
@@ -893,7 +839,7 @@ async function startModernRenderer(THREE){
   // in the menu AND matches. Asset/model failures leave the old FPS playable.
   // Keep loading async: don't freeze gameplay or wait before showing the lobby.
   let detailedHumans=null;
-  import('./tactical-soldier.js?v=3.49')
+  import('./tactical-soldier.js?v=4.0.1')
     .then(module=>module.loadTacticalSoldiers(THREE,scene))
     .then(system=>{
       // Validate the animated mesh and its bounds BEFORE activating it in
@@ -988,7 +934,7 @@ async function startModernRenderer(THREE){
     let count=0;let activeBoss=null;
     for(const m of items){
       const u=m.boss?bossVisual:zombieVisuals[count++];
-      if(!u)continue;
+      if(!u||(!m.boss&&!visibleActor(m)))continue;
       u.root.visible=true;u.root.position.set(m.x,floorSurfaceAt(m.x,m.z),m.z);
       u.root.rotation.y=m.yaw;
       if(m.boss){activeBoss=m;u.body.rotation.y=Math.sin(m.phase*1.6)*.04;}
@@ -1154,23 +1100,19 @@ async function startModernRenderer(THREE){
   }
 
   // v3.12 pooled glowing energy orbs and expanding radial shockwave rings.
-  const energyCoreMat=new THREE.MeshBasicMaterial({color:0x8cffff});
+  const energyCoreMat=new THREE.MeshBasicMaterial({color:0xceffff,toneMapped:false});
   const energyHaloMat=new THREE.MeshBasicMaterial({color:0x28bedd,transparent:true,opacity:.24,depthWrite:false});
-  const energyWaveMat=new THREE.MeshBasicMaterial({color:0x80ecff,transparent:true,opacity:.75,depthWrite:false,side:THREE.DoubleSide});
-  const energyCoreGeom=new THREE.SphereGeometry(.29,14,12);
-  const energyHaloGeom=new THREE.SphereGeometry(.50,12,9);
-  const energyRingGeom=new THREE.TorusGeometry(1,.065,8,52);
+  const energyCoreGeom=new THREE.SphereGeometry(.153,14,12);
+  const energyHaloGeom=new THREE.SphereGeometry(.254,12,9);
   const energyOrbs=[];
   for(let i=0;i<6;i++){
     const group=new THREE.Group(),core=new THREE.Mesh(energyCoreGeom,energyCoreMat);
     const halo=new THREE.Mesh(energyHaloGeom,energyHaloMat);
-    group.add(halo,core);group.visible=false;scene.add(group);energyOrbs.push(group);
+    const bloom=new THREE.Sprite(new THREE.SpriteMaterial({map:effects.maps.glow,transparent:true,
+      blending:THREE.AdditiveBlending,depthWrite:false,color:0x35d9ff,toneMapped:false}));
+    bloom.scale.set(2.2,2.2,1);group.add(halo,core,bloom);group.visible=false;scene.add(group);energyOrbs.push(group);
   }
-  const energyRings=[];
-  for(let i=0;i<8;i++){
-    const ring=new THREE.Mesh(energyRingGeom,energyWaveMat);ring.rotation.x=-Math.PI/2;
-    ring.visible=false;scene.add(ring);energyRings.push(ring);
-  }
+
   const energyLight=new THREE.PointLight(0x5edaff,0,7,2);scene.add(energyLight);
   // Stable ammo pickup mesh pool avoids allocations as 48 zombies respawn.
   const ammoBaseMat=new THREE.MeshStandardMaterial({color:0x1b626e,roughness:.40,metalness:.55});
@@ -1203,21 +1145,16 @@ async function startModernRenderer(THREE){
       const p=fx.shots[i],group=energyOrbs[i];group.visible=!!p;
       if(p){group.position.set(p.x,p.y,p.z);group.scale.setScalar(1+.12*Math.sin(performance.now()*.016+i));}
     }
-    for(let i=0;i<energyRings.length;i++){
-      const p=fx.waves[i],ring=energyRings[i];ring.visible=!!p;
-      if(p){ring.position.set(p.x,p.y,p.z);ring.scale.setScalar(Math.max(.05,p.radius*Math.min(1,p.age/p.ttl)));}
-    }
-    const orb=fx.shots[0],wave=fx.waves[0];
-    if(orb){energyLight.position.set(orb.x,orb.y,orb.z);energyLight.intensity=3.5;}
-    else if(wave){energyLight.position.set(wave.x,wave.y,wave.z);energyLight.intensity=2*Math.max(0,1-wave.age/wave.ttl);}
+    const orb=fx.shots[0];
+    if(orb){energyLight.position.set(orb.x,orb.y,orb.z);energyLight.intensity=5.5;}
     else energyLight.intensity=0;
   }
 
   // Pooled tracer meshes avoid creating GPU buffers for each hit.
   const tracerPool=[];
-  const tracerGeom=new THREE.CylinderGeometry(.010,.016,1,5);
-  const tracerFriendly=new THREE.MeshBasicMaterial({color:0xffecb2});
-  const tracerEnemy=new THREE.MeshBasicMaterial({color:0xff7563});
+  const tracerGeom=new THREE.CylinderGeometry(.012,.0018,1,5);
+  const tracerFriendly=new THREE.MeshBasicMaterial({color:0xffedc2,toneMapped:false});
+  const tracerEnemy=new THREE.MeshBasicMaterial({color:0xff9968,toneMapped:false});
   const upAxis=new THREE.Vector3(0,1,0);
   for(let i=0;i<14;i++){
     const m=new THREE.Mesh(tracerGeom,tracerFriendly);m.visible=false;m.frustumCulled=false;scene.add(m);tracerPool.push(m);
@@ -1227,8 +1164,8 @@ async function startModernRenderer(THREE){
   // lightweight gun meshes remain available as the fallback.
   let realisticWeapons=null;
   try{
-    const module=await import('./weapon-rig.js?v=3.27');
-    realisticWeapons=module.createWeaponRig(THREE,gunScene);
+    const module=await import('./weapon-rig.js?v=4.0.1');
+    realisticWeapons=module.createWeaponRig(THREE,gunScene,effects.maps);
     if(realisticWeapons.weaponCount!==9)throw new Error('Incomplete weapon set');
   }catch(error){
     console.warn('STRIKEZONE: detailed weapon assets unavailable; using safe original gun meshes.',error);
@@ -1238,39 +1175,125 @@ async function startModernRenderer(THREE){
   let quality=bridge.quality||'high',sizeW=0,sizeH=0,shadowSize=0,activeActors=[],activeGun=[];
   let lastActors=-1,lastGun=-1,started=false;
   const cleanup=(meshes)=>{for(const m of meshes){m.parent?.remove(m);m.geometry.dispose();}};
-  function setQuality(profile){quality=profile;
-    const settings=profile==='performance'?{dpr:.95,shadow:0,shadowSize:512,exposure:1.40}:
-      profile==='ultra'?{dpr:2,shadow:1,shadowSize:2048,exposure:1.52}:{dpr:1.5,shadow:1,shadowSize:1024,exposure:1.46};
-    const dpr=settings.dpr; // ULTRA supersamples on 1x displays for visibly higher detail.
-    renderer.setPixelRatio(dpr);renderer.toneMappingExposure=settings.exposure;
-    renderer.shadowMap.enabled=!!settings.shadow;
-    if(shadowSize!==settings.shadowSize){sun.shadow.mapSize.set(settings.shadowSize,settings.shadowSize);
-      sun.shadow.map?.dispose();sun.shadow.map=null;shadowSize=settings.shadowSize;}
+  let targetDpr=1,scale=1,cost=16,samples=0,economy=false,overload=0,constrained=false;
+  const bounds=new THREE.Sphere(new THREE.Vector3(),1.85);
+  const clipVolume=new THREE.Frustum(),viewProjection=new THREE.Matrix4();
+  function visibleActor(a){
+    const eye=camera.position,dx=a.x-eye.x,dz=a.z-eye.z;
+    const r2=dx*dx+dz*dz;
+    if(r2<16)return true;
+    const y=floorSurfaceAt(a.x,a.z)+(a.airHeight||0);
+    bounds.center.set(a.x,y+1,a.z);
+    if(!clipVolume.intersectsSphere(bounds))return false;
+    if(!economy||r2<625||a.downed)return true;
+    // Cull only distant rigs fully behind geometry. Test the silhouette
+    // as well as its center so a shoulder in a doorway is still rendered.
+    const s=.68/Math.sqrt(r2),xx=s*dz,zz=-s*dx;
+    for(const h of [1.08,1.98,.12]){
+      if(bridge.clear(eye,a.x,y+h,a.z)||
+         bridge.clear(eye,a.x+xx,y+h,a.z+zz)||
+         bridge.clear(eye,a.x-xx,y+h,a.z-zz))return true;
+    }
+    return false;
+  }
+  function resizeTarget(){
+    const budget=constrained?380000:quality==='performance'?860000:quality==='ultra'?3440000:2090000;
+    const cap=Math.sqrt(budget/Math.max(1,innerWidth*innerHeight));
+    const full=Math.min(targetDpr,cap);
+    const ratio=constrained?Math.min(full,.75):Math.max(Math.min(full,.53),full*scale);
+    renderer.setPixelRatio(ratio);
     sizeW=0;sizeH=0;
-    updateStatus(`ENHANCED 3D · ${profile.toUpperCase()} · ${dpr.toFixed(2)}x RESOLUTION · SHADOWS ${settings.shadow?'ON':'OFF'} (${settings.shadowSize}px)`);
-    updateTag(`ENHANCED WEBGL2 · ${profile.toUpperCase()} QUALITY`);
+    updateStatus('MERIDIAN 3D · '+quality.toUpperCase()+' · '+ratio.toFixed(2)+'× · '+
+     (renderer.shadowMap.enabled?shadowSize+' PX SUN SHADOWS':'CONTACT SHADOWS'));
+  }
+  function setQuality(profile){
+    quality=profile;
+    targetDpr=profile==='performance'?.82:profile==='ultra'?1.48:Math.min(1.25,devicePixelRatio||1);
+    economy=profile==='performance';
+    setArchitectureQuality(economy);
+    const desired=profile==='ultra'?3072:2048;
+    renderer.shadowMap.enabled=profile!=='performance';
+    if(shadowSize!==desired){
+      shadowSize=Math.min(desired,renderer.capabilities.maxTextureSize);
+      sun.shadow.mapSize.set(shadowSize,shadowSize);
+      sun.shadow.map?.dispose();sun.shadow.map=null;
+    }
+    renderer.shadowMap.needsUpdate=true;
+    scale=1;cost=16;samples=0;overload=0;constrained=false;resizeTarget();
+    updateTag('ENHANCED WEBGL2 · '+profile.toUpperCase()+' QUALITY');
+  }
+  window.addEventListener('resize',resizeTarget);
+  // Slow changes and hysteresis prevent resolution pumping during a blast.
+  function tune(ms){
+    if(ms<=0||document.hidden)return;
+    cost=.86*cost+.14*Math.min(132,ms);
+    samples++;
+    // Fall back quickly for sustained sub-12 FPS. Preserve the selected
+    // preset in storage, and restore its shadows once there is headroom.
+    overload=ms>81?overload+1:Math.max(0,overload-2);
+    if(!constrained&&overload>=11){
+      constrained=economy=true;
+      renderer.shadowMap.enabled=false;setArchitectureQuality(true);
+      samples=0;resizeTarget();return;
+    }
+    if(constrained){
+      if(cost<19&&samples>=150){
+        constrained=false;overload=0;samples=0;
+        renderer.shadowMap.enabled=quality!=='performance';
+        renderer.shadowMap.needsUpdate=true;
+        scale=.65;resizeTarget();
+      }
+      return;
+    }
+    const minimum=quality==='ultra'?.46:.59;
+    let next=scale;
+    if(cost>55&&samples>=9)next=Math.max(minimum,scale*.72);
+    else if(cost>29&&samples>=32)next=Math.max(minimum,scale-.095);
+    else if(cost<19&&samples>=110)next=Math.min(1,scale+.055);
+    if(next!==scale){scale=next;samples=0;cost=24;resizeTarget();}
+    else if(cost>54&&scale===minimum&&!economy&&samples>=14){
+      economy=true;setArchitectureQuality(true);
+    }else if(cost<19&&scale>.82&&economy&&quality!=='performance'){
+      economy=false;setArchitectureQuality(false);
+    }
   }
   setQuality(quality);
   window.addEventListener('strike-zone-graphics',e=>setQuality(e.detail?.profile||'high'));
-  let previous=performance.now();
+  let previous=performance.now(),wasPaused=false;
   const camTarget=new THREE.Vector3();
   function loop(stamp){
     if(!renderer.domElement.isConnected){window.__strike3DActive=false;return;}
     try {
-      const dt=Math.min(.06,(stamp-previous)/1000);previous=stamp;
+      const ms=stamp-previous;previous=stamp;
+      const s=bridge.state();
+      if(!s.running){
+        wasPaused=false;
+        lobbyPreview?.paint(stamp,!document.getElementById('mainMenu')?.classList.contains('hidden'));
+        requestAnimationFrame(loop);return;
+      }
+      if(s.paused&&wasPaused&&sizeW&&sizeH){requestAnimationFrame(loop);return;}
+      wasPaused=s.paused;const dt=s.paused?0:Math.min(.06,Math.max(0,ms/1000));
+      if(!s.paused)tune(ms);
+      if(economy)setArchitectureQuality(true);
       const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
       if(sizeW!==w||sizeH!==h){sizeW=w;sizeH=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();gunCam.aspect=w/h;gunCam.updateProjectionMatrix();}
-      const s=bridge.state();
-      let x=s.x,y=s.y+(s.crouch?.98:1.72)-s.landBob,z=s.z;
-      if(!s.running){const t=s.nowSec*.12;x=Math.cos(t)*17;z=Math.sin(t)*21;y=7.2;camera.position.set(x,y,z);camTarget.set(0,2.3,0);camera.lookAt(camTarget);}
-      else {camera.position.set(x,y,z);camTarget.set(x+Math.sin(s.yaw)*Math.cos(s.pitch),y+Math.sin(s.pitch),z+Math.cos(s.yaw)*Math.cos(s.pitch));camera.lookAt(camTarget);}
+      const x=s.x,y=s.y+(s.crouch?.98:1.72)-s.landBob,z=s.z;
+      camera.position.set(x,y,z);
+      camTarget.set(x+Math.sin(s.yaw)*Math.cos(s.pitch),y+Math.sin(s.pitch),z+Math.cos(s.yaw)*Math.cos(s.pitch));
+      camera.lookAt(camTarget);
       const aimFov=s.scopeFov??(s.ads&&s.running?53:78);if(camera.fov!==aimFov){camera.fov=aimFov;camera.updateProjectionMatrix();}
-      dome.position.copy(camera.position);skyMat.uniforms.t.value=s.nowSec;
+      district.sky.position.copy(camera.position);
+      camera.updateMatrixWorld();
+      viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      clipVolume.setFromProjectionMatrix(viewProjection);
+      const actors=bridge.botData();
+      district.ground(actors,bridge.monsterData());
+      effects.update(dt,camera.position,quality);
       dust.position.y=Math.sin(s.nowSec*.35)*.13;
       const elapsed=stamp*.001;
       // New anatomical soldier rigs replace the cube-based enemies only on WebGL2.
       if(elapsed-lastActors>.046){cleanup(activeActors);activeActors=humanoidSystem?[]:grouped(bridge.actorGeometry(),{dynamic:true});for(const m of activeActors)actorGroup.add(m);lastActors=elapsed;
-        const b=bridge.botData();for(let i=0;i<botHelmets.length;i++){const g=botHelmets[i],bot=b[i];g.visible=!humanoidSystem&&!!bot;if(!humanoidSystem&&bot){
+        const b=actors;for(let i=0;i<botHelmets.length;i++){const g=botHelmets[i],bot=b[i];g.visible=!humanoidSystem&&!!bot;if(!humanoidSystem&&bot){
           const fall=bot.downed?Math.max(0,Math.min(1,bot.fall||0)):0;
           g.position.set(bot.x,floorSurfaceAt(bot.x,bot.z)+.12*fall+(bot.downed?0:(bot.airHeight||0)),bot.z);
           g.rotation.set((bot.fallSide||1)*1.43*fall,bot.yaw,0);
@@ -1278,40 +1301,50 @@ async function startModernRenderer(THREE){
         }}}
       if(detailedHumans){
         try{
-          detailedHumans.update(bridge.botData(),dt,s.nowSec,floorSurfaceAt);
+          // Keep array slots stable as rigs enter/leave the camera volume.
+          detailedHumans.update(actors.map(a=>visibleActor(a)?a:null),dt,s.nowSec,floorSurfaceAt);
           humanoidSystem?.update([],camera.position,s.nowSec);
         }catch(error){
           console.warn('STRIKEZONE: character rig failed; original graphics restored.',error);
           detailedHumans.hide();detailedHumans=null;
-          humanoidSystem?.update(bridge.botData(),camera.position,s.nowSec);
+          humanoidSystem?.update(actors,camera.position,s.nowSec);
         }
-      }else if(humanoidSystem)humanoidSystem.update(bridge.botData(),camera.position,s.nowSec);
+      }else if(humanoidSystem)humanoidSystem.update(actors,camera.position,s.nowSec);
       updateMonsterVisuals();updateAmmoVisuals(s.nowSec);
       updatePowerBubbles(s.nowSec);
       updateLightningVisuals(s.nowSec,bridge.monsterAttack?.());renderEnergyFX();
       if(!realisticWeapons&&elapsed-lastGun>.035){cleanup(activeGun);activeGun=grouped(bridge.weaponGeometry(),{weapon:true,dynamic:true});for(const m of activeGun)gunGroup.add(m);lastGun=elapsed;}
+      const traces=bridge.tracerData();
       for(let i=0;i<tracerPool.length;i++){
-        const o=tracerPool[i],t=bridge.tracerData()[i];
+        const o=tracerPool[i],t=traces[i];
         o.visible=!!t;if(!t)continue;
         const delta=new THREE.Vector3(t.X-t.x,t.Y-t.y,t.Z-t.z);
         const length=delta.length();if(length<.002){o.visible=false;continue;}
-        o.position.set((t.x+t.X)*.5,(t.y+t.Y)*.5,(t.z+t.Z)*.5);
-        o.scale.y=length;o.material=t.friendly?tracerFriendly:tracerEnemy;
+        const age=1-Math.min(1,t.ttl/.10);
+        const dist=Math.min(length,length*(.17+1.18*age));
+        const line=Math.min(2.6,dist*.58)*(1-age*.82);
+        const u=(dist-line*.5)/length;
+        o.position.set(t.x+delta.x*u,t.y+delta.y*u,t.z+delta.z*u);
+        o.scale.y=line;o.material=t.friendly?tracerFriendly:tracerEnemy;
         o.quaternion.setFromUnitVectors(upAxis,delta.normalize());
       }
       const playerVisible=s.running&&s.alive;const scoped=!!(s.precisionScoped??s.sniperScoped);
       gunAccents.visible=!realisticWeapons&&playerVisible&&!scoped&&s.weapon<4;
       gunAccents.position.y=s.recoil*.09;
-      muzzleGlow.intensity=playerVisible&&!scoped&&s.flash>.01?Math.min(8,s.flash*16):0;
+      muzzleGlow.color.setHex(s.weapon===6?0x68dfff:0xffad57);
+      muzzleGlow.intensity=playerVisible&&!scoped&&s.flash>.01&&s.weapon<7?Math.min(7,s.flash*52):0;
       gunGroup.visible=playerVisible&&!realisticWeapons&&!scoped;
       if(realisticWeapons)realisticWeapons.update(s);
+      if(renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate)
+        scene.traverse(o=>{if(o.isMesh&&o.castShadow&&!permanentCasters.has(o))o.castShadow=false;});
       renderer.autoClear=false;renderer.clear(true,true,true);renderer.render(scene,camera);
-      lobbyPreview?.paint(stamp,!s.running&&!document.getElementById('mainMenu')?.classList.contains('hidden'));
+
       if(playerVisible&&!scoped){renderer.clearDepth();renderer.render(gunScene,gunCam);}
-      if(!started){window.__strike3DActive=true;started=true;updateStatus(`ENHANCED 3D · ${quality.toUpperCase()} · SHADOWS / PBR ON`);}
+
       requestAnimationFrame(loop);
     }catch(error){window.__strike3DActive=false;console.warn('STRIKEZONE: GPU renderer runtime exception; reverting to classic rendering.',error);
       renderer.domElement.remove();renderer.dispose();updateStatus('CLASSIC WEBGL · GRAPHICS FALLBACK');updateTag('CLASSIC WEBGL · SAFE MODE');}
   }
+  window.__strike3DActive=true;
   requestAnimationFrame(loop);
 }

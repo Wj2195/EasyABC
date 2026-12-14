@@ -1,13 +1,13 @@
 /* STRIKEZONE FPS v3.9 — original procedural tactical weapon assets.
- * Six permanently cached PBR models. Visual-only: gameplay/ammunition remains in index.html.
+ * Nine permanently cached PBR models. Visual-only: gameplay/ammunition remains in index.html.
  * Positive Z points toward the player; barrels point toward negative Z.
  */
-export function createWeaponRig(THREE, scene){
+export function createWeaponRig(THREE, scene, fx){
   const groups=[], flashes=[], mags=[];
   const resources=new Set(), mats=new Set(), textures=new Set();
   const stockColors=[0x29343b,0x34383c,0x51534c,0x68452b,0x2c3339,0x987a50];
   const limbSkin=new THREE.MeshStandardMaterial({color:0x987966,roughness:.94});
-  const metal=new THREE.MeshStandardMaterial({color:0x626d73,metalness:.83,roughness:.34});
+  const metal=new THREE.MeshStandardMaterial({color:0x626d73,metalness:.66,roughness:.48});
   const darkMetal=new THREE.MeshStandardMaterial({color:0x27333a,metalness:.84,roughness:.31});
   const brightMetal=new THREE.MeshStandardMaterial({color:0x9ba7ad,metalness:.84,roughness:.30});
   const rubber=new THREE.MeshStandardMaterial({color:0x222729,metalness:.08,roughness:.93});
@@ -37,8 +37,35 @@ export function createWeaponRig(THREE, scene){
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;
     t.anisotropy=4;textures.add(t);return t;
   }
-  const gripTex=texture(21983,'#a8a8a8');
+  const brushed=texture(78561,'#ededed');
+  for(const m of [metal,darkMetal,brightMetal,brass,shieldSteel]){
+    m.map=brushed;m.roughnessMap=brushed;m.envMapIntensity=.77;
+    m.bumpMap=brushed;m.bumpScale=.009;
+  }
+  const gripTex=texture(21983,'#cacaca');
   const camoTex=texture(33511,'#8b968f');
+  // Surface grain, edge abrasion and fabric at first-person scale.
+  const grain=brushed.image.getContext('2d');
+  let state=521;
+  const random=()=>(state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
+  for(let i=0;i<19500;i++){
+    grain.fillStyle=random()>.38?'rgba(19,23,27,.18)':'rgba(255,255,241,.32)';
+    grain.fillRect(random()*256,random()*256,random()*2+.2,1);
+  }
+  for(let i=0;i<360;i++){
+    const x=random()*256,y=random()*256;
+    grain.strokeStyle=i%2?'#13171140':'#fffce778';
+    grain.lineWidth=random()*.58+.19;
+    grain.beginPath();grain.moveTo(x,y);grain.lineTo(x+random()*33,y+(random()-.5)*6);grain.stroke();
+  }
+  brushed.repeat.set(3.1,3.1);
+  const fabric=camoTex.image.getContext('2d');
+  for(let i=0;i<270;i++){
+    fabric.fillStyle=['#3b463861','#242d296e','#afa47d94','#6463436b'][i%4];
+    const x=random()*256,y=random()*256;
+    for(let j=0;j<8;j++)fabric.fillRect(x+random()*27,y+random()*19,6+random()*14,4+random()*7);
+  }
+  for(let i=0;i<256;i+=3){fabric.fillStyle='#dcd4bb21';fabric.fillRect(0,i,256,.65);}
   const materials={
     black:new THREE.MeshStandardMaterial({color:0x58656b,map:gripTex,roughness:.72,metalness:.10}),
     olive:new THREE.MeshStandardMaterial({color:0x87917b,map:gripTex,roughness:.78,metalness:.08}),
@@ -49,6 +76,9 @@ export function createWeaponRig(THREE, scene){
     skin:limbSkin,steel:metal,dark:darkMetal,chrome:brightMetal,
     rubber,glass,detail:marking,brass
   };
+  for(const m of [materials.black,materials.olive,materials.glove,rubber]){
+    m.bumpMap=brushed;m.bumpScale=.0024;m.roughnessMap=brushed;
+  }
   Object.values(materials).forEach(m=>mats.add(m));
   function geometry(g){resources.add(g);return g;}
   function mesh(parent,geo,mat,pos){
@@ -98,6 +128,14 @@ export function createWeaponRig(THREE, scene){
       const endZ=z+side*len*.47;
       mesh(parent,new THREE.TorusGeometry(rad*.82,rad*.16,8,24),side===-1?metal:darkMetal,[0,y,endZ]);
     }
+    const housing=mesh(parent,new THREE.CylinderGeometry(rad*.93,rad*.94,len*.92,28,1,true),darkMetal,[0,y,z]);
+    housing.rotation.x=Math.PI/2;
+    const lens=new THREE.MeshPhysicalMaterial({color:0x79bddb,roughness:.18,transparent:true,opacity:.29,
+      metalness:.22,side:THREE.DoubleSide,depthWrite:false});
+    mats.add(lens);
+    mesh(parent,new THREE.CircleGeometry(rad*.83,24),lens,[0,y,z+len*.46]);
+    for(let j=0;j<3;j++)
+      mesh(parent,new THREE.TorusGeometry(rad,.0035,4,26),j===1?metal:rubber,[0,y,z+len*.3-.022*j]);
     for(let n=0;n<4;n++){
       const angle=n*Math.PI/2;
       const ox=Math.cos(angle)*rad*.85,oy=Math.sin(angle)*rad*.85;
@@ -180,6 +218,14 @@ export function createWeaponRig(THREE, scene){
     const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;textures.add(tex);
     const labelMat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false});mats.add(labelMat);
     const label=mesh(parent,new THREE.PlaneGeometry(.245,.054),labelMat,[width/2+.015,.045,.095]);
+    const mark=mesh(parent,new THREE.PlaneGeometry(.225,.048),labelMat,[-width/2-.002,.014,-.021]);
+    mark.rotation.y=-Math.PI/2;
+    for(const x of [-.091,.091]){
+      tube(parent,x,.04,len*.5+.005,.015,.019,darkMetal,.015,12);
+      tube(parent,x,.04,len*.5+.016,.006,.007,brightMetal,.006,6);
+    }
+    box(parent,0,.048,len*.5+.009,.119,.019,.012,darkMetal,.002);
+    for(let j=-1;j<=1;j++)box(parent,j*.026,.048,len*.5+.019,.014,.012,.008,marking,0);
     label.rotation.y=Math.PI/2;
     return width;
   }
@@ -313,14 +359,20 @@ export function createWeaponRig(THREE, scene){
       g.userData.saber=saber;meta.barrelZ=-2.28;
     }else{ // AEGIS S8 tactical ballistic shield, held upright with a clear viewport
       const face=new THREE.Group();g.add(face);face.position.set(-.32,-.12,-.95);
-      box(face,0,-.17,0,.80,.80,.085,shieldSteel,.06);
-      box(face,0,.34,0,.80,.22,.10,shieldSteel,.036);
+      box(face,0,-.23,0,.80,.69,.085,shieldSteel,.046);
+      box(face,0,-.10,.052,.71,.24,.016,darkMetal,.003);
+      for(let j=0;j<3;j++)box(face,-.21+j*.055,-.11,.067,.026,.09,.008,marking,.001);
+      for(const l of [-1,1]){
+        box(face,l*.31,-.30,.056,.037,.52,.026,brightMetal,.005);
+        for(let j=0;j<5;j++)tube(face,l*.364,-.48+.201*j,.068,.012,.017,brightMetal,.012,8);
+      }
+      box(face,0,.406,0,.80,.102,.10,shieldSteel,.024);
       for(const sign of [-1,1]){
         box(face,sign*.386,.02,-.002,.052,1.12,.14,metal,.012);
         for(let k=0;k<5;k++)box(face,sign*.28,-.49+k*.16,-.056,.095,.038,.02,brightMetal,.008);
       }
       box(face,0,-.59,.02,.83,.055,.12,metal,.015);
-      box(face,0,.17,.01,.70,.30,.028,shieldVisor,.016);
+      box(face,0,.239,.01,.70,.24,.028,shieldVisor,.009);
       box(face,0,.02,-.09,.75,.05,.10,darkMetal,.02);
       box(face,0,.37,-.09,.76,.053,.12,darkMetal,.015);
       box(face,0,-.30,-.12,.20,.06,.24,materials.black,.01);
@@ -335,18 +387,58 @@ export function createWeaponRig(THREE, scene){
       rod(g,[.34,-.43,.49],[.16,-.29,.16],.10,materials.camo);
       box(g,.12,-.29,.11,.18,.20,.22,materials.glove,.045);
     }
-    // Dedicated four-blade muzzle flash, never drawn for the wrong weapon.
+    // Keep the emitters fixed to the animated foreground rig during recoil.
     const flash=new THREE.Group();g.add(flash);
-    const front=meta.barrelZ;
-    const star=new THREE.Mesh(new THREE.OctahedronGeometry(.17,0),index===6?energyFlash:orange);
-    flash.add(star);star.position.set(0,0,front);star.scale.set(.8,.8,2.3);
-    for(let k=0;k<4;k++){
-      const m=new THREE.Mesh(new THREE.ConeGeometry(.075,.42,4),index===6?energyFlash:orange);
-      m.position.set(Math.cos(k*Math.PI/2)*.10,Math.sin(k*Math.PI/2)*.10,front-.12);
-      m.rotation.set(Math.PI/2,0,k*Math.PI/2);flash.add(m);
-    }
+    flash.position.set(0,.012,meta.barrelZ-.025);
+    const sprite=(map,color,size)=>{
+      const m=new THREE.SpriteMaterial({map,color,blending:THREE.AdditiveBlending,
+        transparent:true,depthWrite:false,toneMapped:false});
+      mats.add(m);const o=new THREE.Sprite(m);o.scale.set(size,size,1);flash.add(o);return o;
+    };
+    sprite(fx.glow,index===6?0x57eaff:0xffac38,.89);
+    sprite(index===6?fx.soot:fx.fire,index===6?0xa4ffff:0xfff8ea,.47);
+    sprite(fx.glow,0xfffff2,.26);
     flash.visible=false;meta.flash=flash;
+    batchFixed(g,new Set([...meta.mags,g.userData.energyCore]));
     g.visible=false;groups.push(g);mags.push(meta.mags);flashes.push(flash);
+  }
+  // Bake fixed components once in local space. The chamber, detachable pieces
+  // and light sprites retain their own transforms for animation.
+  function batchFixed(parent,moving) {
+    const sets=new Map();
+    for(const item of parent.children){
+      if(item.isGroup){batchFixed(item,moving);continue;}
+      if(!item.isMesh||moving.has(item)||item.material.transparent||item.children.length)continue;
+      const attrs=item.geometry.attributes;
+      if(!attrs.position||!attrs.normal||!attrs.uv)continue;
+      if(!sets.has(item.material))sets.set(item.material,[]);
+      sets.get(item.material).push(item);
+    }
+    for(const [material,items] of sets){
+      if(items.length<2)continue;
+      let count=0;
+      for(const item of items)count+=item.geometry.index?.count??item.geometry.attributes.position.count;
+      const position=new Float32Array(count*3),normal=new Float32Array(count*3),uv=new Float32Array(count*2);
+      let offset=0;
+      for(const item of items){
+        item.updateMatrix();
+        const geo=item.geometry.index?item.geometry.toNonIndexed():item.geometry.clone();
+        geo.applyMatrix4(item.matrix);
+        position.set(geo.attributes.position.array,offset*3);
+        normal.set(geo.attributes.normal.array,offset*3);
+        uv.set(geo.attributes.uv.array,offset*2);
+        offset+=geo.attributes.position.count;
+        geo.dispose();
+        parent.remove(item);
+        resources.delete(item.geometry);
+        item.geometry.dispose();
+      }
+      const geo=geometry(new THREE.BufferGeometry());
+      geo.setAttribute('position',new THREE.BufferAttribute(position,3));
+      geo.setAttribute('normal',new THREE.BufferAttribute(normal,3));
+      geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+      parent.add(new THREE.Mesh(geo,material));
+    }
   }
   for(let i=0;i<9;i++)makeWeapon(i);
   let current=-1;
@@ -369,7 +461,7 @@ export function createWeaponRig(THREE, scene){
     // aligning a solid receiver/optic with the camera's center ray.
     // Bullet direction and aim magnification are independent of this visual pose.
     const hipX=weapon===8?.40:weapon===7?-.35:weapon===4?.41:.40;
-    const baseScale=weapon===8?.90:weapon===7?.90:weapon===4?.94:weapon===5?.83:weapon===6?.87:.91;
+    const baseScale=weapon===8?.90:weapon===7?.90:weapon===4?.94:weapon===5?.78:weapon===6?.8:.824;
     const clearAds=aim&&weapon!==2&&weapon!==5;
     const adsX=weapon===7?-.45:weapon===4?.47:weapon===3?.47:.44;
     const adsY=weapon===7?-.48:weapon===4?-.73:weapon===3?-.78:weapon===6?-.70:-.70;
@@ -377,9 +469,10 @@ export function createWeaponRig(THREE, scene){
     // Small ADS scale reduction keeps even a large shotgun receiver clear.
     g.scale.setScalar(baseScale*(clearAds?.91:1));
     g.position.set(clearAds?adsX:hipX+gait,
-      (clearAds?adsY:-.32)+shake-s.recoil*.23,
+      (clearAds?adsY:i===7?-.32:-.38)+shake-s.recoil*.1,
       clearAds?adsZ:weapon===4?-.66:-.80);
-    g.rotation.set(-s.recoil*.20,0,gait*.34+(aim?0:-.035));
+    g.rotation.set(s.recoil*.235,i<7?.072:0,gait*.34+(aim?0:-.035));
+    g.position.z+=s.recoil*.45;
     if(i===8&&g.userData.saber){
       const slash=Math.max(0,Math.min(1,(s.flash||0)/.18));
       g.rotation.y=-.16+Math.sin((1-slash)*Math.PI)*.63;
@@ -394,8 +487,12 @@ export function createWeaponRig(THREE, scene){
       m.position.y=(m.userData.baseY??(m.userData.baseY=m.position.y))-(reload>0?Math.sin((1-reload)*Math.PI)*.17:0);
     }
     if(i===6&&g.userData.energyCore){g.userData.energyCore.scale.setScalar(1+(s.energyCharge||0)*.30);}
-    const f=flashes[i];f.visible=i!==8&&s.flash>.015;
-    if(f.visible){const size=.72+s.flash*7;f.scale.setScalar(size);}
+    const f=flashes[i];f.visible=i<7&&s.flash>.006;
+    if(f.visible){
+      const power=Math.min(1,s.flash/(i===6?.13:.076));
+      f.scale.setScalar(.6+power*.72);
+      for(const sprite of f.children){sprite.material.rotation=s.nowSec*41;sprite.material.opacity=power;}
+    }
   }
   function dispose(){
     for(const g of groups)scene.remove(g);
