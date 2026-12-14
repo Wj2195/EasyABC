@@ -1,6 +1,6 @@
 /* STRIKEZONE FPS v4.0 · Operation Meridian */
-import {buildDistrict} from './district.js?v=4.0.1';
-import {makeEffects} from './effects.js?v=4.0.1';
+import {buildDistrict} from './district.js?v=4.0.1-test3';
+import {makeEffects} from './effects.js?v=4.0.1-test3';
 const bridge = window.StrikeZoneRenderBridge;
 const status = document.getElementById('rendererState');
 const tag = document.getElementById('gfxTag');
@@ -244,6 +244,7 @@ async function startModernRenderer(THREE){
   const fluorescent=new THREE.MeshBasicMaterial({color:0xd7e9d7});
   const glazing=new THREE.MeshPhysicalMaterial({color:0x96c0bf,transparent:true,
       opacity:.15,metalness:.16,roughness:.19,depthWrite:false,side:THREE.DoubleSide});
+  const firstFixture=scene.children.length;
   const sectorZ=[-45,-22,0,22,45];
   const sectorLight=new THREE.BoxGeometry(2.3,.11,.33);
   const ductGeo=new THREE.CylinderGeometry(.15,.15,5.1,10);
@@ -295,6 +296,25 @@ async function startModernRenderer(THREE){
     roofIndex++;
   }
 
+  // Identical static props share one draw per shape and finish.
+  const fixtures=new Map();
+  for(const mesh of scene.children.slice(firstFixture)){
+    if(!mesh.isMesh||mesh.material.map)continue;
+    const key=mesh.material.uuid+mesh.geometry.type+JSON.stringify(mesh.geometry.parameters);
+    if(!fixtures.has(key))fixtures.set(key,[]);
+    fixtures.get(key).push(mesh);
+  }
+  for(const parts of fixtures.values()){
+    if(parts.length<2)continue;
+    const first=parts[0];
+    const batch=new THREE.InstancedMesh(first.geometry,first.material,parts.length);
+    parts.forEach((item,index)=>{
+      item.updateMatrix();batch.setMatrixAt(index,item.matrix);scene.remove(item);
+      if(item.geometry!==first.geometry)item.geometry.dispose();
+    });
+    scene.add(batch);
+  }
+  fixtures.clear();
   const botHelmets=[];
   const helmetMat=new THREE.MeshStandardMaterial({color:0x314753,roughness:.56,metalness:.14});
   const visorMat=new THREE.MeshStandardMaterial({color:0x131e2b,roughness:.21,metalness:.28});
@@ -819,7 +839,7 @@ async function startModernRenderer(THREE){
   // in the menu AND matches. Asset/model failures leave the old FPS playable.
   // Keep loading async: don't freeze gameplay or wait before showing the lobby.
   let detailedHumans=null;
-  import('./meridian-check-tactical-soldier.js?v=4.0.1')
+  import('./meridian-check-tactical-soldier.js?v=4.0.1-test3')
     .then(module=>module.loadTacticalSoldiers(THREE,scene))
     .then(system=>{
       // Validate the animated mesh and its bounds BEFORE activating it in
@@ -914,7 +934,7 @@ async function startModernRenderer(THREE){
     let count=0;let activeBoss=null;
     for(const m of items){
       const u=m.boss?bossVisual:zombieVisuals[count++];
-      if(!u)continue;
+      if(!u||(!m.boss&&!visibleActor(m)))continue;
       u.root.visible=true;u.root.position.set(m.x,floorSurfaceAt(m.x,m.z),m.z);
       u.root.rotation.y=m.yaw;
       if(m.boss){activeBoss=m;u.body.rotation.y=Math.sin(m.phase*1.6)*.04;}
@@ -1144,7 +1164,7 @@ async function startModernRenderer(THREE){
   // lightweight gun meshes remain available as the fallback.
   let realisticWeapons=null;
   try{
-    const module=await import('./meridian-check-weapon-rig.js?v=4.0.1');
+    const module=await import('./meridian-check-weapon-rig.js?v=4.0.1-test3');
     realisticWeapons=module.createWeaponRig(THREE,gunScene,effects.maps);
     if(realisticWeapons.weaponCount!==9)throw new Error('Incomplete weapon set');
   }catch(error){
@@ -1155,12 +1175,32 @@ async function startModernRenderer(THREE){
   let quality=bridge.quality||'high',sizeW=0,sizeH=0,shadowSize=0,activeActors=[],activeGun=[];
   let lastActors=-1,lastGun=-1,started=false;
   const cleanup=(meshes)=>{for(const m of meshes){m.parent?.remove(m);m.geometry.dispose();}};
-  let targetDpr=1,scale=1,cost=16,samples=0,economy=false;
+  let targetDpr=1,scale=1,cost=16,samples=0,economy=false,overload=0,constrained=false;
+  const bounds=new THREE.Sphere(new THREE.Vector3(),1.85);
+  const clipVolume=new THREE.Frustum(),viewProjection=new THREE.Matrix4();
+  function visibleActor(a){
+    const eye=camera.position,dx=a.x-eye.x,dz=a.z-eye.z;
+    const r2=dx*dx+dz*dz;
+    if(r2<16)return true;
+    const y=floorSurfaceAt(a.x,a.z)+(a.airHeight||0);
+    bounds.center.set(a.x,y+1,a.z);
+    if(!clipVolume.intersectsSphere(bounds))return false;
+    if(!economy||r2<625||a.downed)return true;
+    // Cull only distant rigs fully behind geometry. Test the silhouette
+    // as well as its center so a shoulder in a doorway is still rendered.
+    const s=.68/Math.sqrt(r2),xx=s*dz,zz=-s*dx;
+    for(const h of [1.08,1.98,.12]){
+      if(bridge.clear(eye,a.x,y+h,a.z)||
+         bridge.clear(eye,a.x+xx,y+h,a.z+zz)||
+         bridge.clear(eye,a.x-xx,y+h,a.z-zz))return true;
+    }
+    return false;
+  }
   function resizeTarget(){
-    const budget=quality==='performance'?860000:quality==='ultra'?3440000:2090000;
+    const budget=constrained?380000:quality==='performance'?860000:quality==='ultra'?3440000:2090000;
     const cap=Math.sqrt(budget/Math.max(1,innerWidth*innerHeight));
     const full=Math.min(targetDpr,cap);
-    const ratio=Math.max(Math.min(full,.53),full*scale);
+    const ratio=constrained?Math.min(full,.75):Math.max(Math.min(full,.53),full*scale);
     renderer.setPixelRatio(ratio);
     sizeW=0;sizeH=0;
     updateStatus('MERIDIAN 3D · '+quality.toUpperCase()+' · '+ratio.toFixed(2)+'× · '+
@@ -1179,7 +1219,7 @@ async function startModernRenderer(THREE){
       sun.shadow.map?.dispose();sun.shadow.map=null;
     }
     renderer.shadowMap.needsUpdate=true;
-    scale=1;cost=16;samples=0;resizeTarget();
+    scale=1;cost=16;samples=0;overload=0;constrained=false;resizeTarget();
     updateTag('ENHANCED WEBGL2 · '+profile.toUpperCase()+' QUALITY');
   }
   window.addEventListener('resize',resizeTarget);
@@ -1188,6 +1228,23 @@ async function startModernRenderer(THREE){
     if(ms<=0||document.hidden)return;
     cost=.86*cost+.14*Math.min(132,ms);
     samples++;
+    // Fall back quickly for sustained sub-12 FPS. Preserve the selected
+    // preset in storage, and restore its shadows once there is headroom.
+    overload=ms>81?overload+1:Math.max(0,overload-2);
+    if(!constrained&&overload>=11){
+      constrained=economy=true;
+      renderer.shadowMap.enabled=false;setArchitectureQuality(true);
+      samples=0;resizeTarget();return;
+    }
+    if(constrained){
+      if(cost<19&&samples>=150){
+        constrained=false;overload=0;samples=0;
+        renderer.shadowMap.enabled=quality!=='performance';
+        renderer.shadowMap.needsUpdate=true;
+        scale=.65;resizeTarget();
+      }
+      return;
+    }
     const minimum=quality==='ultra'?.46:.59;
     let next=scale;
     if(cost>55&&samples>=9)next=Math.max(minimum,scale*.72);
@@ -1226,6 +1283,9 @@ async function startModernRenderer(THREE){
       camera.lookAt(camTarget);
       const aimFov=s.scopeFov??(s.ads&&s.running?53:78);if(camera.fov!==aimFov){camera.fov=aimFov;camera.updateProjectionMatrix();}
       district.sky.position.copy(camera.position);
+      camera.updateMatrixWorld();
+      viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      clipVolume.setFromProjectionMatrix(viewProjection);
       const actors=bridge.botData();
       district.ground(actors,bridge.monsterData());
       effects.update(dt,camera.position,quality);
@@ -1241,7 +1301,8 @@ async function startModernRenderer(THREE){
         }}}
       if(detailedHumans){
         try{
-          detailedHumans.update(actors,dt,s.nowSec,floorSurfaceAt);
+          // Keep array slots stable as rigs enter/leave the camera volume.
+          detailedHumans.update(actors.map(a=>visibleActor(a)?a:null),dt,s.nowSec,floorSurfaceAt);
           humanoidSystem?.update([],camera.position,s.nowSec);
         }catch(error){
           console.warn('STRIKEZONE: character rig failed; original graphics restored.',error);

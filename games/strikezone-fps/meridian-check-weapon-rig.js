@@ -399,7 +399,46 @@ export function createWeaponRig(THREE, scene, fx){
     sprite(index===6?fx.soot:fx.fire,index===6?0xa4ffff:0xfff8ea,.47);
     sprite(fx.glow,0xfffff2,.26);
     flash.visible=false;meta.flash=flash;
+    batchFixed(g,new Set([...meta.mags,g.userData.energyCore]));
     g.visible=false;groups.push(g);mags.push(meta.mags);flashes.push(flash);
+  }
+  // Bake fixed components once in local space. The chamber, detachable pieces
+  // and light sprites retain their own transforms for animation.
+  function batchFixed(parent,moving) {
+    const sets=new Map();
+    for(const item of parent.children){
+      if(item.isGroup){batchFixed(item,moving);continue;}
+      if(!item.isMesh||moving.has(item)||item.material.transparent||item.children.length)continue;
+      const attrs=item.geometry.attributes;
+      if(!attrs.position||!attrs.normal||!attrs.uv)continue;
+      if(!sets.has(item.material))sets.set(item.material,[]);
+      sets.get(item.material).push(item);
+    }
+    for(const [material,items] of sets){
+      if(items.length<2)continue;
+      let count=0;
+      for(const item of items)count+=item.geometry.index?.count??item.geometry.attributes.position.count;
+      const position=new Float32Array(count*3),normal=new Float32Array(count*3),uv=new Float32Array(count*2);
+      let offset=0;
+      for(const item of items){
+        item.updateMatrix();
+        const geo=item.geometry.index?item.geometry.toNonIndexed():item.geometry.clone();
+        geo.applyMatrix4(item.matrix);
+        position.set(geo.attributes.position.array,offset*3);
+        normal.set(geo.attributes.normal.array,offset*3);
+        uv.set(geo.attributes.uv.array,offset*2);
+        offset+=geo.attributes.position.count;
+        geo.dispose();
+        parent.remove(item);
+        resources.delete(item.geometry);
+        item.geometry.dispose();
+      }
+      const geo=geometry(new THREE.BufferGeometry());
+      geo.setAttribute('position',new THREE.BufferAttribute(position,3));
+      geo.setAttribute('normal',new THREE.BufferAttribute(normal,3));
+      geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+      parent.add(new THREE.Mesh(geo,material));
+    }
   }
   for(let i=0;i<9;i++)makeWeapon(i);
   let current=-1;

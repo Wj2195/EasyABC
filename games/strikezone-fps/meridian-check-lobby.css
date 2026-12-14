@@ -337,3 +337,46 @@
  #mainMenu .szStageCaption{bottom:2%}
  #mainMenu .szLobbyGear{grid-template-columns:37% 63%}
 }
+
+/* Stack both powers clear of the reticle. Compact panels in short desktop windows. */
+#hud .topHUD,#hud .scoreHead,#hud #minimap{backdrop-filter:none}
+#hud #energyChargeHUD,#hud #shieldPowerHUD{
+ background:#09151dd6;border-radius:2px;box-shadow:0 2px 10px #060e1240;
+ font:700 13px/1.2 var(--sz);letter-spacing:.07em}
+#hud #energyChargeHUD.ready{background:#241d16e6;border-color:#ffc579;color:#ffdc95}
+#hud #shieldPowerHUD{bottom:36px;min-width:182px;padding:6px 10px}
+#hud #shieldPowerHUD .powerGlyph{font-size:17px}
+#hud #energyChargeHUD{bottom:80px;padding:6px 8px}
+#hud #energyChargeHUD .chargeMeter{height:4px;margin-top:5px}
+#hud .keyHints{opacity:1;color:#d4dcdebe;text-shadow:0 1px 3px #000;bottom:12px}
+@media(max-height:560px),(max-width:900px){
+ #hud .topHUD{padding:8px max(15px,env(safe-area-inset-right)) 0 max(15px,env(safe-area-inset-left));height:62px}
+ #hud .scoreHead{transform:skew(-8deg) scale(.76);transform-origin:top center;margin:0}
+ #hud #minimap{top:62px;left:max(15px,env(safe-area-inset-left));width:clamp(76px,24vh,122px);height:clamp(76px,24vh,122px)}
+ #hud .mapLabel,#hud .keyHints{display:none}
+ #hud .announcement{font-size:clamp(15px,4.9vh,21px);top:max(60px,19%)}
+ #hud .killFeed{top:61px;right:10px;transform:scale(.79);transform-origin:top right}
+ #hud .bottomHUD{bottom:12px;left:15px;right:15px}
+ #hud .bottomHUD .healthPanel,#hud .bottomHUD .weaponPanel{
+  position:absolute;bottom:0;transform:scale(.78);padding:9px 13px;min-width:225px;max-width:33vw}
+ #hud .bottomHUD .healthPanel{left:0;transform-origin:left bottom}
+ #hud .bottomHUD .weaponPanel{right:0;transform-origin:right bottom}
+ #hud .bottomHUD .unit,#hud .bottomHUD #killStat{display:none}
+ #hud .bottomHUD .subStat{margin-top:4px}
+ #hud .bottomHUD .hpRow{margin:0}
+ #hud .bottomHUD .hpTrack{width:110px}
+ #hud #shieldPowerHUD,#hud #energyChargeHUD{
+  font-size:11px;padding:5px 7px;width:min(28vw,191px);min-width:0;letter-spacing:.04em}
+ #hud #shieldPowerHUD{bottom:12px}
+ #hud #energyChargeHUD{bottom:49px}
+}
+@media(max-width:650px) and (hover:hover) and (pointer:fine){
+ #hud .bottomHUD .healthPanel,#hud .bottomHUD .weaponPanel{transform:scale(.62);min-width:191px}
+ #hud .bottomHUD .hpTrack{width:77px}
+ #hud #shieldPowerHUD .powerGlyph{display:none}
+ #hud #shieldPowerHUD,#hud #energyChargeHUD{font-size:10px;gap:3px}
+}
+@media(pointer:coarse),(hover:none){
+ #hud #energyChargeHUD{font-size:10px;width:min(28vw,174px);padding:4px 6px;bottom:max(7px,env(safe-area-inset-bottom) + 4px)}
+ #hud .bottomHUD .healthPanel,#hud .bottomHUD .weaponPanel{position:static}
+}
