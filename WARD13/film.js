@@ -257,6 +257,95 @@ void main(){
   }
   gl_FragColor=vec4(col,1.);
 }`
+// Single pass for lower-power graphics. Keep light pools, weathering, tiled
+// floors, the active torch and the character textures. No render targets.
+export const compactVertex=`
+attribute vec4 surface;
+varying vec4 surfaceData;
+varying vec3 pos,n;
+varying vec2 tex,grainUV;
+varying float fog;
+void main(){
+  vec4 w=modelMatrix*vec4(position,1.);
+  pos=w.xyz;n=normalize(mat3(modelMatrix)*normal);tex=uv;
+  grainUV=(abs(n.y)>.64?pos.xz:vec2(abs(n.x)>.69?pos.z:pos.x,pos.y))*.314;
+  if(surface.w>8.5&&surface.w<11.5)grainUV=vec2(position.x+position.z*.5,position.y)*2.35;
+  surfaceData=surface;
+  vec4 mv=viewMatrix*w;
+  fog=max(0.,-mv.z);
+  gl_Position=projectionMatrix*mv;
+}`
+export const compact=`
+uniform sampler2D lux,plaster,face,atlas;
+uniform float backup,clockTime,lightOn,lightning,flick,flareGlow,ghostGlow,injury,black;
+uniform vec2 pixels;
+uniform vec3 beam,beamDir,flarePos;
+varying vec4 surfaceData;
+varying vec3 pos,n;
+varying vec2 tex,grainUV;
+varying float fog;
+void main(){
+  vec3 a=surfaceData.rgb;
+  int k=int(surfaceData.w+.5);
+  bool spirit=k>=20;
+  if(spirit)k-=20;
+  vec2 uv=gl_FragCoord.xy/pixels-.5;
+  vec4 lm=texture2D(lux,(pos.xz+n.xz*.118)/vec2(20.,33.)+.5);
+  float weather=texture2D(plaster,grainUV).g;
+  float wear=.43+.77*weather;
+  vec3 emission=vec3(0.);
+  if(k==1){
+    if(pos.y<1.34)a=vec3(.19,.357,.324);
+    a*=weather*1.38*(.51+.49*min(1.,min(pos.y,3.28-pos.y)*2.24));
+  }
+  if(k==2||k==3){
+    vec2 cell=pos.xz/(k==2?.475:.61);
+    vec2 f=abs(fract(cell)-.5);
+    float check=mod(floor(cell.x)+floor(cell.y),2.);
+    float joint=smoothstep(.466,.499,max(f.x,f.y));
+    if(k==2){
+      a=mix(vec3(.35,.39,.371),vec3(.423,.43,.414),check);
+      float d=abs(pos.x)-1.67;
+      if(abs(d)<.23)a*=vec3(.56,.68,.67);
+      vec2 closest=vec2(pos.x,mod(pos.y+pos.z+17.5,5.59)-2.795);
+      float dampSpot=max(0.,1.-weather);
+      emission=lm.rgb*(.045+dampSpot*.54)/(1.+closest.x*closest.x*6.+closest.y*closest.y*.7);
+    }else a*=.54+check*.15;
+    a*=1.-joint*.55;
+  }
+  if(k==5||k==6){
+    a=texture2D(atlas,tex).rgb;
+    if(k==6)emission=a*.66;
+  }
+  if(k==7)emission=a*(abs(pos.z+3.4)<1.?flick:1.);
+  if(k==8||k==17)emission=a*(.53+lightning);
+  if(k==9){a=texture2D(face,tex).rgb;emission=a*.225;}
+  if(k==10||k==11)a*=vec3(.42,.28,.24)+.62*smoothstep(.42,.69,weather);
+  if(k==13)emission=vec3(.22,.15,.052);
+  if(k==16){
+    if(length(tex-.5)+.5*(weather-.67)>.34)discard;
+  }
+  if(k==15){gl_FragColor=vec4(0.,0.,0.,.56*(1.-smoothstep(.01,.5,length(tex-.5))));return;}
+  vec3 d=pos-beam;
+  float r2=dot(d,d);
+  vec3 dir=d*inversesqrt(.001+r2);
+  float cone=smoothstep(.81,.986,dot(beamDir,dir));
+  float flash=lightOn*cone*cone*(.19+.84*abs(dot(dir,n)))/(1.+.085*r2);
+  float contact=mix(.25+.75*lm.a,1.,min(1.,pos.y));
+  vec3 irradiance=vec3(.056,.073,.091)+lm.rgb*(.62+.27*n.y)*(.7+.34*min(1.,pos.y))+.137*backup;
+  vec3 col=a*wear*contact*(irradiance+vec3(1.36,1.22,.996)*flash)+emission;
+  col+=vec3(.94,.12,.05)*flareGlow/(1.+r2);
+  if(spirit){
+    float stipple=fract(dot(floor(gl_FragCoord.xy),vec2(.75487,.56984)));
+    if(stipple>ghostGlow*min(1.,pos.y*1.56))discard;
+    col+=vec3(.08,.127,.118);
+  }
+  col=mix(col,vec3(.078,.13,.143),fog/(fog+21.));
+  float vig=dot(uv,uv);
+  col*=1.086-.96*vig;col.r+=injury*vig*.4;
+  gl_FragColor=vec4(col*(1.-black),1.);
+}`
+
 export const screenVertex=`
 varying vec2 st;
 void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`
@@ -332,6 +421,7 @@ export class Lens{
    const u=this.u=bind({plaster:art.plaster,atlas:art.atlas,face:art.face,clockTime:0,lux:null,mirror:null,shade:this.depth.depthTexture,lightOn:1,backup:0,lightning:0,flick:1,flarePos:new T.Vector3(),flareGlow:0,ghost:new T.Vector3(),ghostGlow:0,shadows:1,reflecting:0,beam:new T.Vector3(),beamMatrix:new T.Matrix4(),pixels:new T.Vector2(),lower:0,gait:0})
    this.mat=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide})
    this.shadowMat=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,transparent:true,depthWrite:false})
+   this.quick=new T.ShaderMaterial({vertexShader:compactVertex,fragmentShader:compact,side:T.DoubleSide,uniforms:{...u,...bind({beamDir:new T.Vector3(),injury:0,black:0})}})
    this.fx=bind({shot:this.shot.texture,bloom:this.halo.texture,focus:0,black:0,injury:0,stress:0})
    this.post=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{...this.fx,pixels:u.pixels,clockTime:u.clockTime},vertexShader:screenVertex,fragmentShader:finish}))
    this.blur=new T.Mesh(this.post.geometry,new T.ShaderMaterial({uniforms:bind({inputTex:null,delta:new T.Vector2()}),vertexShader:screenVertex,fragmentShader:blur}))
@@ -343,12 +433,12 @@ export class Lens{
  resize(){
    const r=this.r,q=this.settings.quality
    this.frame=1
-   this.ultra=q==='Ultra';this.lite=q==='Low'
-   const w=innerWidth,h=innerHeight,s=Math.min(devicePixelRatio,Math.sqrt((this.ultra?3750000:this.lite?710000:1720000)/(w*h)))*this.scale
+   this.ultra=q==='Ultra';this.lite=q==='Low'||!!this.economy
+   const w=innerWidth,h=innerHeight,s=Math.min(devicePixelRatio,Math.sqrt((this.lite?950000:this.ultra?3750000:1720000)/(w*h)))*this.scale
    r.setSize(Math.max(2,Math.floor(w*s)),Math.max(2,Math.floor(h*s)),false)
    const size=this.u.pixels.value;r.getDrawingBufferSize(size)
    this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
-   const samples=this.ultra&&this.scale>.76?Math.min(4,r.capabilities.maxSamples):0
+   const samples=this.ultra&&!this.lite&&this.scale>.76?Math.min(4,r.capabilities.maxSamples):0
    if(samples!==this.shot.samples){this.shot.dispose();this.shot.samples=samples}
    this.shot.setSize(size.x,size.y)
    const f=this.ultra&&this.scale>.76?.55:.36
@@ -365,17 +455,27 @@ export class Lens{
    sp.rotation.set(fx.pitch-.041,fx.yaw+.028,0,'YXZ')
    sp.updateMatrixWorld()
    u.beam.value.copy(sp.position);u.beamMatrix.value.multiplyMatrices(sp.projectionMatrix,sp.matrixWorldInverse)
+   if(this.lite){
+     const q=this.quick.uniforms
+     sp.getWorldDirection(q.beamDir.value)
+     q.black.value=fx.black;q.injury.value=clamp(1-s.hp/80)
+     const regular=this.mat
+     scene.traverseVisible(o=>{if(o.material===regular)o.material=this.quick})
+     r.setRenderTarget(null);r.render(scene,c)
+     scene.traverseVisible(o=>{if(o.material===this.quick)o.material=regular})
+     return
+   }
    this.frame++
    const every=this.scale>.75?1:2
    const refresh=this.frame%every===0||s.seconds<.9||fx.ghost>0||fx.stress>.45
-   u.shadows.value=+(!this.lite&&fx.light>.018&&this.scale>.43)
+   u.shadows.value=+(!this.lite&&fx.light>.018)
    if(u.shadows.value&&(refresh||sp.position.distanceToSquared(this.lastShadow)>.016||sp.quaternion.angleTo(this.shadowRot)>.033)){
      this.lastShadow.copy(sp.position);this.shadowRot.copy(sp.quaternion)
      scene.overrideMaterial=this.zmat;r.setRenderTarget(this.depth)
      r.render(scene,sp);scene.overrideMaterial=null
    }
    u.mirror.value=null;u.reflecting.value=0
-   if(!this.lite&&this.scale>.43){
+   if(!this.lite){
      // A still reflection can be reused between frames on a slower GPU.
      if(refresh||c.position.distanceToSquared(this.lastMirror)>.0016||c.quaternion.angleTo(this.mirrorRot)>.012){
        this.lastMirror.copy(c.position);this.mirrorRot.copy(c.quaternion)

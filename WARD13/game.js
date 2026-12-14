@@ -1,8 +1,8 @@
-import {assets,Lens} from './film.js?v=4.2'
-import {dress} from './ward.js?v=4.2'
-import {figure} from './monsters.js?v=4.2'
+import {assets,Lens} from './film.js?v=4.3'
+import {dress} from './ward.js?v=4.3'
+import {figure} from './monsters.js?v=4.3'
 import {Run,fresh,goal,restore,modes} from './hauntings.js'
-import {zone,clamp,dist,damp} from './plan.js'
+import {zone,clamp,dist,damp,clear} from './plan.js'
 import {Sound} from './audio.js'
 
 const $=id=>document.getElementById(id)
@@ -121,7 +121,7 @@ function settings(parent='title'){
   '<p class="aside">Ultra adds anti-aliasing and sharper reflections. Balanced adapts to your device. Low turns off reflections and flashlight shadows.</p><div class="row">'+(parent==='title'?button('import','Import save')+'<input type="file" id="file" hidden accept=".json,application/json">':'')+button('done','Done',true)+'</div>',parent)
  for(const id of ['volume','look'])$(id).oninput=()=>{pref[id]=Number($(id).value);setText(id+'Val',pref[id]);savePrefs();displayTitle()}
  for(const id of ['captions','reduced','steady'])$(id).onchange=()=>{pref[id]=$(id).checked;savePrefs()}
- $('quality').onchange=()=>{pref.quality=$('quality').value;savePrefs();if(lens){lens.scale=1;lens.resize()}}
+ $('quality').onchange=()=>{pref.quality=$('quality').value;savePrefs();if(lens){lens.scale=1;lens.economy=false;lens.resize();fpsTime=count=fps=0}}
  $('done').onclick=back
  if(parent==='title'){
    $('import').onclick=()=>$('file').click()
@@ -148,7 +148,7 @@ function pause(){
  modal('pause','Patient 013   /   '+zone(run.l,s),'Paused','<p>'+goal(s).text+'</p>'+
    '<div class="row">'+button('resume','Resume',true)+button('checkpoint','Save game')+'</div><div class="row">'+button('bagBtn','Inventory')+button('mapBtn','Map')+button('optBtn','Settings')+'</div><div class="row">'+button('howBtn','Controls')+button('export','Export save')+button('quit','Main menu')+'</div><br>'+
    select('diff','Difficulty',modes,s.difficulty)+
-   '<div class="caps">'+pref.quality+'   /   '+canvas.width+' × '+canvas.height+(fps?'   /   '+fps+' FPS':'')+'</div>'+
+   '<div class="caps">'+(lens.economy?'Adaptive low':pref.quality)+'   /   '+canvas.width+' × '+canvas.height+(fps?'   /   '+fps+' FPS':'')+'</div>'+
    '<p class="aside">'+(run.danger?'You are being hunted. Saving and difficulty changes are locked. Returning to the menu keeps the previous checkpoint.':'Progress saves at discoveries and while you are safe.')+'</p>')
  $('resume').onclick=resume;$('checkpoint').onclick=()=>save(true)
  $('mapBtn').onclick=()=>map('pause');$('bagBtn').onclick=()=>bag('pause')
@@ -283,6 +283,10 @@ function hud(){
    for(const [go,on] of [['run',sprint],['crouch',duck],['light',s.light&&!run.hidden]])document.querySelector('[data-go="'+go+'"]').classList.toggle('on',!!on)
  }
 }
+function actorVisible(l,s,e){
+ const walls={solids:l.walls}
+ return clear(walls,s,e)||clear(walls,s,{x:e.x+.34,z:e.z+.24})||clear(walls,s,{x:e.x-.34,z:e.z-.24})
+}
 function render(dt){
  setupWorld()
  const s=run.s,e=run.hunter,g=run.ghost,t=s.seconds,c=lens.camera
@@ -305,6 +309,8 @@ function render(dt){
  const fov=clamp(68+(1.39-c.aspect)*15,65,84)+(run.run&&run.speed>2.5&&!pref.reduced?5:0)-jump*6
  c.fov=damp(c.fov,fov,6.32,dt);c.updateProjectionMatrix()
  actor.g.position.set(e.x,0,e.z);actor.g.rotation.y=e.angle
+ actor.g.visible=!lens.lite||!!run.caught||dist(s,e)<5||actorVisible(run.l,s,e)
+ world.foot.visible=actor.g.visible
  actor.pose(t,e.phase,e.speed,e.state==='chase',e.look*(1-jump),dt,jump)
  world.foot.position.set(e.x,0,e.z)
  if(g&&phantom.kind!==g.kind){
@@ -366,10 +372,14 @@ function frame(now){
    if(fpsTime>=1.74&&count>=5){
      const rate=count/fpsTime,was=lens.scale
      fps=Math.round(rate)
-     if(rate<15)lens.scale=Math.max(.4,was*.68)
-     else if(rate<30&&was>.45)lens.scale=Math.max(.45,was*.86)
-     else if(rate>54&&was<1)lens.scale=Math.min(1,was+.045)
-     if(was!==lens.scale)lens.resize()
+     if(rate<19&&was<.76&&!lens.lite){
+       lens.economy=true;lens.scale=.78;lens.resize()
+     }else{
+       if(rate<18)lens.scale=Math.max(.45,was*.72)
+       else if(rate<30&&was>.45)lens.scale=Math.max(.45,was*.87)
+       else if(rate>54&&was<1)lens.scale=Math.min(1,was+.05)
+       if(was!==lens.scale)lens.resize()
+     }
      count=fpsTime=0
    }
  }

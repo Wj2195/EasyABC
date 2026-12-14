@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js'
-import {Batch} from './ward.js?v=4.2'
+import {Batch} from './ward.js?v=4.3'
 import {clamp,damp} from './plan.js'
 const {sin,cos,abs}=Math
 const palette={skin:0x907b6b,linen:0xd7d3bf,trim:0x958771,button:0x4b3027,hair:0x161311,silk:0x362c22,face:0xffffff,glint:0xffe2be,oxblood:0x801611}

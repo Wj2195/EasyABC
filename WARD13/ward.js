@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
 import {rng,clear} from './plan.js'
-import {field} from './film.js?v=4.2'
+import {field} from './film.js?v=4.3'
 const {PI:p,sin,cos}=Math, side=p/2, F=0x485457, bone=0xbcb69f, mint=0x55776f, rust=0x6d3828, steel=0x899698, iron=0x273638, black=0x141b1b, red=0x8c2921
 const cube=new T.BoxGeometry(),quad=new T.PlaneGeometry(),rod=new T.CylinderGeometry(1,1,1,10),ring=new T.TorusGeometry(1,.084,5,27)
 const xyz=(x,y,z)=>new T.Vector3(x,y,z)
@@ -51,6 +51,21 @@ export class Batch{
    g.setIndex(this.i);g.computeBoundingSphere()
    return new T.Mesh(g,mat)
  }
+}
+// A small, smoothly draped proxy for linen beyond close inspection range.
+function linenLOD(){
+ const out={}
+ for(const name of ['pillow','sheet']){
+   const pillow=name==='pillow',g=new T.PlaneGeometry(1,1,pillow?9:14,pillow?7:17),p=g.attributes.position
+   for(let i=0;i<p.count;i++){
+     const a=p.getX(i)*2,b=p.getY(i)*2
+     if(pillow)p.setXYZ(i,a*.34,.79+.114*(1-a*a)*(1-b*b),-.688+b*.201)
+     else p.setXYZ(i,.458*a+.02*b,.807+.035*sin(15*a+3*b)+.028*cos(7*b+a)+.046*Math.exp(-((b+a)**2)*3),.67*b+.311+.03*sin(a*5))
+   }
+   g.computeVertexNormals()
+   out['bed:'+name]=g
+ }
+ return out
 }
 function furniture(o,shapes,rand){
  const b=new Batch(),box=b.box.bind(b),line=b.line.bind(b),pipe=b.pipe.bind(b)
@@ -350,7 +365,7 @@ export function dress(level,lens){
  shutter.sign(level.level?20:19,0,1.531,.062,1.324,.321,0,true)
  const gate=shutter.mesh(mat);gate.position.set(0,0,16.384);gate.rotation.y=p;scene.add(gate)
  const moving=new Map(),objects=new Map(),shade=new Batch(),roomProps=[]
- const partitions={solids:level.walls}
+ const partitions={solids:level.walls},beds=[],simpler={...art.shapes,...linenLOD()}
  const inSight=(s,o)=>{
    if(Math.abs(o.x-s.x)<2.18&&Math.abs(o.z-s.z)<3.1)return true
    for(const x of [o.x,o.x-o.w*.59,o.x+o.w*.59]){
@@ -363,6 +378,10 @@ export function dress(level,lens){
  for(const o of level.props){
    const m=furniture(o,art.shapes,rand).mesh(mat)
    m.position.set(o.x,0,o.z);m.rotation.y=o.rot;scene.add(m)
+   if(o.type==='bed'){
+     const coarse=furniture(o,simpler,rand).mesh(mat).geometry
+     beds.push({m,original:m.geometry,coarse,o})
+   }
    if(o.push)moving.set(o.id,m)
    if(Math.abs(o.x)>3.1)roomProps.push([m,o])
  }
@@ -385,6 +404,11 @@ export function dress(level,lens){
      // Test the centre, edge midpoints and corners against masonry only.
      // Both planar reflection and direct view share the camera's XZ position.
      for(const [m,o] of roomProps)m.visible=inSight(s,o)
+     for(const bed of beds){
+       const {m,o,coarse,original}=bed
+       const d=(s.x-o.x)**2+(s.z-o.z)**2
+       m.geometry=lens.lite||d>81?coarse:original
+     }
      motes.position.set(sin(s.seconds*.17)*.24,cos(s.seconds*.29)*.138,sin(s.seconds*.321)*.19)
      for(const o of level.props)if(o.push)moving.get(o.id).position.set(o.x,0,o.z)
      for(const o of level.items){
@@ -394,6 +418,9 @@ export function dress(level,lens){
      }
    },
    dispose(){
+     for(const {m,original,coarse} of beds){
+       m.geometry=original;coarse.dispose()
+     }
      lightmap.dispose();motes.material.dispose();scene.traverse(o=>o.geometry?.dispose())
    }}
 }

@@ -40,6 +40,7 @@ class TestElement{
  setAttribute(){}
 }
 const queue=[],store=new Map()
+if(process.argv.includes("low"))store.set("ward13.preferences",JSON.stringify({quality:"Low"}))
 Object.assign(globalThis,{
  document:Object.assign(new TestElement(),{createElement:()=>new TestElement(),body:new TestElement(),getElementById:button,querySelectorAll:()=>[],querySelector:button}),
  innerWidth:1280,innerHeight:720,devicePixelRatio:1,window:new TestElement(),matchMedia:()=>({matches:process.argv[2]==='mobile'}),bootTimer:null,
