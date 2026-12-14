@@ -70,7 +70,7 @@ float visibleLight(vec3 q,float angle) {
  float s=0.;
  float edge=(.00062+.0024*(1.-abs(angle)))*(1.+2.8*(1.-q.z));
  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
-    s+=step(q.z-edge,texture2D(shade,q.xy+vec2(float(i),float(j))*.00105).x);
+    s+=step(q.z-edge,textureLod(shade,q.xy+vec2(float(i),float(j))*.00105,0.).x);
  return .04+.96*s/9.;
 }
 void main(){
@@ -198,7 +198,7 @@ void main(){
   float hall=1.-smoothstep(2.04,2.79,abs(P.x));
   float z=mix(8.25*(floor(P.z/8.25)+.5),floor((P.z+14.7)/5.59+.5)*5.59-14.7,hall);
   vec3 toLamp=vec3((1.-hall)*sign(P.x)*6.6,3.02,z)-P;
-  float radius=length(toLamp);vec3 ld=normalize(toLamp);
+  vec3 ld=normalize(toLamp);
   float angle=dot(ld,n);
   float flicker=mix(1.,flick,hall*(1.-smoothstep(.2,3.8,abs(P.z+3.4))));
   vec3 power=field.rgb*1.36*flicker;
@@ -337,18 +337,21 @@ export class Lens{
    this.blur=new T.Mesh(this.post.geometry,new T.ShaderMaterial({uniforms:bind({inputTex:null,delta:new T.Vector2()}),vertexShader:screenVertex,fragmentShader:blur}))
    this.screenCam=new T.Camera()
    this.settings=settings;this.scale=1;this.frame=0;this.resize()
+   this.lastMirror=new T.Vector3(0,999,0);this.mirrorRot=new T.Quaternion()
+   this.lastShadow=new T.Vector3(0,999,0);this.shadowRot=new T.Quaternion()
  }
  resize(){
    const r=this.r,q=this.settings.quality
+   this.frame=1
    this.ultra=q==='Ultra';this.lite=q==='Low'
    const w=innerWidth,h=innerHeight,s=Math.min(devicePixelRatio,Math.sqrt((this.ultra?3750000:this.lite?710000:1720000)/(w*h)))*this.scale
    r.setSize(Math.max(2,Math.floor(w*s)),Math.max(2,Math.floor(h*s)),false)
    const size=this.u.pixels.value;r.getDrawingBufferSize(size)
    this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
-   const samples=this.ultra?Math.min(4,r.capabilities.maxSamples):0
+   const samples=this.ultra&&this.scale>.76?Math.min(4,r.capabilities.maxSamples):0
    if(samples!==this.shot.samples){this.shot.dispose();this.shot.samples=samples}
    this.shot.setSize(size.x,size.y)
-   const f=this.ultra?.55:.36
+   const f=this.ultra&&this.scale>.76?.55:.36
    this.mirror.setSize(Math.ceil(size.x*f),Math.ceil(size.y*f))
    for(const t of [this.haze,this.halo])t.setSize(Math.ceil(size.x/4),Math.ceil(size.y/4))
  }
@@ -362,16 +365,24 @@ export class Lens{
    sp.rotation.set(fx.pitch-.041,fx.yaw+.028,0,'YXZ')
    sp.updateMatrixWorld()
    u.beam.value.copy(sp.position);u.beamMatrix.value.multiplyMatrices(sp.projectionMatrix,sp.matrixWorldInverse)
-   u.shadows.value=+(!this.lite&&fx.light>0)
-   if(u.shadows.value){
+   this.frame++
+   const every=this.scale>.75?1:2
+   const refresh=this.frame%every===0||s.seconds<.9||fx.ghost>0||fx.stress>.45
+   u.shadows.value=+(!this.lite&&fx.light>.018&&this.scale>.43)
+   if(u.shadows.value&&(refresh||sp.position.distanceToSquared(this.lastShadow)>.016||sp.quaternion.angleTo(this.shadowRot)>.033)){
+     this.lastShadow.copy(sp.position);this.shadowRot.copy(sp.quaternion)
      scene.overrideMaterial=this.zmat;r.setRenderTarget(this.depth)
      r.render(scene,sp);scene.overrideMaterial=null
    }
    u.mirror.value=null;u.reflecting.value=0
-   if(!this.lite){
-     const m=this.reflected;m.copy(c);m.position.y*=-1;m.rotation.set(-c.rotation.x,c.rotation.y,-c.rotation.z,'YXZ')
-     ground.visible=false
-     r.setRenderTarget(this.mirror);r.render(scene,m);ground.visible=true
+   if(!this.lite&&this.scale>.43){
+     // A still reflection can be reused between frames on a slower GPU.
+     if(refresh||c.position.distanceToSquared(this.lastMirror)>.0016||c.quaternion.angleTo(this.mirrorRot)>.012){
+       this.lastMirror.copy(c.position);this.mirrorRot.copy(c.quaternion)
+       const m=this.reflected;m.copy(c);m.position.y*=-1;m.rotation.set(-c.rotation.x,c.rotation.y,-c.rotation.z,'YXZ')
+       ground.visible=false
+       r.setRenderTarget(this.mirror);r.render(scene,m);ground.visible=true
+     }
      u.mirror.value=this.mirror.texture;u.reflecting.value=1
    }
    r.setRenderTarget(this.shot);r.render(scene,c)

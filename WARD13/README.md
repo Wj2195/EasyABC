@@ -1,6 +1,6 @@
 # WARD 13 · The Awakening
 
-[Play at Saint Mercy Hospital](https://wj2195.github.io/EasyABC/WARD13/play.html?v=4)
+[Play at Saint Mercy Hospital](https://wj2195.github.io/EasyABC/WARD13/play.html?v=4.2)
 
 A single-player, first-person survival horror game for WebGL 2 browsers. Patient 013 wakes in a shuttered hospital. Retrieve the wristband and floor plans, find the security card, descend to Records, restore power and get out through the ambulance bay. Three optional case files change the ending.
 
@@ -25,7 +25,7 @@ The game contains sudden sounds, horror imagery and light changes. Settings incl
 
 Serve the repository over HTTP and open the play page. For example, from the EasyABC root run `python3 -m http.server 8000` and open [the local game](http://localhost:8000/WARD13/play.html). Service worker caching requires HTTPS or localhost. Browser retention determines offline availability.
 
-Run `node --test WARD13/test/ward.test.mjs` with Node 24 for navigation, saves, pursuit, escape routes and asset validation. No installation or build is required.
+Run `node --test WARD13/test/ward.test.mjs` with Node 24 for navigation, saves, pursuit, escape routes and asset validation. The commands `node WARD13/test/startup.mjs` and `node WARD13/test/startup.mjs mobile` check the first frame and input paths with a renderer test double. No installation or build is required.
 
 - `plan.js` contains both floor layouts, the navigation graph, object positions and occlusion tests.
 - `hauntings.js` handles simulation, progression, stealth, stamina, sound events, patrols and apparitions.

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
-import {rng} from './plan.js'
-import {field} from './film.js'
+import {rng,clear} from './plan.js'
+import {field} from './film.js?v=4.2'
 const {PI:p,sin,cos}=Math, side=p/2, F=0x485457, bone=0xbcb69f, mint=0x55776f, rust=0x6d3828, steel=0x899698, iron=0x273638, black=0x141b1b, red=0x8c2921
 const cube=new T.BoxGeometry(),quad=new T.PlaneGeometry(),rod=new T.CylinderGeometry(1,1,1,10),ring=new T.TorusGeometry(1,.084,5,27)
 const xyz=(x,y,z)=>new T.Vector3(x,y,z)
@@ -350,6 +350,16 @@ export function dress(level,lens){
  shutter.sign(level.level?20:19,0,1.531,.062,1.324,.321,0,true)
  const gate=shutter.mesh(mat);gate.position.set(0,0,16.384);gate.rotation.y=p;scene.add(gate)
  const moving=new Map(),objects=new Map(),shade=new Batch(),roomProps=[]
+ const partitions={solids:level.walls}
+ const inSight=(s,o)=>{
+   if(Math.abs(o.x-s.x)<2.18&&Math.abs(o.z-s.z)<3.1)return true
+   for(const x of [o.x,o.x-o.w*.59,o.x+o.w*.59]){
+     for(const z of [o.z,o.z-o.d*.59,o.z+o.d*.59]){
+       if(clear(partitions,s,{x,z}))return true
+     }
+   }
+   return false
+ }
  for(const o of level.props){
    const m=furniture(o,art.shapes,rand).mesh(mat)
    m.position.set(o.x,0,o.z);m.rotation.y=o.rot;scene.add(m)
@@ -372,13 +382,9 @@ export function dress(level,lens){
  scene.add(motes)
  return {scene,floor,foot,projectile,gate,
    sync(s,level){
-     // Portals are open to the hall but room walls block the other bays.
-     // Skip furniture behind solid partitions when the camera is inside.
-     for(const [m,o] of roomProps){
-       const room=Math.floor((o.z+16.5)/8.25)
-       const here=Math.floor((s.z+16.5)/8.25)
-       m.visible=Math.abs(s.x)<2.46||room===here||(Math.sign(o.x)===Math.sign(s.x)&&Math.abs(room-here)===1)
-     }
+     // Test the centre, edge midpoints and corners against masonry only.
+     // Both planar reflection and direct view share the camera's XZ position.
+     for(const [m,o] of roomProps)m.visible=inSight(s,o)
      motes.position.set(sin(s.seconds*.17)*.24,cos(s.seconds*.29)*.138,sin(s.seconds*.321)*.19)
      for(const o of level.props)if(o.push)moving.get(o.id).position.set(o.x,0,o.z)
      for(const o of level.items){

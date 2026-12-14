@@ -1,6 +1,6 @@
-import {assets,Lens} from './film.js'
-import {dress} from './ward.js'
-import {figure} from './monsters.js'
+import {assets,Lens} from './film.js?v=4.2'
+import {dress} from './ward.js?v=4.2'
+import {figure} from './monsters.js?v=4.2'
 import {Run,fresh,goal,restore,modes} from './hauntings.js'
 import {zone,clamp,dist,damp} from './plan.js'
 import {Sound} from './audio.js'
@@ -17,7 +17,7 @@ const sound=new Sound(pref)
 const bank=assets().then(data=>({data})).catch(error=>({error}))
 let saved=restore(get(saveKey)??get('ward13.save')),status='title',screen='',run,lens,world,actor,phantom
 let pendingCheckpoint=false,busy=false,keys={},stick={x:0,z:0},stickId=null,drag=null,sprint=false,duck=false,holding=false
-let previous=performance.now(),count=0,fpsTime=0,nextLevel,escapeTime=0
+let previous=performance.now(),count=0,fpsTime=0,nextLevel,escapeTime=0,fps=0
 let wantLock=false,activePanel=null,timers={},lastSave=0
 const {sin,cos,PI,abs}=Math
 const difficulty={Story:'Explore at your own pace. Hunters are slower and less likely to notice you.',Survival:'Listen for footsteps. Sprinting will draw attention, and light can give you away.',Nightmare:'Hunters move faster, hear farther and can catch you in two strikes.'}
@@ -148,6 +148,7 @@ function pause(){
  modal('pause','Patient 013   /   '+zone(run.l,s),'Paused','<p>'+goal(s).text+'</p>'+
    '<div class="row">'+button('resume','Resume',true)+button('checkpoint','Save game')+'</div><div class="row">'+button('bagBtn','Inventory')+button('mapBtn','Map')+button('optBtn','Settings')+'</div><div class="row">'+button('howBtn','Controls')+button('export','Export save')+button('quit','Main menu')+'</div><br>'+
    select('diff','Difficulty',modes,s.difficulty)+
+   '<div class="caps">'+pref.quality+'   /   '+canvas.width+' × '+canvas.height+(fps?'   /   '+fps+' FPS':'')+'</div>'+
    '<p class="aside">'+(run.danger?'You are being hunted. Saving and difficulty changes are locked. Returning to the menu keeps the previous checkpoint.':'Progress saves at discoveries and while you are safe.')+'</p>')
  $('resume').onclick=resume;$('checkpoint').onclick=()=>save(true)
  $('mapBtn').onclick=()=>map('pause');$('bagBtn').onclick=()=>bag('pause')
@@ -252,7 +253,7 @@ async function start(s,continuing){
    const {data,error}=await bank
    if(error)throw error
    if(!lens)lens=new Lens(canvas,data,pref)
-   lens.scale=1;lens.resize();fpsTime=count=0
+   lens.resize();fpsTime=count=fps=0
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
    pendingCheckpoint=false;run=new Run(s,emit);setupWorld();run.arrival=.72
    render(.016);$('loading').hidden=true
@@ -346,23 +347,28 @@ function frame(now){
  let elapsed=(now-previous)/1000;previous=now
  if(status==='escaping'){escapeScene(clamp(elapsed,.001,.095));return}
  if(status!=='active'||!run)return
- const dt=clamp(elapsed,.001,.095)
+ const dt=clamp(elapsed,.001,.18)
  const move={x:stick.x+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),
    z:stick.z+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp)),
    run:sprint||keys.ShiftLeft||keys.ShiftRight,crouch:duck||keys.ControlLeft||keys.ControlRight||keys.KeyC,hold:keys.Space||holding}
  if(keys.KeyQ)run.s.yaw+=dt*1.8
  if(keys.KeyR)run.s.yaw-=dt*1.8
- run.update(dt,move)
+ // Substeps keep movement, pursuit and collision in sync if a frame is late.
+ const steps=Math.ceil(dt*45)
+ for(let n=0;n<steps&&status==='active';n++)run.update(dt/steps,move)
  if(status!=='active')return
  if(pendingCheckpoint&&run.safe&&!run.arrival){pendingCheckpoint=false;save()}
  sound.mix(dt,run.threat,!!run.hidden,run.hold);render(dt)
- // Lower the pixel count on a slow device while preserving the chosen effects.
- if(elapsed<.8&&elapsed>0){
-   fpsTime+=elapsed;count++
-   if(fpsTime>2.75){
-     const fps=count/fpsTime,was=lens.scale
-     if(fps<29)lens.scale=Math.max(.54,lens.scale*.84)
-     else if(fps>52&&lens.scale<1)lens.scale=Math.min(1,lens.scale+.04)
+ // Measure real frame intervals, separately from simulation time. Resolve
+ // a substantial stall quickly, then use hysteresis to avoid oscillation.
+ if(elapsed>0&&!document.hidden){
+   fpsTime+=Math.min(1,elapsed);count++
+   if(fpsTime>=1.74&&count>=5){
+     const rate=count/fpsTime,was=lens.scale
+     fps=Math.round(rate)
+     if(rate<15)lens.scale=Math.max(.4,was*.68)
+     else if(rate<30&&was>.45)lens.scale=Math.max(.45,was*.86)
+     else if(rate>54&&was<1)lens.scale=Math.min(1,was+.045)
      if(was!==lens.scale)lens.resize()
      count=fpsTime=0
    }
