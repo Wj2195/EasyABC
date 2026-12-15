@@ -24,7 +24,7 @@ export function soundOn(volume){
    hiss(turbine,'lowpass',557,.92);hiss(rotors,'bandpass',128,1.3);hiss(fire,'bandpass',646,.49)
    for(let f of [93,126,285])osc(turbine,'sine',f).start()
    osc(rotors,'triangle',58).start()
-   hiss(bed,'lowpass',366,.64);hiss(bed,'bandpass',142,1.7);hiss(rush,'bandpass',503,.7);hiss(rush,'lowpass',182,.5);hiss(rain,'bandpass',4160,.4)
+   hiss(bed,'lowpass',366,.64);hiss(bed,'bandpass',142,1.7);hiss(rush,'bandpass',503,.7);hiss(rush,'lowpass',182,.5);hiss(rain,'lowpass',1450,.48)
    motor=osc(engine,'triangle',64);motor.start()
    signal=osc(siren,'sine',618);signal.start()
    for(let f of [48.99,73.42,110.06,146.86])osc(ambience,'sine',f).start()
@@ -67,7 +67,7 @@ export function sfx(key,k=1){
   case 'drop':noise(462,86,.32,.35*k);tone(100,31,.34,.24*k);break
   case 'step':noise(544+r()*180,99,.19,.18);noise(3800,640,.135,.041,.015);break
   case 'alarm':for(let i=0;i<3;i++){tone(364,284,.72,.1,'triangle',.46*i);tone(93,51,.89,.23,'sine',.46*i)}break
-  case 'thunder':noise(391,44,4.8,1.1);noise(3122,233,.57,.4);for(let j=0;j<5;j++){let t=j*.41;noise(150,49,2.6,.76/(1+j*.21),t);tone(53+r()*30,29,1.29,.26,t?'triangle':'sine',t,.068)}break
+  case 'thunder':noise(391,44,4.8,.24);noise(2100,233,.57,.065);for(let j=0;j<5;j++){let t=j*.41;noise(150,49,2.6,.17/(1+j*.21),t);tone(53+r()*30,29,1.29,.055,t?'triangle':'sine',t,.068)}break
   case 'ghost':tone(229,108,3,.114,'sine',0,.46);tone(460,224,3.7,.064,'sine',0,.65);noise(1200,589,2.9,.11,0,6);break
   case 'hit':tone(79,42,.39,.24,'triangle');noise(1800,200,.27,.28);break
   case 'horn':for(let f of [328,413])tone(f,f-12,.39,.038*k,'triangle');break
@@ -83,8 +83,9 @@ export function mixSound(dt,g,speed,dist){
  lev(turbine,outdoor?(g.jetLevel||0)*.068:0)
  lev(rotors,outdoor?(g.rotorLevel||0)*(.072+.05*Math.sin(t*66)) :0,.014)
  lev(fire,outdoor?(g.fireLevel||0)*(.16+.033*Math.sin(23*t)):0,.073)
- lev(bed,outdoor?.105:.013);lev(rush,outdoor&&p.fly?.019+.0046*speed:0)
- lev(rain,/Rain|Thunder/.test(g.weather)?outdoor?.134:.029:0)
+ lev(bed,outdoor?.105:.013);lev(rush,outdoor&&p.fly?(.019+.0046*speed)*(/Rain|Thunder/.test(g.weather)?.44:1):0,.48)
+ const drizzle=.023+.0025*Math.sin(t*.43)+.0015*Math.sin(t*.79)
+ lev(rain,/Rain|Thunder/.test(g.weather)?drizzle*(outdoor?1:.21):0,.86)
  lev(siren,Math.max(0,1-dist/85)*.032)
  signal.frequency.setTargetAtTime(610+Math.sin(g.t*4.5)*158,t,.04)
  lev(engine,g.drive?.108:outdoor?.018*g.trafficNoise:0)

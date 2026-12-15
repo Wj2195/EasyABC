@@ -1,3 +1,4 @@
+import {exposed} from './rivals.js'
 import {heroes,heroOf} from './heroes.js'
 import {stars} from './law.js'
 import {camera,U,V,nearest,STEP as L,N,EDGE as E,clamp,mix,abs,sin,cos,tau,floor,min,max,hypot} from './engine.js'
@@ -121,7 +122,7 @@ function trajectory(g,line,preview){
  if(hidden){sx=w*.42;sy=h*.75}
  const age=preview?0:clamp((g.t-line.born)/line.life)
  const low=preview&&g.p.xp<9+Math.round(21*line.strength)
- const ink=low?gold:g.hero?heroOf(g).ink:line.strength>=1?'#efffa3':cyan
+ const ink=low?gold:heroes[line.id??g.hero]?.ink||cyan
  const r=10+line.strength*3
  ctx.save()
  ctx.globalAlpha=1-age*age
@@ -138,15 +139,16 @@ function trajectory(g,line,preview){
  }else{
    stroke(ink,4+2*line.strength);stroke('#ffffff',1.7)
  }
- const head=preview?(g.t*1.5)%1:clamp(age*2.45)
+ const head=preview?(g.t*1.5)%1:line.moving?1:clamp(age*2.45)
  circle(ctx,mix(sx,x,head),mix(sy,y,head),preview?3.5:5+line.strength*3,'#fff',ink,2)
  ctx.shadowBlur=0
+ if(line.moving){ctx.restore();return}
  const size=preview?r+1.3*sin(g.t*6):r+age*(18+line.strength*14)
  circle(ctx,x,y,size,null,'#06212b9c',5)
  circle(ctx,x,y,size,null,ink,2)
  circle(ctx,x,y,2.4,ink)
  if(preview){
-   let name=line.dest?.jetpack?'JETPACK':line.dest?.role?.toUpperCase()||line.dest?.name||(line.hit?'WALL':line.contact?'IMPACT':'RANGE')
+   let name=line.dest?.bot?line.dest.name:line.dest?.jetpack?'JETPACK':line.dest?.role?.toUpperCase()||line.dest?.name||(line.hit?'WALL':line.contact?'IMPACT':'RANGE')
    let range=Math.round(line.start.distanceTo(line.end))
    let above=abs(x-w*.5)<85&&abs(y-h*.5)<54?min(y-29,h*.5-43):y-29
    label(clamp(x,77,w-77),above<18?y+31:above,name+'  ·  '+range+' m',ink)
@@ -158,6 +160,18 @@ function markWorld(g,m){
  let lock=aiming?aiming.dest:!g.drive&&!g.seat?target(g):null,dist=m?.pos.distanceTo(p.pos)
  ctx.clearRect(0,0,w,h)
  if(!g.room)optics(g)
+ if(!g.room)for(const o of g.bots||[]){
+   if(o.hp<=0)continue
+   let d=o.pos.distanceTo(p.pos)
+   if(d>160||trace(camera.position,aimAt(o)).hit)continue
+   let [x,y,behind]=project(o.pos.clone().add(V(0,2.4+min(d*.023,4),0)))
+   if(behind||x<8||x>w-8||y<28||y>h-26)continue
+   let hero=heroes[o.hero],inSight=o.target===p&&exposed(g),ink=inSight?'#ff927a':hero.ink
+   label(clamp(x,72,w-72),y-8,hero.name+' · BOT'+(o.guard?' · Shield':inSight?' · !':' · '+Math.round(d)+' m'),ink)
+   ctx.fillStyle='#061620';ctx.fillRect(x-26,y+4,52,5)
+   ctx.fillStyle=ink;ctx.fillRect(x-25,y+5,50*clamp(o.hp/o.maxHp),3)
+   if(o===lock)circle(ctx,x,y+17,4,null,ink,2)
+ }
  if(g.party)for(const o of g.party.avatar.values()){
    if(!o.visible)continue
    let d=o.pos.distanceTo(p.pos),ink=heroes[o.hero].ink
@@ -306,9 +320,10 @@ export function drawMap(g,large=false,focus=null){
   if(text){c.font='bold '+(large?15:18)+'px Arial';c.fillStyle='#10212b';c.textAlign='center';c.textBaseline='middle';c.fillText(text,X,Y+1)}
  }
  for(let b of buildings)if(b.burn||b.closed){c.fillStyle=b.closed?'#696666':'#dc653b';c.fillRect(x(b.a),y(b.c),b.w*r,b.d*r)}
- for(let o of g.fleet)if(!o.disabled&&!o.hidden)dot(o.pos,'#a1d6ff',o.plane?'P':'H',large?11:13)
+ if(!g.party?.battle)for(let o of g.fleet)if(!o.disabled&&!o.hidden)dot(o.pos,'#a1d6ff',o.plane?'P':'H',large?11:13)
  if(!large)for(let a of cabs)dot(a.pos,'#ffd15f','T',12)
  for(let a of places)dot(large?a:a.door,a.closed?'#8796a2':cyan,a.id==='fuel'?'F':a.letter,large?11:14)
+ for(let b of g.bots||[])if(b.hp>0)dot(b.pos,heroes[b.hero].ink,heroes[b.hero].name[0],large?12:13)
  if(g.party)for(let other of g.party.avatar.values())if(!other.room&&(!g.party.battle||other.visible))dot(other.pos,heroes[other.hero].ink,heroes[other.hero].name[0],large?12:14)
  if(g.incident)dot(g.incident.pos,gold,'!',large?11:15)
  if(g.event)for(let o of g.event.targets)if(o.hp>0)dot(o.pos,'#ff625d','!',14)
@@ -357,6 +372,11 @@ function prompts(g){
  if(c)text('use',(g.touch?'':'E   ·   ')+c.label)
  let tips=g.seat?'Mouse|Look around|E|Leave aircraft|M|Map|P|Pause':g.drive?'W S|Drive|A D|Steer|Space|Brake|M|Map':g.room?'WASD|Walk|E|Use|G|Lift|Click|Blast|K|Fight|P|Pause':p.held?'G|Throw|WASD|Move|F|Flight|M|Map':p.pos.distanceTo(a?.pos||V(1e4))<44?'Click|Blast|Q|Shield|K|Fight|R|Punch|G|Lift|M|Map':p.fly?'WASD|Fly|Shift|Boost|Space|Rise|C|Lower|F|Land|M|Map':'WASD|Walk|F|Fly|G|Lift|Click|Blast|Q|Shield|M|Map'
  if(g.party?.battle)tips='T|Face|J|Blast|Q|Shield|K|Fight|R|Punch|B|Potions|M|Scores'
+ if(!g.drive&&!g.seat&&!p.held){
+   let clock=Math.ceil((g.skillReady?.[g.hero]||0)-g.t)
+   let key='G|'+heroOf(g).skill+(clock>0?' '+clock+'s':'')
+   tips=tips.includes('G|Lift')?tips.replace('G|Lift',key):tips+'|'+key
+ }
  if(tips!==lastTips){
    lastTips=tips;$('tips').innerHTML=tips.split('|').map((s,i)=>i%2?'<span>'+s+'</span>':'<kbd>'+s+'</kbd>').join('')
  }
@@ -366,7 +386,9 @@ export function paint(g){
  text('area',g.party?heroOf(g).name+' · '+g.party.status:g.room?g.room.title:district(p.pos))
  text('squadInfo',g.party?heroOf(g).name+' · '+g.party.status:'')
  $('squadInfo').hidden=!g.party
- text('climate',clock(g.hour)+'  ·  '+g.weather)
+ const state=g.bots&&!g.room&&!g.seat&&!g.drive?(!exposed(g)?'Hidden':g.spotted?'Spotted':'Visible'):''
+ text('climate',clock(g.hour)+' · '+g.weather+(state?' · '+state:''))
+ $('climate').style.color=state==='Spotted'?'#ffb387':state==='Hidden'?'#8ffae0':''
  text('money','$'+g.cash)
  text('morale',g.party?.battle?g.party.mine.kos+' KO / '+g.party.mine.outs+' out':(g.morale>=30?'Hero':g.morale<=-30?'Outlaw':'Rep')+' '+(g.morale>0?'+':'')+g.morale)
  $('morale').style.color=g.morale<0?'#ffa478':'#d9ebf1'

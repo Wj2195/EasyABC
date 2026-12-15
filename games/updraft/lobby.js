@@ -32,7 +32,7 @@ export function setupLobby(onPlay,refresh){
     '<label>Password<input id="secret" name="password" type="password" autocomplete="'+(register?'new-password':'current-password')+'" minlength="8" maxlength="100" placeholder="At least 8 characters" required></label>'+
     (register?'<label>Confirm password<input id="confirmSecret" type="password" autocomplete="new-password" minlength="8" maxlength="100" required placeholder="Repeat password"></label>':'')+
     '<button type="submit" class="primary">'+label+arrow+'</button></form>'+
-    '<p>'+(register?'Choose 3–16 letters, numbers or underscores. Other players can see your ID. Keep your password safe. There is no email reset.':'Use the same Updraft ID on any device to load your progress. New player? Choose Create ID.')+'</p>')
+    '<p>'+(register?'Choose 3–16 letters, numbers or underscores. Other players can see your ID. Keep your password safe. There is no email reset.':'This browser remembers your sign-in. Sign out on a shared device. New player? Choose Create ID.')+'</p>')
  }
  function home(){
    if(!account.id)return sign()
@@ -72,7 +72,7 @@ export function setupLobby(onPlay,refresh){
       '<span class="portrait"><img alt="" src="media/'+h.file+'.webp"></span><span class="castName">'+h.name+'</span><span class="castPower">'+h.power+'</span><span class="owner">'+owner+'</span></button>'
    }).join('')
    const hero=heroes[room.mine.hero]
-   el('powerDesc').innerHTML='<strong style="color:'+hero.ink+'">'+hero.blast+'</strong> '+(room.battle?'Fight each other. Hold Blast to charge. Shield blocks hits.':hero.hint)
+   el('powerDesc').innerHTML='<strong style="color:'+hero.ink+'">'+hero.skill+' · '+hero.ball+'</strong> '+hero.ability
    el('enterLabel').textContent='Fly as '+hero.name
  }
  function team(){

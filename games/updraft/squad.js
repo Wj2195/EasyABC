@@ -3,6 +3,9 @@ import {sfx} from './sound.js'
 import {heroes} from './heroes.js'
 import {V,clamp} from './engine.js'
 import {car} from './actors.js'
+import {trace} from './city.js'
+import {launchBall,charged} from './orbs.js'
+import {specialFX} from './fx.js'
 import {powerFX} from './fx.js'
 const topic=peer=>'realtime:updraft16-'+peer
 const round=n=>Math.round(n*100)/100
@@ -184,6 +187,21 @@ export class Squad{
    this.relay.send(this.pack())
    this.poll()
  }
+ // Kai can lift one rival. Check room identity, both positions, recent use,
+ // guard and sight before applying the local movement effect.
+ liftFrom(o,from,to){
+   const g=this.g,p=g.p
+   if(!this.battle||o.hero!==0||!o.hp||!p.hp||p.guard||this.safe>0||g.t<(o.liftReady||0))return
+   if(from.distanceTo(o.pos)>15||from.distanceTo(to)>47||trace(from,to,.01).hit)return
+   const candidates=[{id:this.peer,pos:p.pos},...[...this.avatar.values()].filter(r=>r.visible&&r!==o).map(r=>({id:r.peer,pos:r.pos}))]
+   const distance=r=>r.pos.clone().add(V(0,1,0)).distanceTo(to)
+   candidates.sort((a,b)=>distance(a)-distance(b))
+   if(candidates[0].id===this.peer&&distance(candidates[0])<4.5){
+     o.liftReady=g.t+7.5
+     g.liftedUntil=g.t+1.3
+     g.note('Force lift  ·  Shield to break free',1.3)
+   }
+ }
  async strike(o,kind,strength){
    if(!this.battle||this.closed||!o?.peer||this.g.p.hp<=0)return
    try{
@@ -238,7 +256,12 @@ export class Squad{
      else{model.root.visible=true;model.update(o,dt,g.t)}
      if(o.fx){
        let [x,y,z,a,b,c,f]=o.fx;o.fx=null
-       if(o.pos.distanceTo(g.p.pos)<220)powerFX(o.hero,V(x,y,z),V(a,b,c),clamp(f),.4)
+       if(o.pos.distanceTo(g.p.pos)<320){
+         const palm=V(x,y,z),end=V(a,b,c)
+         if(f<0){this.liftFrom(o,palm,end);specialFX(o.hero,palm,end,.32)}
+         else if(charged(f))launchBall(g,o.hero,{palm,end,strength:clamp(f)},null,null,.32)
+         else powerFX(o.hero,palm,end,clamp(f),.4)
+       }
      }
    }
  }

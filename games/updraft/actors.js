@@ -1,4 +1,5 @@
 import {T,V,scene,camera,Batch,U,texture,canvas,mix,damp,clamp,turn,max,min,abs,sin,cos,tau,glow} from './engine.js'
+import {aura as bodyAura} from './energy.js'
 import {heroes} from './heroes.js'
 const vec=V(), white=0xffffff,navy=0x1c2c40,graphite=0x28292b,silver=0xbfc4c8
 const boyMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.04})
@@ -26,6 +27,7 @@ export async function makeBoy(index=0){
    ;(bones[parent]||root).add(node)
  }
  let hands=[bones.lh,bones.rh],aura=hands.map(h=>{let x=glow(hero.color,.61,.68,h);x.position.y=-.066;return x})
+ const energy=bodyAura(root,index)
  let phase=0,bank=0
  return {root,hands,update(p,dt,t){
    const fly=p.fly||!p.grounded,speed=Math.hypot(p.vel.x,p.vel.z)
@@ -72,6 +74,7 @@ export async function makeBoy(index=0){
     }
     for(let x of aura)x.visible=false
    }
+   energy(p,t)
    root.updateMatrixWorld()
  }}
 }

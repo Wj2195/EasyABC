@@ -192,7 +192,7 @@ export function leaveAir(g,quiet=false){
  p.vel.copy(o.direction).multiplyScalar(abs(o.speed)*.88)
  p.yaw=o.face-Math.PI/2;p.pitch=.32
  g.airFocus=o;g.airUntil=g.t+3.25;g.lookTime=g.t
- if(!quiet){sfx('lift');g.note('Hovering   /   '+(g.touch?'Tap Lift':'G to lift')+' the '+o.name.toLowerCase())}
+ if(!quiet){sfx('lift');g.note(g.hero?'Back in flight':'Hovering   /   '+(g.touch?'Tap Lift':'G to lift')+' the '+o.name.toLowerCase())}
 }
 export function damageAir(g,o,amount,blame=true){
  if(o.disabled||o.hidden)return

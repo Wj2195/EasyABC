@@ -49,6 +49,9 @@ export const padPaths={
  KeyQ:'M12 2 4 5v6c0 6 5 9 8 11 3-2 8-5 8-11V5ZM8.5 11l2.5 3 5-6',
  KeyK:'M5 16l8-8m-6 1 5-5 4 4M3 21l6-6m1 5L20 10m-4 10 5-5',
  KeyR:'M5 18v-3l-2-4 2-2 3 2V5a2 2 0 0 1 4 0v5-6a2 2 0 0 1 4 0v6-4a2 2 0 0 1 4 0v7l-3 5v3H7v-3Zm1 0h11',
+ Nova:'M13 2c1 7 6 8 6 13a7 7 0 1 1-14 0c0-2 1-4 3-6l1 4c2-3 1-6 4-11zM12 15l-2 3a2 2 0 1 0 4 0z',
+ Dash:'M14 2 5 14h7l-2 8 10-13h-7zM2 8h3M2 18h4',
+ Tide:'M12 2c2 4 7 9 7 13a7 7 0 0 1-14 0c0-4 5-9 7-13ZM9 15h6m-3-3v6',
  KeyG:'M5 7l7-4 7 4v8l-7 4-7-4ZM5 7l7 4 7-4m-7 4v8M3 20h3m12 0h3',
  KeyT:'M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 0-16 0 8 8 0 0 0 16 0Z',
  Gas:'M5 12l7-7 7 7M5 20l7-7 7 7',
@@ -57,5 +60,5 @@ export const padPaths={
  Exit:'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5'
 }
 export function padIcon(code){
- return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"><path d="'+padPaths[code]+'"/></svg>'
+ return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"><path d="'+(padPaths[code]||padPaths.KeyG)+'"/></svg>'
 }

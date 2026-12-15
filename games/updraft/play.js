@@ -1,3 +1,4 @@
+import {stepBalls} from './orbs.js'
 import {account,queueSave} from './account.js'
 import {stars,starSeconds,coolWanted} from './law.js'
 import {createFleet,nearestAir,flightOffer,board,leaveAir,tickFleet} from './aviation.js'
@@ -68,7 +69,7 @@ export function battleSpawn(g){
  const a=g.hero*Math.PI/2,x=24*sin(a),z=24*cos(a)
  travel(g,V(x,0,z),Math.atan2(-x,z),136)
  const p=g.p
- p.pitch=0;p.hp=p.max.hp;p.xp=p.max.xp;p.stamina=p.max.stamina;p.restUntil=0
+ g.liftedUntil=0;p.pitch=0;p.hp=p.max.hp;p.xp=p.max.xp;p.stamina=p.max.stamina;p.restUntil=0
  p.drained=p.exhausted=false;g.damage=g.cool=g.shake=0
 }
 export function startBattle(g){
@@ -283,6 +284,7 @@ export function tick(g,dt,k){
  }
  g.shake=damp(g.shake,0,7,dt)
  if(g.party?.battle&&p.hp<=0){
+   stepBalls(g,dt)
    if(p.swing||p.guard||g.charge||p.vel.lengthSq())release(g)
    return
  }
@@ -291,10 +293,16 @@ export function tick(g,dt,k){
  if(p.xp<=3)p.drained=true
  p.guard=!!(k.shield&&!g.drive&&!g.seat&&!p.drained)
  if(!guarding&&p.guard)sfx('guard')
+ stepBalls(g,dt)
  if(g.t>p.restUntil)p.stamina=min(p.max.stamina,p.stamina+dt*(p.sleep<18?8:17))
  p.xp=clamp(p.xp+dt*((p.guard?-10:0)+(p.held?(p.held.kind==='aircraft'?-8:-4.2):0)+(!p.guard&&!p.held&&g.cool<=.09?13:0)),0,p.max.xp)
  if(g.party?.battle){
    if(guarding!==p.guard)g.party.guardChanged()
+   if(p.guard)g.liftedUntil=0
+   if(!p.guard&&g.liftedUntil>g.t){
+     p.pos.y=min(351,p.pos.y+dt*13);p.grounded=false;p.fly=true;p.vel.y=0
+     return
+   }
    move(g,dt,k.x||0,k.z||0,k)
    if(k.jab&&!g.charge)action(g,'jab')
    return

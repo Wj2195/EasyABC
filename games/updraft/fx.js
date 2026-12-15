@@ -5,23 +5,12 @@ import {lamps} from './city.js'
 import {sfx} from './sound.js'
 const fx=[],rand=rng(741765),marks=[],up=V(0,1),forward=V(0,0,1)
 const halo=new T.RingGeometry(.93,1,72),rock=new T.DodecahedronGeometry(1,0)
-const shield=new T.Mesh(new T.SphereGeometry(1,40,32),new T.ShaderMaterial({
- uniforms:{pulse:{value:0},clock:U.time},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
- vertexShader:`varying vec3 pos,n;
- void main(){pos=position;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);}`,
- fragmentShader:`varying vec3 pos,n;
- uniform float pulse,clock;
- void main(){float edge=pow(1.-abs(normalize(n).z),3.);
- float band=pow(.5+.5*cos(pos.y*34.+clock*6.),15.);
- gl_FragColor=vec4(.14,.91,1.,(.15+.59*pulse)*(edge+.19*band+.12));}`
-}))
 let rain,snow,rainGeo,snowGeo,clouds=[],trails=[],cooldown=3
 function chain(points,col,alpha=.95,additive=true){
  let line=new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color:col,transparent:true,opacity:alpha,depthWrite:false,blending:additive?T.AdditiveBlending:T.NormalBlending}))
  scene.add(line);return line
 }
 export function setupFX(){
- scene.add(shield)
  for(let hand=0;hand<2;hand++)for(let i=0;i<3;i++){
   let pts=Array.from({length:25},()=>V())
   trails.push({hand,i,pts,line:chain(pts,i?0x41e4fc:0xb8fffa)})
@@ -133,9 +122,6 @@ function lightning(g){
 }
 export function updateFX(dt,g,boy){
  let p=g.p,t=g.t,speed=p.vel.length(),h=p.pos
- shield.visible=p.guard||p.deflect>0
- shield.position.copy(h).y+=1;shield.scale.set(1.22,1.39,1.22)
- shield.material.uniforms.pulse.value=clamp(p.deflect*2.3)
  for(let {hand,i,pts,line} of trails){
    line.material.color.setHex(g.hero?heroOf(g).color:i?0x41e4fc:0xb8fffa)
    let head=boy.hands[hand].getWorldPosition(V()),stretch=clamp(speed/33)
@@ -193,3 +179,32 @@ export function apparition(){
  scene.add(root);return root
 }
 export function dispose(group){group.traverse(m=>{if(!m.isSprite)m.geometry?.dispose();m.material?.dispose()});group.removeFromParent()}
+
+// Shared by the local hero and the other players in a room.
+export function specialFX(id,origin,end,volume=1){
+ const color=heroes[id].color
+ if(id===0){
+   sfx('air',.48*volume);flashLine(origin,end,color,.31)
+   for(let i=0;i<6;i++)ring(end.clone().add(V(0,i*1.25,0)),up,1.35+.12*i,color,.34+.115*i)
+ }else if(id===1){
+   sfx('fireball',.66*volume)
+   for(let i=0;i<4;i++)ring(origin.clone().add(V(0,.38*i-.6,0)),up,16-i,i%2?color:0xffc753,.42+i*.09)
+   for(let i=0;i<18;i++){
+     const angle=i*tau/18,m=glow(i%2?color:0xffbe50,3,.86)
+     m.position.copy(origin)
+     fx.push({mesh:m,age:0,life:.62,update(t){
+       const d=16*t*(2-t)
+       m.position.set(origin.x+d*cos(angle),origin.y+sin(angle*3)*t+1.8*t*t,origin.z+d*sin(angle))
+       m.material.opacity=1-t*t
+     }})
+   }
+ }else if(id===2){
+   powerFX(id,origin,end,.54,.52*volume)
+   const dir=end.clone().sub(origin).normalize()
+   for(let i=0;i<5;i++)ring(origin.clone().lerp(end,i/4),dir,1.18,color,.38)
+ }else{
+   sfx('water',.52*volume)
+   for(let i=0;i<7;i++)ring(origin.clone().add(V(0,-.85+i*.31,0)),up,2.7-i*.22,i%2?0xc1faff:color,.38+i*.088)
+   ring(origin,up,15,color,.8)
+ }
+}

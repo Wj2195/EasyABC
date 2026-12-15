@@ -2,7 +2,7 @@
 
 An original solo, co-op and four-player PvP 3D browser game set in Utropolis, from EasyABC Games.
 
-[Play Updraft 1.7](https://wj2195.github.io/EasyABC/games/updraft/?v=17)
+[Play Updraft 1.8](https://wj2195.github.io/EasyABC/games/updraft/?v=18)
 
 ## Start
 
@@ -10,16 +10,22 @@ Serve this folder over HTTPS or localhost and open its index. Use a current brow
 
 ## Accounts and squads
 
-Choose **Sign in** and then **Create ID** the first time. Choose a public player ID and a private password you can remember. No email is collected, so there is no password reset. Each browser tab has its own sign-in. Use the same ID on another device. If a previous local game exists, you can transfer it to a new account when prompted. Choose **Save & exit** and wait for the title before switching devices. If an older device tries to overwrite a newer save, reload to use the latest cloud version.
+Choose **Sign in** and then **Create ID** the first time. Choose a public player ID and a private password you can remember. No email is collected, so there is no password reset. Your browser remembers your session across visits. Sign out before sharing a device. Clearing site data, using private browsing or losing the session may require another sign-in. Use the same ID on another device. If a previous local game exists, you can transfer it to a new account when prompted. Choose **Save & exit** and wait for the title before switching devices. If an older device tries to overwrite a newer save, reload to use the latest cloud version.
 
 Under **Create room**, pick **Battle** for PvP or **Co-op** for shared emergencies. Share the eight-character code with up to three friends. Each friend signs into their own ID, enters the code and selects **Join room**. Pick an available hero and press **Fly as**. There is no ready check. Friends may join in flight. Everyone can keep playing if the creator leaves. Use **Save & leave room** to release the slot. A disconnected slot expires after 55 seconds.
 
-| Hero | Blast |
-|---|---|
-| Kai | The original force wave pushes loose objects and hits a forward cone. |
-| Ember | Fireballs detonate around the impact and ignite structures. |
-| Volt | Lightning jumps to nearby enemies and stuns them. |
-| Marin | Water repels enemies and extinguishes fires close to the impact. |
+| Hero | Charged blast | Hero ability · G |
+|---|---|---|
+| Kai | Pressure sphere | Lift and throw people, vehicles or objects. In Battle, briefly lift a rival. |
+| Ember | Fireball | Nova hits enemies within 16 metres. In Battle it hits the closest rival. |
+| Volt | Lightning ball | Dash up to 24 metres, stopping at obstacles. |
+| Marin | Waterball | Tide restores 45 stamina. Outside Battle it also heals 25 health and extinguishes nearby fires. |
+
+Tap Blast for a quick shot. Hold and release for a moving sphere. At full charge, after 1.25 seconds, it costs 30 XP and travels up to 240 metres in solo or Co-op, or 130 metres in Battle. You can raise your shield before impact. Each hero has a distinct flight aura and shield.
+
+## Solo rivals
+
+The other three heroes patrol nearby and fight when they have a clear view of each other. Watch for their initials on the map and their names over the city. Walk or run with powers off to stay hidden. Flying, using a shield or showing powers can give you away. The weather display shows when you are hidden, visible or spotted. A defeated rival returns after 13 seconds. Switching heroes hands your previous hero to a bot.
 
 In Co-op the squad spawns over Central. Work together on three-minute alien and meteor waves. The server tracks shared targets, current health and wave wins. Every active player receives a victory reward. See your team on the map and use the orange emergency marker to regroup. Wave time continues in menus. Traffic, civilian encounters, building damage, street jobs and individual needs run locally. In solo you can press **X** or **Swap** at any time to switch between all four heroes. Your stats, location and wallet stay with you. Your ID remembers the last solo hero separately from room selection.
 
@@ -55,7 +61,7 @@ Earn cash in solo from jobs, cases and emergencies. Use **Save & exit**, then jo
 |Quick blast|Click or tap J|
 |Charged blast|Hold the left mouse button or J and release|
 |Protective field|Hold Q or right click|
-|Lift or throw people, vehicles, aircraft and crates|G|
+|Hero ability, including Kai’s Lift and Throw|G|
 |Hand combat and heavy impact|K and R|
 |Join police or crew|1 or 2|
 |Ride, enter, use, drive or leave|E|
@@ -63,7 +69,7 @@ Earn cash in solo from jobs, cases and emergencies. Use **Save & exit**, then jo
 |Map, controls and pause|M, H and P|
 |Cursor capture|V|
 
-On touch screens, move with the stick and drag the scene to turn. Tap Boost once to turn it on or off. Tap Blast for a quick shot, or hold it and slide your thumb to aim. Release at 1.25 seconds for a full shockwave using 30 XP. The wave hits opponents and pushes loose objects in front of you. Tap the mission panel to face your destination. Tap the map to select a destination. Travel now jumps to the selected location. The map also lets you try a rare event immediately.
+On touch screens, move with the stick and drag the scene to turn. Tap Boost once to turn it on or off. Tap Blast for a quick shot, or hold it and slide your thumb to aim. Release at 1.25 seconds for a full sphere using 30 XP. Kai’s wave pushes loose objects in front of you. Tap the mission panel to face your destination. Tap the map to select a destination. Travel now jumps to the selected location. The map also lets you try a rare event immediately.
 
 ## Driving and encounters
 
@@ -83,11 +89,11 @@ Completed progress, wallet, bank, stats and location are saved to your player ID
 
 Hover and ordinary flight are free. Boosted flight uses 12 stamina per second and sprinting uses 6. A regular strike costs 9 stamina and a heavy punch costs 24 stamina plus 10 XP. Shield, Lift and Blast also spend XP. Both gauges replenish during a break. Taxi fares award 20 XP, police and crew jobs award 35, and stopping an emergency awards 60. Each base gauge holds up to 100.
 
-Aim for the mint Lift label. Press G or tap Lift to pick up a person, car or crate within 46 metres. Use it again to throw. Aircraft have a 92 metre lift range. Holding an object drains XP. Hurting civilians lowers reputation and attracts police. Knocked-down civilians recover over time.
+As Kai, aim for the mint Lift label. Press G or tap Lift to pick up a person, car or crate within 46 metres. Use it again to throw. Aircraft have a 92 metre lift range. Holding an object drains XP. Hurting civilians lowers reputation and attracts police. Knocked-down civilians recover over time.
 
 ## Air traffic
 
-Three helicopters and two airplanes circle the city. Use the map to track a flight or select Ride now. You can also fly within 19 metres and press E or tap Ride. Kai sits on the helicopter step or airplane wing while you look around. The pilot flies the route. Press E or F, or tap Leave, to hover nearby. Lift an aircraft for 24 XP, then throw it with G or Blast. Damaged aircraft smoke, fall when disabled and are replaced after impact.
+Three helicopters and two airplanes circle the city. Use the map to track a flight or select Ride now. You can also fly within 19 metres and press E or tap Ride. Your hero sits on the helicopter step or airplane wing while you look around. The pilot flies the route. Press E or F, or tap Leave, to hover nearby. As Kai, lift an aircraft for 24 XP, then throw it with G or Blast. Damaged aircraft smoke, fall when disabled and are replaced after impact.
 
 ## Building damage
 

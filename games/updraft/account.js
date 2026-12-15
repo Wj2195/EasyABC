@@ -1,12 +1,34 @@
 // The browser identity is only a transport credential. An Updraft login binds
-// this tab's device session to a player in the private database schema.
+// this browser's device session to a player in the private database schema.
 const api='https://rygtjnzccemtpkjellgs.supabase.co'
 export const key='sb_publishable_WQibr98hDPjOIVqA0twL1g_OVUxgynh'
 const authKey='updraft.device.v1'
 const read=(s,k)=>{try{return JSON.parse(s.getItem(k))}catch{return null}}
 const write=(s,k,v)=>{try{v==null?s.removeItem(k):s.setItem(k,JSON.stringify(v));return true}catch{return false}}
 let session=null,refreshTask=null
-try{session=read(sessionStorage,authKey)}catch{}
+const savedSession=()=>{try{return read(localStorage,authKey)}catch{return null}}
+let persisted=savedSession()
+try{session=persisted||read(sessionStorage,authKey)}catch{session=persisted}
+function remember(){
+ // Store the renewable session only after the player ID has been verified.
+ if(!session)return
+ try{
+   if(write(localStorage,authKey,session)){
+     persisted=session
+     try{write(sessionStorage,authKey,null)}catch{}
+   }
+ }catch{}
+}
+globalThis.addEventListener?.('storage',e=>{
+ if(e.key!==authKey&&e.key!==null||!persisted)return
+ let next=savedSession()
+ if(next?.owner===persisted.owner&&next?.device===persisted.device&&next){
+    session=persisted=next
+ }else{
+    session=persisted=null
+    location.reload()
+ }
+})
 export async function passwordProof(id,password){
  const enc=new TextEncoder()
  const seed=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits'])
@@ -22,7 +44,7 @@ async function post(path,data,token,keepalive=false){
    let json=await res.json().catch(()=>null)
    if(!res.ok){
      if(res.status===429)throw Error('Please wait a minute before trying again.')
-     if(res.status===401||json?.error_code==='refresh_token_not_found')throw Error('Sign in again.')
+     if(res.status===401||['refresh_token_not_found','refresh_token_already_used','session_not_found'].includes(json?.error_code))throw Error('Sign in again.')
      if(path.startsWith('/auth'))throw Error('Player service unavailable. Please retry.')
      throw Error('Could not reach the game server. Try again.')
    }
@@ -34,18 +56,40 @@ async function post(path,data,token,keepalive=false){
  }finally{clearTimeout(timer)}
 }
 function storeSession(s){
- session=s?{access_token:s.access_token,refresh_token:s.refresh_token,expires:Date.now()+s.expires_in*1000}:null
+ const was=persisted
+ session=s?{access_token:s.access_token,refresh_token:s.refresh_token,expires:Date.now()+s.expires_in*1000,
+    device:session?.device||crypto.randomUUID(),owner:session?.owner}:null
+ if(!session&&was){
+    if(savedSession()?.device===was.device)try{write(localStorage,authKey,null)}catch{}
+    persisted=null
+ }else if(was&&session?.owner){remember();return}
  try{write(sessionStorage,authKey,session)}catch{}
 }
 export async function token(create=false){
  if(!session&&!create)throw Error('Sign in again.')
  if(session?.expires>Date.now()+90000)return session.access_token
  if(!refreshTask){
-  const s=session
-  refreshTask=post(s?'/auth/v1/token?grant_type=refresh_token':'/auth/v1/signup',s?{refresh_token:s.refresh_token}:{data:{}})
-   .then(data=>{if(s===session)storeSession(data)})
-   .catch(e=>{if(s===session&&e.message==='Sign in again.')storeSession(null);throw e})
-   .finally(()=>{refreshTask=null})
+  const renew=async()=>{
+    if(persisted){
+      const latest=savedSession()
+      if(!latest||latest.device!==persisted.device||latest.owner!==persisted.owner)throw Error('Sign in again.')
+      session=persisted=latest
+    }
+    if(session?.expires>Date.now()+90000)return
+    const s=session
+    if(!s&&!create)throw Error('Sign in again.')
+    try{
+      let data=await post(s?'/auth/v1/token?grant_type=refresh_token':'/auth/v1/signup',s?{refresh_token:s.refresh_token}:{data:{}})
+      if(s===session)storeSession(data)
+    }catch(e){
+      const other=persisted&&savedSession()
+      if(other&&other.device===s?.device&&other.refresh_token!==s.refresh_token){session=persisted=other;return}
+      if(s===session&&e.message==='Sign in again.')storeSession(null)
+      throw e
+    }
+  }
+  const lock=globalThis.navigator?.locks
+  refreshTask=(lock?lock.request('updraft-session',renew):renew()).finally(()=>refreshTask=null)
  }
  await refreshTask
  if(!session)throw Error('Sign in again.')
@@ -59,6 +103,11 @@ export const account={id:'',rev:0,save:null,status:'',pending:null,conflict:fals
 function status(s){account.status=s;account.change()}
 function cacheKey(){return 'updraft.pending.'+account.id}
 function use(data){
+ if(session){
+   session.owner=data.id
+   session.device??=crypto.randomUUID()
+   remember()
+ }
  Object.assign(account,{id:data.id,save:data.save,rev:data.rev,pending:null,conflict:false})
  const old=read(localStorage,cacheKey())
  if(old?.save&&old.rev===data.rev){
