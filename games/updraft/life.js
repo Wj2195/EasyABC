@@ -14,7 +14,7 @@ export function initLife(){
   for(let k=0;k<limit;k++){
     let type=rand()<.069?'taxi':rand()<.038?'patrol':'normal'
     let along=-E+(k+.26+rand()*.49)*2*E/limit
-    let street=i*L+(lane?5.96:2.1)*dir*(axis?-1:1)
+    let street=i*L+(lane?5.24:1.81)*dir*(axis?-1:1)
     let o={kind:'car',type,along,axis,dir,street,lane,speed:10,cruise:lane?9.4:13.8,pos:axis?V(street,.042,along):V(along,.042,street),face:axis?(dir==1?Math.PI:0):dir*Math.PI/2,color:carColor(type),variant:rand()<.32?1:0}
     vehicles.push(o);items.push(o)
   }
@@ -24,7 +24,7 @@ export function initLife(){
  }
  for(let pos of props)items.push({pos,home:pos.clone(),face:rand()*.25,kind:'crate'})
  for(let i=0;i<264;i++){
-  let o={phase:rand()*4,sign:rand()<.5?-1:1,pace:1+rand()*.92,step:rand()*9,pos:V(1e4,0,1e4),height:.88+rand()*.19,skin:floor(rand()*3),shirt:choose(fashion),pants:choose([0x2a3448,0x6d6553,0x3e363d,0x222736])}
+  let o={name:['Ari','Farah','Ben','Rin','Hana','Zee','Luca','Jin','Emi','Jae','Noor','Sam'][i%12],id:i,phase:rand()*4,sign:rand()<.5?-1:1,pace:1+rand()*.92,step:rand()*9,pos:V(1e4,0,1e4),height:.88+rand()*.19,skin:floor(rand()*3),shirt:choose(fashion),pants:choose([0x2a3448,0x6d6553,0x3e363d,0x222736])}
   people.push(o)
  }
 }
@@ -36,12 +36,27 @@ function resetPed(o,p){
  o.phase=abs(dx)>abs(dz)?dx>0?1.5+dz/(2*o.r):3.5-dz/(2*o.r):dz<0?.5+dx/(2*o.r):2.5-dx/(2*o.r)
  o.phase=(o.phase+4)%4
 }
+export function neighbour(p){
+ let near=null,best=2.94
+ for(let o of people){let d=o.pos.distanceTo(p);if(!o.flee&&d<best){near=o;best=d}}
+ return near
+}
+export function talk(g,o){
+ let line
+ if(g.morale>=32)line=['You stopped that crew. My sister was at the bank. Thank you.','You still pay for lunch? I thought heroes ate for free.','I saw you up there. The whole block was cheering.'][o.id%3]
+ else if(g.morale<=-21)line=['I don’t want trouble. Keep walking.','I saw what you did to those officers. Stay away.','They’re looking for the kid in the orange jacket.'][o.id%3]
+ else line=['Someone floats near the Central Park pond after nine. Is that a friend of yours?','The yellow taxis pay on delivery. Stop inside the ring.','Bank your cash at Meridian. Hospital bills can empty your pockets.','Hold your shield when you see them closing in.','If you need a bed, Cloud Nine gives you eight hours for free.','The drivers can see you. Don’t jump in front of a taxi.','A hot meal at Daylight is only $12.','People saw lights over the harbour. Three of them, moving together.'][o.id%8]
+ g.note(o.name+'   /   '+line,5.2);o.pause=g.t+5;sfx('click')
+}
 function stroll(o,dt,g){
  let p=g.p.pos
  if(horizontal(p,o.pos)>175)resetPed(o,p)
  let frightened=(g.noise>0&&horizontal(o.pos,g.noiseAt)<24)||(g.heat>1&&p.y<4&&horizontal(o.pos,p)<10)
  if(frightened)o.flee=3.7
- if(o.flee>0)o.flee-=dt
+ if(o.flee>0)o.flee=max(0,o.flee-dt)
+ if(!o.flee&&o.pause>g.t&&horizontal(o.pos,p)<6){
+   o.move=0;o.face=Math.atan2(p.x-o.pos.x,o.pos.z-p.z);return
+ }
  let speed=o.pace*(o.flee>0?2.37:1)
  o.phase=(o.phase+4+o.sign*dt*speed/(2*o.r))%4
  o.step+=dt*(speed*2.5+2.1);o.move=min(1,.39*speed+.1)
@@ -58,12 +73,21 @@ export function traffic(g,dt){
   let cross=nearest(o.along),d=(cross-o.along)*o.dir
   let signal=(floor(g.t/8)+Math.round(o.street/L)+Math.round(cross/L))%2
   let leading=horizontal(p,o.pos),near=leading<120
-  let stop=(abs(signal)==o.axis&&d>13.9&&d<27)
+  let stop=(abs(signal)==o.axis&&d>13.3&&d<18.2)
   if(near&&p.y<2.12){
     let d=(o.axis?p.z-o.pos.z:p.x-o.pos.x)*o.dir
     if(abs((o.axis?p.x:p.z)-o.street)<1.95&&d>0&&d<11){stop=true;if(d<6&&o.speed>6&&g.honk<0){sfx('horn',.66);g.honk=4}}
   }
   if(near){
+   let a=g.incident
+   if(a){
+    let c=a.patrol.pos,forward=(o.axis?c.z-o.pos.z:c.x-o.pos.x)*o.dir
+    if(abs((o.axis?c.x:c.z)-o.street)<2.32&&forward>0&&forward<10)stop=true
+    for(let b of a.team)if(b.hp>0){
+     let dd=(o.axis?b.pos.z-o.pos.z:b.pos.x-o.pos.x)*o.dir
+     if(abs((o.axis?b.pos.x:b.pos.z)-o.street)<1.34&&dd>0&&dd<8.5)stop=true
+    }
+   }
    for(let b of vehicles){
     if(b.street!==o.street||b.axis!==o.axis||b.held||b.thrown||b===o)continue
     let dd=(b.along-o.along)*o.dir
@@ -91,6 +115,16 @@ export function drawLife(g){
  }
  for(let cab of cabs)if(horizontal(cab.pos,p)<R)car(cab,t)
  if(g.p.pos.y<129)for(let o of people)if(horizontal(p,o.pos)<(R==185?66:108))person(o,t)
+ if(p.y<80){
+  let X=Math.round(p.x/L),Z=Math.round(p.z/L)
+  for(let ix=max(-N,X-1);ix<=min(N,X+1);ix++)for(let iz=max(-N,Z-1);iz<=min(N,Z+1);iz++){
+   let red=abs((floor(t/8)+ix+iz)%2)
+   for(let a of [-1,1])for(let v of [0,1]){
+    let stop=v===red,wait=!stop&&t%8>6.87,bulb=stop?0xff3926:wait?0xffb52d:0x65ffba
+    light(ix*L+(v?4.91:10.48)*a,stop?5.21:wait?4.92:4.63,iz*L+(v?-10.48:4.91)*a,bulb,.158)
+   }
+  }
+ }
  if(g.drive&&g.ride){
    let q=g.ride.dest
    for(let j=0;j<14;j++)light(q.x+3.4*sin(tau*j/14),.37+.23*sin(t*3),q.z+3.4*cos(tau*j/14),0xffce41,.176)

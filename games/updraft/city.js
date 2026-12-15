@@ -138,8 +138,25 @@ function forest(){
     m.setMatrixAt(idx,a.matrix);m.setColorAt(idx++,new T.Color(c))
    }
  }
+ m.frustumCulled=false
+ let transforms=m.instanceMatrix.array.slice(),tones=m.instanceColor.array.slice(),lastX=-2000,lastZ=-2000
  city.add(m)
+ updateForest=(p)=>{
+   if(hypot(lastX-p.x,lastZ-p.z)<32)return
+   lastX=p.x;lastZ=p.z
+   let count=0
+   trees.forEach((tree,i)=>{
+    let d=(tree.x-p.x)**2+(tree.z-p.z)**2
+    if(d>340**2)return
+    let offset=i*3+(d<154**2?0:1),n=d<154**2?3:1
+    m.instanceMatrix.array.set(transforms.subarray(offset*16,(offset+n)*16),count*16)
+    m.instanceColor.array.set(tones.subarray(offset*3,(offset+n)*3),count*3)
+    count+=n
+   })
+   m.count=count;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true
+ }
 }
+let updateForest=()=>{}
 function street(D,x,z,s,across){
  let l=across?x:x+s*2.15,m=across?z+s*2.15:z
  D.pipe([x,0,z],[x,6.65,z],.106,0x313b46,0,5,.064)
@@ -225,6 +242,16 @@ export function makeCity(){
       if(!hub||u!=0)plant(D,x+41*s,z+u,4+rand()*3)
       if(!hub||u!=0)plant(D,x+u,z+41*s,4+rand()*3)
      }
+     // Each street corner carries a working traffic head above the near lanes.
+     for(let axis of [0,1]){
+       let x0=x+s*L/2,z0=z+s*(axis?-1:1)*L/2
+       let ox=x0-10.61*s,oz=z0+(axis?10.61:-10.61)*s
+       let dx=x0-(axis?4.91:10.69)*s,dz=z0+(axis?10.69:-4.91)*s
+       D.pipe([ox,.15,oz],[ox,5.66,oz],.106,0x39414b,0,6,.077)
+       D.pipe([ox,5.55,oz],[dx,5.55,dz],.073,0x39414b,0,6)
+       D.box(dx,4.41,dz,axis?.48:.29,1.17,axis?.29:.48,0x191f24)
+       D.box(ox,3.68,oz,.44,.72,.44,0x253741)
+     }
      street(D,x+42*s,z+16,s,false);street(D,x+42*s,z-23,s,false)
      street(D,x-16,z+42*s,s,true);street(D,x+23,z+42*s,s,true)
      D.box(x+s*40,.16,z+12,1.14,1.17,.85,0x325261)
@@ -278,6 +305,7 @@ export function darken(first=false){
 export function visibility(p,range,indoors){
  city.visible=!indoors
  if(indoors)return
+ updateForest(p)
  for(let b of blocks){
   let d=hypot(p.x-b.x,p.z-b.z)
   b.mesh.visible=d<range*1.5

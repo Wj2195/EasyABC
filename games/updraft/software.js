@@ -28,7 +28,7 @@ export function software(canvas){
  let x=new Float32Array(65536),y=new Float32Array(65536),z=new Float32Array(65536),s=new Float32Array(65536),t=new Float32Array(65536)
  let contact=[]
  function size(W,H){
-   let f=min(zoom,Math.sqrt((zoom<.75?265000:zoom>1.08?580000:411000)/W/H))
+   let f=min(zoom,Math.sqrt((zoom<.75?316000:zoom>1.08?740000:470000)/W/H))
    canvas.width=w=Math.max(64,Math.round(W*f));canvas.height=h=Math.max(64,Math.round(H*f));hw=w*.5;hh=h*.5
    image=context.createImageData(w,h);pixels=new Uint32Array(image.data.buffer);depth=new Float32Array(w*h)
  }
@@ -199,7 +199,10 @@ export function software(canvas){
         let j=i*16+12,X=a[j]-cam.x,Y=a[j+1]-cam.y,Z=a[j+2]-cam.z
         if(X*X+Y*Y+Z*Z>limit*limit)continue
         point.set(a[j],a[j+1],a[j+2])
-        if(!clip.containsPoint(point)&&X*X+Y*Y+Z*Z>110)continue
+        if(!clip.containsPoint(point)&&X*X+Y*Y+Z*Z>225){
+          let r=plant?5.5:3.4
+          if(clip.planes.some(plane=>plane.distanceToPoint(point)< -r))continue
+        }
         m.getMatrixAt(i,instance);model.multiplyMatrices(m.matrixWorld,instance)
         if(m.instanceColor)m.getColorAt(i,tint);else tint.set(0xffffff)
         geometry(m,model,byte(tint.r)/255,byte(tint.g)/255,byte(tint.b)/255)
@@ -237,7 +240,7 @@ export function software(canvas){
     }else if(e[15]>.16){
       let r=clamp(F*m.scale.x/e[15],1,hw),x=hw+hw*e[12]/e[15],y=hh-hh*e[13]/e[15]
       if(m.isSprite){
-       if(m.material.opacity<=.001)continue
+       if(m.material.opacity<=.001||x+r<0||y+r<0||x-r>w||y-r>h)continue
        let grad=context.createRadialGradient(x,y,0,x,y,r*.58)
        grad.addColorStop(0,color);grad.addColorStop(.24,color+'73');grad.addColorStop(1,color+'00')
        context.fillStyle=grad;context.fillRect(x-r,y-r,2*r,2*r)

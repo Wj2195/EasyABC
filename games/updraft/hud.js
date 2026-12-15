@@ -1,5 +1,5 @@
-import {camera,V,STEP as L,N,EDGE as E,clamp,mix,abs,sin,cos,tau,floor,min,max,hypot} from './engine.js'
-import {buildings,parks,places,trace,district} from './city.js'
+import {camera,U,V,STEP as L,N,EDGE as E,clamp,mix,abs,sin,cos,tau,floor,min,max,hypot} from './engine.js'
+import {buildings,parks,places,trace,district,lamps} from './city.js'
 import {cabs,taxiHere,horizontal} from './life.js'
 import {target} from './story.js'
 import {marker,when,clock,context} from './play.js'
@@ -76,9 +76,43 @@ function point(p,txt,col,clamped=false){
  }
  label(clamp(x,55,w-55),y-25,txt,col)
 }
+function optics(g){
+ const sun=U.sun.value,day=U.day.value,weather=1-U.gloom.value
+ let cam=camera.position
+ ctx.save();ctx.globalCompositeOperation='screen'
+ const halo=(x,y,r,c,a)=>{
+   let gradient=ctx.createRadialGradient(x,y,0,x,y,r)
+   gradient.addColorStop(0,c);gradient.addColorStop(.25,c+'72');gradient.addColorStop(1,c+'00')
+   ctx.fillStyle=gradient;ctx.globalAlpha=clamp(a);ctx.fillRect(x-r,y-r,r*2,r*2)
+ }
+ if(sun.y>.0&&day>.24&&weather>.36){
+   const loc=cam.clone().addScaledVector(sun,1400)
+   let [x,y,behind]=project(loc)
+   if(!behind&&x>-.18*w&&x<1.18*w&&y>-.15*h&&y<h&&!trace(cam,loc).hit){
+     let a=day*weather*.48
+     halo(x,y,.235*h,'#ffbc71',a)
+     halo(x,y,.058*h,'#fff5bf',a+.22)
+     halo(w*.6-x*.2,h*.6-y*.2,.051*h,'#5ddabf',a*.179)
+     halo(w*.76-x*.52,h*.76-y*.52,.1*h,'#ffb879',a*.127)
+   }
+ }
+ if(day<.76&&cam.y<43){
+   let strength=1-day*.99
+   for(let [x,y,z] of lamps){
+    if(abs(x-cam.x)>72||abs(z-cam.z)>72)continue
+    let pt=V(x,y,z),[X,Y,behind]=project(pt)
+    if(behind||X<0||X>w||Y<0||Y>h||trace(cam,pt).hit)continue
+    let size=clamp(h*1.3/pt.distanceTo(cam),8,95)
+    halo(X,Y,size*.83,'#ffb664',strength*.49)
+    halo(X,Y,size*.26,'#fff5c1',strength*.96)
+   }
+ }
+ ctx.restore()
+}
 function markWorld(g,m){
  let p=g.p,lock=target(g),dist=m?.pos.distanceTo(p.pos)
  ctx.clearRect(0,0,w,h)
+ if(!g.room)optics(g)
  if(!g.room&&!g.drive){
   let col=p.guard?'#77fff3':g.reticle>0?'#ffb887':'#ffffff'
   let x=w/2,y=h/2
@@ -166,7 +200,7 @@ function prompts(g){
  if(b){
   tag='Indoors';title=b.name;body=b.about+' Walk to the glass doors to leave.'
  }else if(g.drive){
-  tag='Taxi shift';title=g.ride.onboard?'Drop off  ·  $'+g.ride.fare:'Pick up passenger';body='Stop at the yellow ring. Brake with Space or Down.'
+  tag='Taxi shift';title=g.ride.onboard?'Drop off  ·  $'+g.ride.fare:'Pick up passenger';body=g.touch?'Stop in the yellow ring. Hold Brake to slow down.':'Stop in the yellow ring. Hold Space to brake.'
  }else if(g.waypoint){
   tag='Waypoint';title=g.waypoint.label;body='Follow the mint marker. Open the map to change course.'
  }else if(g.event){

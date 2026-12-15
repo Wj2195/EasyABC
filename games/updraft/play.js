@@ -1,8 +1,8 @@
 import {T,V,scene,camera,U,EDGE,nearest,mix,damp,turn,max,min,hypot,abs,cos,sin,floor,clamp} from './engine.js'
 import {trace,solidAt,places,district} from './city.js'
 import {sfx,mixSound} from './sound.js'
-import {resetObject,startIncident,startEvent,action,join,tickStory,clearStory,forward,ghostSite} from './story.js'
-import {traffic,taxiHere,horizontal,takeCab,leaveCab,driving} from './life.js'
+import {resetObject,startIncident,startEvent,action,join,tickStory,clearStory,forward,ghostSite,enemies} from './story.js'
+import {traffic,taxiHere,horizontal,takeCab,leaveCab,driving,neighbour,talk} from './life.js'
 import {indoorCollision,showRoom} from './interiors.js'
 import {ring,burst} from './fx.js'
 const saveID='easyabc.updraft.1'
@@ -66,17 +66,26 @@ export function route(g,id,warp){
  let a=places.find(x=>x.id===id),cab=taxiHere(g.p.pos),dest,label,yaw=0,height=0,at
  if(a){dest=a.door;label=a.name;yaw=Math.PI;at=dest.clone().add(V(0,0,-3.18))}
  else if(id==='taxi'){dest=cab.pos;label='Taxi';at=dest.clone().add(V(2.3,0,0));yaw=-Math.PI/2}
- else if(id==='crime'&&g.incident){dest=g.incident.pos;label=g.incident.title;at=dest.clone().add(V(-1,0,17));height=6.5}
+ else if(id==='crime'&&g.incident){dest=g.incident.pos;label=g.incident.title;at=dest.clone().add(V(-1,0,dest.z>700?-17:17));height=6.5;yaw=dest.z>700?Math.PI:0}
  else if(id==='ghost'){dest=ghostSite;label='Park spirit';at=dest.clone().add(V(0,0,7))}
- else if(id==='event'&&g.event){dest=g.event.targets.find(o=>o.hp>0)?.pos;label='Emergency';if(!dest)return;at=dest.clone().add(V(0,0,41));height=dest.y+7}
+ else if(id==='event'&&g.event){dest=g.event.targets.find(o=>o.hp>0)?.pos;label='Emergency';if(!dest)return;at=dest.clone().add(V(0,0,41));height=dest.y+7;if(solidAt(at.x,at.z)?.h>height-2)at.x=nearest(at.x)}
  else return
- if(warp){travel(g,at,yaw,height);g.note(label+'   /   '+(a?'Use the entrance':id==='taxi'?'Start a shift':id==='crime'?'Pick a side':'Arrived'))}
+ if(warp){travel(g,at,yaw,height);if(id==='crime'||id==='event')align(g);g.note(label+'   /   '+(a?'Use the entrance':id==='taxi'?'Start a shift':id==='crime'?'Pick a side':'Arrived'))}
  else{g.waypoint={pos:dest,label};g.note('Waypoint   /   '+label)}
 }
 export function align(g){
  let m=marker(g)
  if(!m)return
- let v=m.pos.clone().sub(g.p.pos)
+ let to=m.pos
+ if(!g.drive&&!g.waypoint&&!g.room&&(g.event||g.incident?.side)){
+  let best=Infinity
+  for(let o of enemies(g)){
+   if(g.event&&!o.model)continue
+   let d=g.p.pos.distanceTo(o.pos)
+   if(d<best&&!trace(g.p.pos.clone().add(V(0,1,0)),o.pos.clone().add(V(0,1,0))).hit){to=o.pos;best=d}
+  }
+ }
+ let v=to.clone().sub(g.p.pos)
  g.p.yaw=Math.atan2(v.x,-v.z);g.p.pitch=clamp(Math.atan2(-v.y,hypot(v.x,v.z)),-1.17,1.18);g.lookTime=g.t
 }
 export function context(g){
@@ -87,11 +96,13 @@ export function context(g){
  if(a)return {id:'enter',label:'Enter '+a.name,a}
  let cab=taxiHere(p.pos,5)
  if(cab)return {id:'cab',label:'Drive taxi',cab}
+ if(!p.fly&&p.grounded&&p.vel.length()<2){let npc=neighbour(p.pos);if(npc)return {id:'talk',label:'Talk to '+npc.name,npc}}
 }
 export function interact(g){
  let c=context(g)
  if(!c){g.note('Get close to a marked door or parked taxi');return}
  let p=g.p
+ if(c.id==='talk')return talk(g,c.npc)
  if(c.id==='leave')return leaveCab(g)
  if(c.id==='cab'){release(g);g.waypoint=null;takeCab(g,c.cab);return}
  if(c.id==='service')return g.open('service')
@@ -189,7 +200,11 @@ export function tick(g,dt,k){
    g.weather=w[floor(Math.random()*w.length)];g.nextWeather=g.t+85+Math.random()*105;g.note('Weather   /   '+g.weather)
  }
  g.shake=damp(g.shake,0,7,dt)
- p.guard=!!(k.shield&&!g.room&&!g.drive&&p.power>3)
+ let guarding=p.guard
+ if(!k.shield)p.drained=false
+ if(p.power<=3)p.drained=true
+ p.guard=!!(k.shield&&!g.room&&!g.drive&&!p.drained)
+ if(!guarding&&p.guard)sfx('guard')
  p.power=clamp(p.power+dt*(p.guard?-10:p.held?-4.2:g.cool>.09?0:15),0,100)
  if(!g.room){
    p.hunger=max(0,p.hunger-dt*(.107+(k.boost?.091:0)))
@@ -217,11 +232,13 @@ export function tick(g,dt,k){
 }
 export function follow(g,dt){
  let p=g.p,spd=p.vel.length(),focus=p.pos.clone(),dir=forward(p)
- focus.y+=g.drive?1.51:g.room?1.31:p.fly?1.32:1.43
+ focus.y+=g.drive?1.51:g.room?1.31:p.fly?1.27:1.39
  let span=(g.drive?7.7:g.room?3.17:p.fly?4.42+min(2.55,spd*.041):3.47)*p.zoom
  if(camera.aspect<1)span*=1.23
  let goal=focus.clone().addScaledVector(dir,-span)
- let strafe=(g.drive?0:g.room?.29:.43)
+ const fighting=g.event||g.pursuit.length||g.incident&&p.pos.distanceTo(g.incident.pos)<74
+ let offset=g.drive?0:g.room?.29:fighting?1.17:p.fly?.62:.68
+ let strafe=g.shoulder=damp(g.shoulder??offset,offset,8,dt)
  goal.addScaledVector(V(cos(p.yaw),0,sin(p.yaw)),strafe)
  goal.y=max(.42,goal.y)
  if(!g.room){

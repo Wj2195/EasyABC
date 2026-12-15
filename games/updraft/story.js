@@ -193,9 +193,20 @@ function fight(g,o,dt){
  if(o.hp<=0)return
  let d=horizontal(goal,o.pos),v=goal.clone().sub(o.pos).setY(0).normalize()
  let pace=opponent&&d>4.3?min(5.4,(d-4.2)*1.2):0
+ if(opponent&&d<17&&d>4.4){
+   let circle=sin(g.t*1.6+o.home.x)*.51
+   v.set(v.x-v.z*circle,0,v.z+v.x*circle).normalize()
+ }
  if(!opponent){
    pace=d>1.4?2:0
-   if(!pace)v=V(0,0,o.role==='police'?-1:1)
+   if(!pace){
+    v=V(0,0,o.role==='police'?-1:1)
+    if(!active&&dist<70){
+      let offset=sin(g.t*1.05+o.home.x)*.72
+      o.pos.x=damp(o.pos.x,o.home.x+offset,4,dt)
+      o.move=.26
+    }
+   }
  }
  if(d<2&&opponent)pace=-.89
  if(o.stun>0)pace=0
@@ -218,7 +229,7 @@ export function startEvent(g,type){
  let p=g.p.pos,targets=[],isRock=type==='meteor'
  let x=clamp(nearest(p.x),-E+106,E-106),z=clamp(nearest(p.z)-L,-E+106,E-106)
  if(isRock){
-   targets.push({role:type,hp:188,pos:V(x,284,z),model:meteor()})
+   targets.push({role:type,hp:188,pos:V(x-27,284,z),model:meteor()})
  }else{
    for(let i=0;i<3;i++)targets.push({role:type,hp:103,pos:V(x,64+i*16,z+i*23),model:alien(),cool:4+i})
  }
@@ -289,7 +300,7 @@ export function tickStory(g,dt){
    if(a.age>155&&!g.event)closeCase(g,false)
  }
  if((g.heat>=1.75||g.morale< -42)&&g.t>g.nextPursuit&&g.pursuit.length<2&&!g.drive&&p.pos.y<12&&!a?.side){
-   g.nextPursuit=g.t+19
+   g.nextPursuit=g.t+19;g.heat=max(g.heat,1)
    let X=nearest(p.pos.x)+6,Z=clamp(p.pos.z+22,-E,E)
    let o={role:'police',pursuit:true,home:V(X,.16,Z),pos:V(X,.16,Z),face:0,step:0,move:0,skin:3,shirt:0x264982,attack:0,hp:94,cool:2.7,impulse:V(),stun:0}
    g.pursuit.push(o);g.note('Police pursuit   /   Break away or take to the sky')
