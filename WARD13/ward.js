@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
 import {rng,clear} from './plan.js?v=4.5'
-import {field} from './film.js?v=4.5'
+import {field} from './film.js?v=4.6'
 const {PI:p,sin,cos}=Math, side=p/2, F=0x485457, bone=0xbcb69f, mint=0x55776f, rust=0x6d3828, steel=0x899698, iron=0x273638, black=0x141b1b, red=0x8c2921
 const cube=new T.BoxGeometry(),quad=new T.PlaneGeometry(),rod=new T.CylinderGeometry(1,1,1,10),ring=new T.TorusGeometry(1,.084,5,27)
 const xyz=(x,y,z)=>new T.Vector3(x,y,z)

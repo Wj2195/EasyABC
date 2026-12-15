@@ -409,7 +409,7 @@ export async function assets(){
 const bind=values=>Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]))
 export class Lens{
  constructor(el,art,settings){
-   this.art=art;this.r=new T.WebGLRenderer({canvas:el,antialias:false,powerPreference:'high-performance'})
+   this.canvas=el;this.art=art;this.r=new T.WebGLRenderer({canvas:el,antialias:false,powerPreference:'high-performance'})
    const r=this.r;r.setClearColor(0x0a1316);r.autoClear=true
    this.camera=new T.PerspectiveCamera(69,1,.04,65);this.camera.rotation.order='YXZ'
    this.reflected=this.camera.clone()
@@ -434,7 +434,7 @@ export class Lens{
    const r=this.r,q=this.settings.quality
    this.frame=1
    this.ultra=q==='Ultra';this.lite=q==='Low'||!!this.economy
-   const w=innerWidth,h=innerHeight,s=Math.min(devicePixelRatio,Math.sqrt((this.lite?950000:this.ultra?3750000:1720000)/(w*h)))*this.scale
+   const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight,s=Math.min(devicePixelRatio,Math.sqrt((this.lite?950000:this.ultra?3750000:1720000)/(w*h)))*this.scale
    r.setSize(Math.max(2,Math.floor(w*s)),Math.max(2,Math.floor(h*s)),false)
    const size=this.u.pixels.value;r.getDrawingBufferSize(size)
    this.camera.aspect=w/h;this.camera.updateProjectionMatrix()

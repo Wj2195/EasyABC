@@ -1,6 +1,6 @@
 # WARD 13 · The Awakening
 
-[Play at Saint Mercy Hospital](https://wj2195.github.io/EasyABC/WARD13/play.html?v=4.5)
+[Play at Saint Mercy Hospital](https://wj2195.github.io/EasyABC/WARD13/play.html?v=4.6)
 
 A single-player, first-person survival horror game for WebGL 2 browsers. Patient 013 wakes in a shuttered hospital. Retrieve the wristband and floor plans, find the security card, descend to Records, restore power and get out through the ambulance bay. Three optional case files change the ending.
 
@@ -16,6 +16,8 @@ A single-player, first-person survival horror game for WebGL 2 browsers. Patient
 | Hide by a bed, cart or locker | H | Crossed eye |
 | Hold breath while hidden | Space | Hold breath |
 | Map, inventory or pause | M, I, P or Esc | Upper right controls |
+
+On phones, the game fills a landscape stage as soon as it opens. Entering the ward requests fullscreen and landscape orientation where available. When the browser keeps the screen upright, the game rotates its own view and corrects joystick and swipe directions. Hold the left stick and tap the labelled actions with the other thumb.
 
 All doors start shut. Face either side and use the interaction control to slide a door open or closed. Keep the opening clear. A shut door blocks sight and delays the hunter. Find the card for the north stairwell and restore power for the south ambulance shutter. Walk through the opening to change floors or finish. The stair door shuts after crossing. Checkpoints preserve open doors and moved furniture.
 

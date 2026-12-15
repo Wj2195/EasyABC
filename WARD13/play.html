@@ -8,7 +8,7 @@
 <title>WARD 13 — The Awakening · EasyABC</title>
 <link rel="preload" href="./media/mercy.webp" as="image">
 <link rel="preload" href="./media/bebas-neue.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./style.css?v=4.1">
+<link rel="stylesheet" href="./style.css?v=4.6">
 </head>
 <body>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -38,6 +38,10 @@
   <symbol id="throw" viewBox="0 0 24 24"><path d="M8 12l4 4-4 6-5-4zM8 12l4-2 3-5 3 2-4 5-2 4M2 9q3-8 10-7"/></symbol>
  </defs>
 </svg>
+<script>
+if(matchMedia('(pointer: coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(pointer: fine)').matches))document.body.classList.add('touch');
+</script>
+<div id="stage">
 <canvas id="game" tabindex="-1" aria-label="Saint Mercy Hospital game"></canvas>
 <section id="menu">
  <div class="poster"></div><div id="motes" aria-hidden="true"></div>
@@ -56,7 +60,7 @@
    </nav>
    <div id="boot" role="status"></div>
  </main>
- <footer><div><svg><use href="#phones"/></svg> Headphones recommended</div><span>EasyABC &nbsp;/&nbsp; v1.1</span></footer>
+ <footer><div><svg><use href="#phones"/></svg> Headphones recommended</div><span>EasyABC &nbsp;/&nbsp; v1.2</span></footer>
 </section>
 <div id="hud" hidden>
  <div id="objective"><div id="place"></div><div id="mission"></div></div>
@@ -69,17 +73,17 @@
  <div id="subtitles"></div>
  <div id="status"></div>
  <div class="quick">
-   <button data-go="map" title="Map"><svg><use href="#map"/></svg><kbd>M</kbd></button>
-   <button data-go="bag" title="Inventory"><svg><use href="#bag"/></svg><kbd>I</kbd></button>
-   <button data-go="pause" title="Pause"><svg><use href="#pause"/></svg><kbd>P</kbd></button>
+   <button data-go="map" title="Map"><svg><use href="#map"/></svg><span class="tapName" aria-hidden="true">Map</span><kbd>M</kbd></button>
+   <button data-go="bag" title="Inventory"><svg><use href="#bag"/></svg><span class="tapName" aria-hidden="true">Bag</span><kbd>I</kbd></button>
+   <button data-go="pause" title="Pause"><svg><use href="#pause"/></svg><span class="tapName" aria-hidden="true">Pause</span><kbd>P</kbd></button>
  </div>
  <div id="touch"><div id="stick"><div></div></div><div id="pad">
-   <button data-go="hide" aria-label="Hide"><svg><use href="#hide"/></svg></button>
-   <button data-go="light" aria-label="Flashlight"><svg><use href="#light"/></svg></button>
-   <button data-go="throw" aria-label="Throw bottle"><svg><use href="#throw"/></svg></button>
-   <button data-go="crouch" aria-label="Toggle crouch"><svg><use href="#crouch"/></svg></button>
-   <button data-go="run" aria-label="Toggle sprint"><svg><use href="#run"/></svg></button>
-   <button data-go="use" aria-label="Interact"><svg><use href="#use"/></svg></button>
+   <button data-go="hide" aria-label="Hide"><svg><use href="#hide"/></svg><span class="tapName" aria-hidden="true">Hide</span></button>
+   <button data-go="light" aria-label="Flashlight"><svg><use href="#light"/></svg><span class="tapName" aria-hidden="true">Light</span></button>
+   <button data-go="throw" aria-label="Throw bottle"><svg><use href="#throw"/></svg><span class="tapName" aria-hidden="true">Throw</span></button>
+   <button data-go="crouch" aria-label="Toggle crouch"><svg><use href="#crouch"/></svg><span class="tapName" aria-hidden="true">Crouch</span></button>
+   <button data-go="run" aria-label="Toggle sprint"><svg><use href="#run"/></svg><span class="tapName" aria-hidden="true">Run</span></button>
+   <button data-go="use" aria-label="Interact"><svg><use href="#use"/></svg><span class="tapName" aria-hidden="true">Use</span></button>
  </div><button id="hold">Hold breath</button></div>
 </div>
 <div id="overlay" hidden><section id="panel" role="dialog" aria-labelledby="heading" aria-modal="true">
@@ -88,10 +92,11 @@
  <h2 id="heading"></h2><div id="content"></div><div id="feedback" role="status"></div>
 </section></div>
 <div id="loading" hidden><div class="hospital"><svg><use href="#pulse"/></svg>Saint Mercy Hospital</div><div class="loader"><b></b></div><span id="loadText">Admitting patient 013</span></div>
+</div>
 <noscript>Enable JavaScript to enter Saint Mercy Hospital.</noscript>
 <script>
 const bootTimer=setTimeout(()=>{document.getElementById('boot').textContent='The ward is taking longer to load. Refresh to retry.'},24000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script>
-<script type="module" src="./game.js?v=4.5"></script>
+<script type="module" src="./game.js?v=4.6"></script>
 </body></html>

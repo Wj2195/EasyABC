@@ -8,7 +8,7 @@ registerHooks({
    export class WebGLRenderer{
     constructor(){this.capabilities={maxSamples:4}}
     setClearColor(){}
-    setSize(w,h){this.w=w;this.h=h}
+    setSize(w,h){this.w=w;this.h=h;globalThis.drawSize=[w,h]}
     getDrawingBufferSize(p){p.set(this.w,this.h)}
     setRenderTarget(){}
     render(s,c){if(!s.isObject3D||!c.isCamera)throw Error('bad draw')}
@@ -19,6 +19,8 @@ registerHooks({
  }
 })
 // Load module under unique specifier to use a renderer test double.
+const mobile=process.argv[2]==='mobile',portrait=process.argv.includes('portrait')
+const locks=[]
 const objs={}
 const button=id=>objs[id]??=new TestElement()
 class TestElement{
@@ -47,6 +49,19 @@ Object.assign(globalThis,{
  localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)},requestAnimationFrame:fn=>queue.push(fn),
  fetch:async url=>({ok:true,arrayBuffer:async()=>fs.readFileSync(new URL('../'+url.slice(2),import.meta.url)).buffer})
 })
+if(mobile){
+ const w=portrait?390:844,h=portrait?844:390
+ Object.assign(globalThis,{innerWidth:w,innerHeight:h})
+ Object.assign(button('game'),{clientWidth:844,clientHeight:390})
+ const light=button('lightButton')
+ light.dataset.go='light';light.closest=()=>button('pad')
+ document.querySelectorAll=q=>q==='[data-go]'?[light]:[]
+ if(!portrait){
+   document.fullscreenEnabled=true
+   document.documentElement={requestFullscreen:async()=>{document.fullscreenElement=document.documentElement}}
+   window.screen={orientation:{lock:async name=>{locks.push(name);if(!document.fullscreenElement)throw Error('Requires fullscreen')}}}
+ }
+}
 let err=false
 console.error=(...args)=>{console.log(...args);err=true}
 await import('../game.js?entry')
@@ -66,15 +81,31 @@ button('bagBtn').onclick();assert.equal(button('heading').textContent,'Inventory
 button('closeBag').onclick();await run(120)
 await key('KeyI');await key('KeyI');await key('KeyF')
 if(process.argv[2]==='mobile'){
+ assert.ok(drawSize[0]>drawSize[1])
+ if(!portrait){assert.ok(document.fullscreenElement);assert.equal(locks.at(-1),'landscape')}
  const pad=button('stick')
  pad.getBoundingClientRect=()=>({width:100,height:100,left:0,top:0})
- pad.onpointerdown({pointerId:1,clientX:50,clientY:0})
+ pad.onpointerdown({pointerId:1,clientX:portrait?100:50,clientY:portrait?50:0})
+ const light=button('lightButton')
+ light.onpointerdown({pointerType:'touch',preventDefault(){}})
+ light.onclick({pointerType:'touch',detail:1})
  await run(180)
  pad.events.pointerup({pointerId:1})
+ const canvas=button('game')
+ canvas.events.pointerdown({pointerId:2,clientX:20,clientY:20})
+ canvas.events.pointermove({pointerId:2,pointerType:'touch',clientX:portrait?20:70,clientY:portrait?70:20})
+ canvas.events.pointerup({pointerId:2,type:'pointerup'})
  await key('KeyP');button('checkpoint').onclick()
  const save=JSON.parse(store.get('ward13.mercy.1'))
  console.log('touch z position',save.z)
- assert.ok(save.z<10)
+ assert.ok(save.z<10);assert.ok(Math.abs(save.x)<.1)
+ assert.ok(Math.abs(save.yaw+.27)<.001);assert.equal(save.light,true)
+ if(portrait){
+   Object.assign(globalThis,{innerWidth:844,innerHeight:390});window.events.resize()
+   pad.onpointerdown({pointerId:3,clientX:50,clientY:0})
+   assert.ok(pad.firstElementChild.style.transform.includes('-74%'))
+   pad.events.pointerup({pointerId:3})
+ }
  button('resume').onclick()
 }
 await run(40);await key('KeyP');button('quit').onclick()

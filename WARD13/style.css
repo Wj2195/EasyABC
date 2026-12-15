@@ -154,3 +154,89 @@ kbd{font:12px var(--mono);padding:3px 7px;border:1px solid #c8dacf4f;color:#eee;
  .touch #message{max-width:58%}
 }
 @media(prefers-reduced-motion:reduce){#motes{display:none}*{transition:none!important}}
+
+/* The whole touch UI, including menus, moves with the WebGL surface. */
+.tapName{display:none}
+.touch #stage{
+ position:fixed;top:0;left:0;width:100vw;height:100vh;width:100dvw;height:100dvh;overflow:hidden;
+ --short:1vmin;--long:1vmax;
+ --edge:max(14px,3vmax,env(safe-area-inset-left),env(safe-area-inset-right));
+ --top:max(8px,env(safe-area-inset-top));--base:max(10px,env(safe-area-inset-bottom));
+}
+@supports(width:1dvmin){.touch #stage{--short:1dvmin;--long:1dvmax}}
+.touch :is(#game,#menu,#hud,#overlay,#loading,.poster,#motes){position:absolute}
+@media(orientation:portrait){
+ .touch #stage{
+   width:100vh;height:100vw;width:100dvh;height:100dvw;left:100%;transform-origin:0 0;transform:rotate(90deg);
+   --edge:max(14px,3vmax,env(safe-area-inset-top),env(safe-area-inset-bottom));
+   --top:max(8px,env(safe-area-inset-right));--base:max(10px,env(safe-area-inset-left));
+ }
+ .touch .poster{background:linear-gradient(90deg,#0205067d,transparent 65%),linear-gradient(0deg,#020506a8,transparent 21%),url(media/mercy.webp) 62% 43% / cover no-repeat}
+}
+.touch header{top:var(--top)}
+.touch .hospital{font-size:10px;letter-spacing:.14em;gap:9px}
+.touch footer{bottom:var(--base);font-size:9px}
+.touch .icons button,.touch #closeBtn{width:46px;height:46px;border-radius:12px}
+.touch .icons{gap:9px}
+.touch .titleBlock{top:51%;bottom:auto;transform:translateY(-50%);left:calc(var(--edge) + 2%);width:clamp(262px,42%,420px)}
+.touch h1{font-size:clamp(58px,min(23 * var(--short),13 * var(--long)),154px)}
+.touch .chapter{font-size:clamp(9px,2.6 * var(--short),14px);width:88%;letter-spacing:.32em}
+.touch nav{width:100%;margin-top:clamp(12px,4.4 * var(--short),36px);grid-template-columns:1fr 1fr;gap:8px}
+.touch nav button,.touch nav button:not(.primary){width:100%;justify-content:center;gap:6px;padding:0 7px;font-size:clamp(17px,5 * var(--short),24px);min-height:clamp(45px,12 * var(--short),60px);margin:0;border-radius:8px}
+.touch nav button:not(.primary){background:#061112a8;color:#e2e7df;border:1px solid #c8d9ce4d}
+.touch nav button:not(.primary):before{display:none}
+.touch #newGame.primary{grid-column:1/-1}
+.touch #overlay{padding:var(--top) var(--edge) var(--base)}
+.touch #panel{max-height:calc(100 * var(--short) - var(--top) - var(--base));padding:16px 23px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.touch #closeBtn{top:5px;right:7px;background:#b4d7cd10}
+.touch h2{font-size:32px;margin:5px 0 9px}
+.touch #content,.touch #content p{font-size:14px;line-height:1.35}
+.touch #content p{margin-bottom:10px}
+.touch .row{margin-top:10px;gap:8px}
+.touch .line{min-height:46px;padding:4px 0}
+.touch .action,.touch .row button,.touch select,.touch input[type=range]{min-height:44px}
+.touch select{font-size:16px}
+.touch #plan{height:calc(60 * var(--short))}
+.touch #hud{
+ --x:var(--edge);--y:var(--top);--bottom:var(--base);
+ --joy:clamp(96px,30 * var(--short),142px);
+ --key:clamp(48px,min(14 * var(--short),7.8 * var(--long)),68px);
+ --gap:clamp(7px,2.2 * var(--short),12px);
+}
+.touch #stick{width:var(--joy);height:var(--joy);background:#06121180;border:2px solid #ebf6e777;box-shadow:inset 0 0 0 9px #e7f5e60c}
+.touch #stick div{width:44%;height:44%;background:#d3e6dec2;box-shadow:0 3px 9px #0007}
+.touch #stats{bottom:calc(var(--bottom) + var(--joy) + 9px)}
+.touch #pad{--size:var(--key);gap:var(--gap)}
+.touch #pad button,.touch .quick button{
+ border:1px solid #ddede97a;background:#071315b8;color:#f1f3e9;
+ border-radius:30%;display:flex;align-items:center;justify-content:center;
+ flex-direction:column;gap:2px;box-shadow:0 2px 8px #0004;
+ -webkit-touch-callout:none;
+}
+.touch .quick{gap:var(--gap)}
+.touch .quick button{width:clamp(45px,11 * var(--short),54px);height:clamp(45px,11 * var(--short),54px);touch-action:none}
+.touch .tapName{display:block;font:bold 10px/1.05 Arial,sans-serif;letter-spacing:.01em;pointer-events:none}
+.touch #pad button svg{width:clamp(21px,6.4 * var(--short),28px);height:clamp(21px,6.4 * var(--short),28px)}
+.touch .quick svg{width:19px;height:19px}
+.touch #pad button.on{background:#2d5f55e8;border-color:#a8f3d7}
+.touch #pad [data-go=use]{border-radius:50%;background:#deddd0ed;color:#132121;transform:scale(1.09)}
+.touch #pad.ready [data-go=use]{background:#fff1ce;border-color:#ffe2a0;box-shadow:0 0 0 3px #ffc67365,0 0 16px #ffbc5a55}
+.touch #pad button:active,.touch .quick button:active,.touch nav button:active{background:#b33d32;color:white;transform:scale(.96)}
+.touch #objective{max-width:calc(100% - 2 * var(--x) - 190px)}
+.touch #prompt,.touch #subtitles,.touch #status{max-width:calc(100% - 2 * (var(--x) + 3 * var(--key) + 2 * var(--gap) + 6px));width:max-content}
+.touch #prompt{top:56%;padding:7px 9px;line-height:1.22}
+.touch #message{width:54%;top:22%;line-height:1.25}
+.touch #subtitles{bottom:17%}
+.touch #hold{bottom:var(--bottom);min-height:46px;border-radius:12px;background:#0a1b1de6}
+.touch #status{bottom:var(--bottom);font-size:10px}
+.touch .holding #status{bottom:calc(var(--bottom) + 51px)}
+.touch .holding #subtitles{bottom:calc(var(--bottom) + 70px)}
+@media (max-height:345px),(max-width:345px){
+ .touch footer,.touch header .hospital{display:none}
+ .touch header{justify-content:flex-end}
+ .touch #panel{padding:10px 17px}
+ .touch .titleBlock{top:50%}
+ .touch .chapter{font-size:9px}
+ .touch #mission,.touch #message,.touch #prompt{font-size:12px}
+ .touch #stats{bottom:calc(var(--bottom) + var(--joy) + 4px)}
+}

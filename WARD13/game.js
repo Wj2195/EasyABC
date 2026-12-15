@@ -1,6 +1,6 @@
-import {assets,Lens} from './film.js?v=4.5'
-import {dress} from './ward.js?v=4.5'
-import {figure} from './monsters.js?v=4.5'
+import {assets,Lens} from './film.js?v=4.6'
+import {dress} from './ward.js?v=4.6'
+import {figure} from './monsters.js?v=4.6'
 import {Run,fresh,goal,restore,modes} from './hauntings.js?v=4.5'
 import {zone,clamp,dist,damp,clear} from './plan.js?v=4.5'
 import {Sound} from './audio.js?v=4.5'
@@ -8,6 +8,23 @@ import {Sound} from './audio.js?v=4.5'
 const $=id=>document.getElementById(id)
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
 const touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0&&!matchMedia('(pointer: fine)').matches
+// The CSS stage rotates clockwise when the browser stays in portrait.
+// Invert that rotation for finger motion. DOM buttons already hit-test in CSS.
+const portrait=()=>touch&&innerHeight>innerWidth
+const axes=(dx,dy)=>portrait()?[dy,-dx]:[dx,dy]
+let locking=false
+async function landscape(expand=false){
+ if(!touch||locking)return
+ locking=true
+ const orientation=window.screen?.orientation
+ try{
+   if(expand&&document.fullscreenEnabled&&!document.fullscreenElement){
+     try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch{}
+   }
+   await orientation?.lock?.('landscape')
+ }catch{/* The stage remains in landscape even without native locking. */}
+ finally{locking=false}
+}
 const canvas=$('game'),content=$('content'),overlay=$('overlay')
 const saveKey='ward13.mercy.1',prefKey='ward13.preferences'
 const get=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
@@ -114,7 +131,7 @@ function newGame(){
 }
 function instructions(parent='title'){
  const lines=touch?[
- ['Walk / look','Left stick / swipe the scene'],['Sprint / crouch','Tap the running or crouching figure'],['Use / push / door','Tap the hand'],['Light / throw','Tap the torch or bottle'],['Hide / emerge','Tap the crossed eye near cover'],['Hold breath','Hold the breath button while hidden'],['Map / bag / pause','Top right buttons']
+ ['Walk / look','Left stick / swipe the scene'],['Sprint / crouch','Tap Run or Crouch'],['Use / push / door','Tap Use'],['Light / throw','Tap Light or Throw'],['Hide / emerge','Tap Hide near cover'],['Hold breath','Hold the breath button while hidden'],['Map / bag / pause','Top right buttons']
  ]:[
  ['Move / look','W A S D  ·  Mouse or drag'],['Sprint / crouch','Shift  /  Ctrl or C'],['Interact / push / door','E'],['Flashlight / bottle','F  /  G'],['Hide / emerge','H near a bed, cart or locker'],['Hold breath','Space while hidden'],['Map / inventory','M  /  I'],['Pause','P or Esc']
  ]
@@ -255,7 +272,7 @@ function setupWorld(){
 }
 async function start(s,continuing){
  if(busy)return
- busy=true;sound.unlock();sound.silence();closePanel();$('menu').hidden=true;$('loading').hidden=false
+ busy=true;sound.unlock();if(touch)landscape(true);sound.silence();closePanel();$('menu').hidden=true;$('loading').hidden=false
  status='loading';setText('loadText',continuing?'Restoring checkpoint':'Admitting patient 013')
  take()
  try{
@@ -289,6 +306,7 @@ function hud(){
  if($('prompt').dataset.last!==hint){$('prompt').innerHTML=hint;$('prompt').dataset.last=hint}
  setText('status',run.caught?'':run.hidden?(run.hold?'Holding breath':touch?'Hidden':'Hidden   /   Space to hold breath'):run.flare>0?'Flare   ·   '+Math.ceil(run.flare)+'s':run.exhausted?'Exhausted':run.crouch?'Crouched':performance.now()-lastSave<1150?'Saved':'')
  if(touch){
+   $('pad').classList.toggle('ready',!!q)
    for(const [go,on] of [['run',sprint],['crouch',duck],['light',s.light&&!run.hidden]])document.querySelector('[data-go="'+go+'"]').classList.toggle('on',!!on)
  }
 }
@@ -455,7 +473,7 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointermove',e=>{
  if(e.pointerId!==drag?.id)return
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
- look(dx,dy,e.pointerType!=='mouse');drag.x=e.clientX;drag.y=e.clientY;drag.travel+=Math.abs(dx)+Math.abs(dy)
+ look(...axes(dx,dy),e.pointerType!=='mouse');drag.x=e.clientX;drag.y=e.clientY;drag.travel+=Math.abs(dx)+Math.abs(dy)
 })
 function endDrag(e){
  if(e.pointerId!==drag?.id)return
@@ -463,16 +481,25 @@ function endDrag(e){
  drag=null
 }
 for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,endDrag)
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))
+document.querySelectorAll('[data-go]').forEach(b=>{
+ // A second finger must work while the first one is holding the stick.
+ if(touch&&b.closest('#pad')){
+   b.onpointerdown=e=>{if(e.pointerType==='touch'){e.preventDefault();go(b.dataset.go)}}
+   b.onclick=e=>{if(!e.detail||e.pointerType==='mouse'||e.pointerType==='pen')go(b.dataset.go)}
+ }else b.onclick=()=>go(b.dataset.go)
+})
 if(touch){
  document.body.classList.add('touch')
+ landscape()
  const joy=$('stick'),hold=$('hold')
  function steer(e){
    if(stickId!==e.pointerId)return
-   const r=joy.getBoundingClientRect(),x=(e.clientX-r.left)*2/r.width-1,z=(e.clientY-r.top)*2/r.height-1,d=Math.max(1,Math.hypot(x,z))
+   const r=joy.getBoundingClientRect()
+   const [x,z]=axes((e.clientX-r.left)*2/r.width-1,(e.clientY-r.top)*2/r.height-1)
+   const len=Math.hypot(x,z),d=len<.09?Infinity:Math.max(1,len)
    stick={x:x/d,z:z/d};joy.firstElementChild.style.transform='translate('+stick.x*74+'%,'+stick.z*74+'%)'
  }
- joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);stickId=e.pointerId;steer(e)}
+ joy.onpointerdown=e=>{if(stickId!==null)return;joy.setPointerCapture(e.pointerId);stickId=e.pointerId;steer(e)}
  joy.onpointermove=steer
  hold.onpointerdown=e=>{hold.setPointerCapture(e.pointerId);holding=true}
  for(const type of ['pointerup','pointercancel','lostpointercapture']){
@@ -490,7 +517,17 @@ $('muteBtn').onclick=()=>{
  displayTitle();savePrefs()
 }
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{delayedText('boot','Fullscreen unavailable')}}
-window.addEventListener('resize',()=>lens?.resize())
+let turned=portrait()
+function fitScreen(){
+ if(turned!==portrait()){turned=portrait();resetInput()}
+ lens?.resize()
+}
+window.addEventListener('resize',fitScreen)
+if(touch&&window.ResizeObserver)new ResizeObserver(fitScreen).observe($('stage'))
+document.addEventListener('fullscreenchange',()=>{
+ if(document.fullscreenElement)landscape()
+ else if(touch)try{window.screen?.orientation?.unlock?.()}catch{}
+})
 window.addEventListener('blur',()=>{resetInput();if(status==='active'&&!run.caught)pause()})
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){sound.enable(false);if(status==='active'){if(run.safe)save();pause()}}
