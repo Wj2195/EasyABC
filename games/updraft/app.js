@@ -1,3 +1,4 @@
+import {heroPicker,scoreboard,potions,drink} from './gear.js'
 import {setupLobby,lobby} from './lobby.js'
 import {account,flush} from './account.js'
 import {heroes,heroOf} from './heroes.js'
@@ -12,7 +13,7 @@ import {updateFX,setupFX} from './fx.js'
 import {occupants} from './interiors.js'
 import {sfx,soundOn,quiet,volume} from './sound.js'
 import {squadWave,action,startEvent,join,ghostSite,clearStory} from './story.js'
-import {travel,startingState,interact,fly,align,route,changeWeather,service,follow,tick,clock,when} from './play.js'
+import {battleSpawn,startBattle,travel,startingState,interact,fly,align,route,changeWeather,service,follow,tick,clock,when} from './play.js'
 import {$,icon,drawMap,makeMap,initHUD,paint,sizeHUD,notify} from './hud.js'
 
 const defaults={volume:.6,music:true,look:1,graphics:'Auto',shake:true,flashes:!matchMedia('(prefers-reduced-motion: reduce)').matches}
@@ -63,7 +64,7 @@ function unlock(){
  if(document.pointerLockElement===screen)document.exitPointerLock?.()
 }
 function startBlast(owner,time=performance.now()){
- if(!running||paused||g.drive||g.seat)return
+ if(!running||paused||g.drive||g.seat||g.p.hp<=0)return
  if(g.p.held){action(g,'lift');return}
  beginCharge(g,owner,time)
 }
@@ -93,7 +94,7 @@ function resume(doLock=true){
 }
 function closePage(){
  if(!running){screenName='';$('menu').hidden=true;return}
- if(screenName==='pause'||screenName==='service'||screenName==='map')resume()
+ if(screenName==='pause'||screenName==='service'||screenName==='map'||screenName==='heroes'||screenName==='potions')resume()
  else open('pause')
 }
 function fail(e){
@@ -104,7 +105,7 @@ function fail(e){
  let b=document.createElement('button');b.className='primary';b.textContent='Reload';b.onclick=()=>location.reload();x.appendChild(b)
 }
 const waitFrame=()=>new Promise(r=>requestAnimationFrame(r))
-async function launch(fresh=false,party=null){
+async function launch(fresh=false,party=null,hero){
  if(!account.id||busy||running||lobby.booting)return
  busy=true;paused=false;screenName='';$('menu').hidden=true;$('loading').hidden=false
  if(touch)landscape(document,window.screen).then(()=>resize())
@@ -119,7 +120,7 @@ async function launch(fresh=false,party=null){
    await waitFrame();initLife();setupActors();setupFX()
    models[0]=await actor;started=true
   }
-  if(party&&models.length<4){
+  if(models.length<4){
    $('loadtxt').textContent='Assembling the squad'
    const cast=await Promise.all([1,2,3].map(i=>makeBoy(i)))
    models.push(...cast)
@@ -127,14 +128,28 @@ async function launch(fresh=false,party=null){
   if(g)clearStory(g)
   for(let m of models)m.root.visible=false
   g=startingState(cfg,notify,open,!fresh);g.touch=touch
-  g.hero=party?.mine.hero||0;boy=models[g.hero]
-  if(party){
-    party.attach(g,models)
-    g.hour=17.24;g.weather='Clear';g.weatherLock=true
-    travel(g,V(-6+4*g.hero,0,88+g.hero*2),0,78)
-    squadWave(g);align(g)
+  if(!party&&hero!=null)g.soloHero=hero
+  g.hero=party?party.mine.hero:g.soloHero;boy=models[g.hero]
+  const quick=$('quick')
+  quick.innerHTML=icon(party?'flask':'switcher')+'<span>'+(party?'Potions':'Swap')+'</span>'
+  quick.title=party?'Potions (B)':'Swap hero (X)'
+  quick.setAttribute('aria-label',quick.title)
+  $('hud').classList.toggle('duel',!!party?.battle)
+  for(let id of ['map','mini']){
+    $(id).title=party?.battle?'Battle scores (M)':'City map (M)'
+    $(id).setAttribute('aria-label',$(id).title)
   }
-  if(fresh||!account.save)g.save()
+  $('map').innerHTML=icon(party?.battle?'score':'map')
+  if(party){
+    party.attach(g,models,battleSpawn)
+    if(party.battle)startBattle(g)
+    else{
+     travel(g,V(-6+4*g.hero,0,88+g.hero*2),0,78)
+     squadWave(g);align(g)
+    }
+    g.hour=17.24;g.weather='Clear';g.weatherLock=true
+  }
+  if(fresh||!account.save||hero!=null)g.save()
   $('hud').classList.toggle('touch',touch);$('touch').hidden=!touch
   if(touch)touchBar()
   clear()
@@ -143,7 +158,8 @@ async function launch(fresh=false,party=null){
   await waitFrame()
   $('cover').hidden=true;$('loading').hidden=true;$('hud').hidden=false
   running=true;busy=false;last=lastCheck=performance.now();frames=0
-  if(renderer.software)notify('Compatibility graphics   /   Enable WebGL 2 for full detail',4)
+  if(party?.battle)notify(touch?'Face to target   /   Hold Blast to charge':'T to target   /   Hold J to charge   /   B for potions',3)
+  else if(renderer.software)notify('Compatibility graphics   /   Enable WebGL 2 for full detail',4)
   else if(!touch&&!document.pointerLockElement)notify('Click to capture the mouse or drag to look around',4)
   else if(touch)notify('Drag to look. Hold Blast, then release.',4)
   else notify('T to face your objective   /   M for the map   /   P to pause',4)
@@ -161,15 +177,15 @@ function render(dt){
  follow(g,dt);lighting(g.hour,g.weather,dt,!!g.room)
  visibility(g.p.pos,reduced()?485:cfg.graphics==='Ultra'?1150:806,!!g.room)
  beginActors()
- boy.root.visible=!g.drive&&camera.position.distanceTo(g.p.pos.clone().add(V(0,1.16,0)))>.93
+ boy.root.visible=g.p.hp>0&&!g.drive&&camera.position.distanceTo(g.p.pos.clone().add(V(0,1.16,0)))>.93
  boy.update(g.p,dt,g.t)
  g.party?.frame(dt)
- drawFleet(g)
+ if(!g.party?.battle)drawFleet(g)
  if(g.room)occupants(g)
  else{
-  drawLife(g);drawStory(g)
+  if(!g.party?.battle){drawLife(g);drawStory(g)}
   let p=g.p.pos,b=solidAt(p.x,p.z),y=b?b.h:.197
-  if(!g.seat&&!g.drive&&p.y-y<7)shadow(p.x,y+.019,p.z,1.52,1.05)
+  if(g.p.hp>0&&!g.seat&&!g.drive&&p.y-y<7)shadow(p.x,y+.019,p.z,1.52,1.05)
  }
  updateFX(dt,g,boy);endActors()
  renderer.render(scene,camera);paint(g)
@@ -191,8 +207,23 @@ function loop(now){
     if(abs(v-ratio)>.01)resize()
     frames=0;lastCheck=now
   }
- }
+ }else if(g.party?.battle)updateRoomMenu()
  requestAnimationFrame(loop)
+}
+// Keep battle scores and health current even while the local menu is open.
+let menuStamp=''
+function updateRoomMenu(){
+ if(!g?.party?.battle||busy)return
+ if(screenName==='pause'&&$('ranking')){
+   if(menuStamp!==g.party.data.stamp){
+     $('ranking').innerHTML=scoreboard(g.party)
+     menuStamp=g.party.data.stamp
+   }
+ }else if(screenName==='potions'&&menuStamp!==g.p.hp){
+   let feedback=$('brewNote')?.textContent||'',top=$('panel').scrollTop
+   $('content').innerHTML=potions(g);$('brewNote').textContent=feedback
+   $('panel').scrollTop=top;menuStamp=g.p.hp
+ }
 }
 function press(code){
  if(code==='Escape'||code==='KeyP'){
@@ -200,8 +231,14 @@ function press(code){
    return
  }
  if(!running)return
+ if((code==='KeyX'&&!g.party)||(code==='KeyB'&&g.party)){
+   let id=g.party?'potions':'heroes'
+   if(screenName===id)resume()
+   else open(id)
+   return
+ }
  if(code==='KeyM'){
-  if(screenName==='map')resume()
+  if(screenName==='map'||screenName==='pause'&&g.party?.battle)resume()
   else if(!g.room)open('map')
   return
  }
@@ -294,7 +331,7 @@ const mode=()=>g.seat?'aboard':g.drive?'taxi':g.room?'inside':'city'
 function touchBar(){
  clear();barMode=mode()
  let left=barMode==='city'?[['ShiftLeft','Boost'],['KeyF','Fly']]:barMode==='taxi'?[['ShiftLeft','Boost']]:[]
- let right=barMode==='city'?[['Space','Up'],['KeyC','Down'],['KeyG','Lift'],['KeyK','Fight'],['KeyQ','Shield'],['KeyR','Punch'],['KeyJ','Blast']]:
+ let right=barMode==='city'?[['Space','Up'],['KeyC','Down'],g.party?.battle?['KeyT','Face']:['KeyG','Lift'],['KeyK','Fight'],['KeyQ','Shield'],['KeyR','Punch'],['KeyJ','Blast']]:
   barMode==='taxi'?[['KeyT','Face'],['Reverse','Reverse'],['Gas','Gas'],['Brake','Brake']]:barMode==='inside'?[['Exit','Exit'],['KeyG','Lift'],['KeyK','Fight'],['KeyR','Punch'],['KeyJ','Blast']]:[['Exit','Leave']]
  $('touch').dataset.mode=barMode
  $('touchKeys').innerHTML=$('travelKeys').innerHTML=''
@@ -376,7 +413,7 @@ const row=(a,b)=>'<div class="row"><span>'+a+'</span>'+b+'</div>'
 const info='At 16, Kai learns to move objects with his mind. In Utropolis a police call can turn into a getaway job. What you do changes who comes after you.'
 function controls(){
  let a=[['Move','W A S D'],['Look / zoom','Mouse / wheel'],['Fly or land','F'],['Rise / descend','Space / C'],['Boost in view direction','Shift + W'],['Face objective','T'],['Ride, leave or use','E'],['Taxi drive / steer','W S / A D'],['Taxi brake','Space']]
- let b=[['Blast or hold to charge','Click / J'],['Shield (hold)','Right click / Q'],['Lift / throw','G'],['Hand combat','K'],['Wall punch','R'],['Help police / crew','1 / 2'],['Map / pause','M / P'],['Free cursor','V']]
+ let b=[['Blast or hold to charge','Click / J'],['Shield (hold)','Right click / Q'],['Lift / throw','G'],['Hand combat','K'],['Wall punch','R'],['Help police / crew','1 / 2'],['Map / pause','M / P'],['Free cursor','V'],['Solo hero / potions','X / B']]
  if(touch){
    a=[['Move','Left stick'],['Look around','Drag view'],['Fly or land','Fly / Land'],['Climb or descend','Up / Down'],['Toggle speed','Boost'],['Face target','Tap mission'],['Use or ride','Tap prompt'],['Map','Tap radar'],['Taxi pedals','Gas / Reverse / Brake']]
    b=[['Quick shot','Tap Blast'],['Shockwave','Hold + release'],['Protect yourself','Hold Shield'],['Move objects','Lift / Throw'],['Close combat','Fight'],['Heavy punch','Punch'],['Choose side','Police / Crew'],['Menu','Pause']]
@@ -384,7 +421,9 @@ function controls(){
  let table=rows=>rows.map(([a,b])=>row(a,'<kbd>'+b+'</kbd>')).join('')
  return '<p>'+info+'</p>'+(touch?'<p>Move with the left stick. Drag the city view to turn and tap the mission panel to face your target. Tap Boost to toggle fast movement. Hold Blast and slide your finger to aim, then lift it to fire. Tap the radar to travel.</p>':'')+
  '<div class="cols"><div><h3>Movement</h3>'+table(a)+'</div><div><h3>Powers & choices</h3>'+table(b)+'</div></div>'+
- '<h3>Squad flight</h3><p>Sign in with your own player ID. Create a room and share its code, or enter a friend’s code. Each hero fills one place. Choose a hero and fly in. Work together to defeat the three alien ships and the meteor. Switch devices after Save &amp; exit to load your progress. City jobs, traffic and property damage are individual.</p>'+
+ '<h3>Hero switching and potions</h3><p>Choose Swap hero in solo or press X in flight. Your location, money and stats stay with you. Use your cash in either multiplayer mode. Tap Potions or press B to buy an instant refill or boost your maximum until you leave the room.</p>'+
+ '<h3>Battle rooms</h3><p>Select Battle to fight up to three friends. Tap Face or press T to turn toward the nearest rival. Use Blast, Punch or Fight. Hold Shield to block and lower it to attack. After a knockout you respawn in four seconds with three seconds of protection. Tap the radar or press M to see scores. Menus leave you exposed.</p>'+
+ '<h3>Squad flight</h3><p>Sign in with your own player ID. Create a room and share its code, or enter a friend’s code. Each hero fills one place. Choose a hero and fly in. In Co-op, work together to defeat the three alien ships and the meteor. Switch devices after Save &amp; exit to load your progress. City jobs, traffic and property damage are individual.</p>'+
  '<h3>Flights over Utropolis</h3><p>Open the map, choose Helicopter or Airplane, then select Ride now. You can also fly within 19 metres and use the Ride prompt. Look around from your seat. Use Leave or press E or F to hover beside the aircraft.</p>'+
  '<h3>XP and stamina</h3><p>Normal flight and hovering are free. Boost and physical attacks spend stamina. A power punch spends both stamina and XP. Blast, Shield and Lift use XP. Rest between moves to recover. Completing a job also earns XP.</p>'+
  '<h3>Driving a taxi</h3><p>Choose Taxi shift on the map, travel there and use Drive taxi. Hold Gas and steer with the stick, or use W/S to drive and A/D to turn. Stop in each yellow ring using Brake or Space. Use Reverse to back up. End taxi shift leaves the car.</p>'+
@@ -408,9 +447,13 @@ function settings(){
 function pause(){
  let group=g.party
  return '<div class="saveTag">@'+account.id+' &nbsp; / &nbsp; <span id="cloudState">'+account.status+'</span></div>'+
- (group?'<div class="invite"><span>Room</span><b>'+group.code+'</b><span>'+group.playing+' / 4</span></div><p>'+group.data.members.map(m=>heroes[m.hero].name+' · '+m.id).join(' &nbsp; / &nbsp; ')+'</p><p class="muted">Squad time continues while the menu is open.</p>':'')+
+ (group?'<div class="invite"><span>Room</span><b>'+group.code+'</b><span>'+group.playing+' / 4</span></div>'+
+ (group.battle?'<div id="ranking">'+scoreboard(group)+'</div>':'<p>'+group.data.members.map(m=>heroes[m.hero].name+' · '+m.id).join(' &nbsp; / &nbsp; ')+'</p>')+
+ '<p class="muted">'+(group.battle?'The fight continues in menus. Players rank by knockouts, then fewest outs.':'Squad time continues while the menu is open.')+'</p>':'')+
  '<p>Day '+g.day+'  /  '+clock(g.hour)+'  /  '+g.weather+'  /  '+(g.room?.name||district(g.p.pos))+'</p>'+
- primary('resume','Resume')+(g.room?button('service',g.room.name,'Services','home'):button('map','City map','M','map'))+
+ primary('resume','Resume')+
+ (group?button('potions','Potions','$'+g.cash+' · B','flask'):button('heroes','Swap hero',heroOf(g).name+' · X','switcher'))+
+ (group?.battle?'':g.room?button('service',g.room.name,'Services','home'):button('map','City map','M','map'))+
  button('controls','Controls','H','controls')+button('settings','Settings','Weather & graphics','settings')+button('title',account.conflict?'Load newer save':group?'Save & leave room':'Save & exit','Title screen','save')+
  '<p class="muted">'+g.cases+' cases closed &nbsp; · &nbsp; '+g.fares+' fares &nbsp; · &nbsp; '+g.saves+' emergencies stopped</p>'
 }
@@ -447,14 +490,20 @@ function mapPage(){
 }
 function open(name){
  if(busy)return
+ if(name==='map'&&g?.party?.battle)name='pause'
+ if((name==='potions'&&!g?.party)||(name==='heroes'&&g?.party))return
+ if(g?.party?.battle&&g.p.guard){g.p.guard=false;g.party.guardChanged()}
  if(name==='map'&&g?.room)name='service'
  if(running){paused=true;unlock();clear();quiet()}
  screenName=name
  $('menu').hidden=false;$('panel').className=name==='controls'?'big':name==='map'?'mapview':''
  $('panel').scrollTop=0
- $('heading').textContent=({settings:'Settings',pause:g?.party?'Squad menu':'Paused',controls:'How to play',map:'Utropolis',service:g?.room?.name,new:'Start over?'})[name]
+ $('heading').textContent=({settings:'Settings',heroes:'Swap hero',potions:'Potions',pause:g?.party?.battle?'Battle scores':g?.party?'Squad menu':'Paused',controls:'How to play',map:'Utropolis',service:g?.room?.name,new:'Start over?'})[name]
  $('overline').textContent=name==='map'?'City map':name==='service'?'City services':'Updraft'
- if(name==='map'){selection=g.event?'event':g.incident?'crime':'taxi';mapPage()}
+ menuStamp=''
+ if(name==='heroes')$('content').innerHTML=heroPicker(g.hero,true)
+ else if(name==='potions')$('content').innerHTML=potions(g)
+ else if(name==='map'){selection=g.event?'event':g.incident?'crime':'taxi';mapPage()}
  else $('content').innerHTML=name==='settings'?settings():name==='controls'?controls():name==='pause'?pause():name==='service'?services():'<p>Starting a new game replaces your cloud progress.</p>'+button('fresh','New game')+primary('close','Keep my save')
 }
 $('content').oninput=e=>{
@@ -467,8 +516,27 @@ $('content').oninput=e=>{
 }
 $('content').onclick=async e=>{
  let full=e.target.closest('button')?.dataset.action
- if(!full)return
- let [id,name]=full.split('-')
+ if(!full||busy)return
+ let [id,name,kind]=full.split('-')
+ if(id==='swap'&&screenName==='heroes'&&!g.party&&/^[0-3]$/.test(name)){
+   boy.root.visible=false
+   g.hero=g.soloHero=Number(name);boy=models[g.hero]
+   g.blastTrail=null;g.p.swing=0
+   g.save();resume();sfx('lift')
+   notify(heroOf(g).name+'   /   '+heroOf(g).blast,2)
+   return
+ }
+ if(id==='drink'&&screenName==='potions'&&g.party){
+   busy=true
+   let message,top=$('panel').scrollTop
+   $('brewNote').textContent='Using potion…'
+   try{message=await drink(g,name,kind)}catch(err){message=err.message}
+   finally{busy=false}
+   $('content').innerHTML=potions(g)
+   $('brewNote').textContent=message
+   $('panel').scrollTop=top
+   return
+ }
  if(id==='resume')resume()
  else if(id==='close')closePage()
  else if(id==='title'){
@@ -508,6 +576,7 @@ if(!document.fullscreenEnabled)$('full').hidden=true
 $('createID').onclick=()=>{if(!busy&&!running&&!lobby.booting&&!account.id)lobby.create()}
 $('start').onclick=()=>{if(!busy&&!running&&!lobby.booting)lobby.show()}
 $('pause').onclick=()=>open('pause')
+$('quick').onclick=()=>open(g.party?'potions':'heroes')
 $('map').onclick=$('mini').onclick=()=>open('map')
 $('use').onclick=()=>interact(g)
 $('objective').onclick=e=>{if(!e.target.closest('button'))align(g)}

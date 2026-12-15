@@ -457,3 +457,78 @@ input[type=checkbox]{width:19px;height:19px}
  .sheet.play .hubTop{margin-bottom:1px}
 }
 
+
+/* Solo selection, Battle and Co-op */
+.soloRow,.roomChoices{display:grid;grid-template-columns:1.5fr 1fr;gap:9px}
+.roomChoices{grid-template-columns:1fr 1fr}
+.sheet .soloRow .primary{padding:10px 8px;gap:6px;letter-spacing:0}
+button.choose{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;background:#102d3a;border:1px solid #5a7988;font:700 14px Space,Arial;overflow:hidden}
+button.choose img{height:38px;width:32px;object-fit:cover;object-position:center 15%;background:#1c4251;border-radius:6px}
+.roomChoices .createRoom{display:grid;gap:3px;justify-content:start;text-align:left;color:#96f6ec;background:linear-gradient(118deg,#123a44,#0c2733);border-color:#3e747b}
+.roomChoices .duel{color:#ffb28c;background:linear-gradient(118deg,#482628,#2b202d);border-color:#a86450}
+.roomChoices .createRoom span{font:13px Arial;color:#dfedf4;letter-spacing:0;text-transform:none}
+.roomChoices .createRoom:hover,button.choose:hover{border-color:currentColor;filter:brightness(1.15)}
+.sheet.choose{width:min(100%,790px)}
+#heroGrid.picker .owner{margin-top:6px;font-size:12px}
+#heroGrid.picker .castPower{letter-spacing:.06em}
+#content #heroGrid .portrait{height:clamp(110px,20vh,198px)}
+#inGameTools #quick{width:auto;gap:7px;padding:0 13px;border:1px solid #71e0d68a;color:#96fff0;background:#092930dc;font:700 14px Space,sans-serif;border-radius:12px}
+#inGameTools #quick:hover{background:#0c5559}
+#stage.phone #hud #inGameTools{flex-direction:column-reverse;gap:6px}
+#stage.phone #hud #inGameTools #quick{height:46px;width:45px;flex-direction:column;padding:2px 0;gap:1px;font-size:10px}
+#stage.phone #quick svg{width:19px;height:19px}
+#stage.phone #content #heroGrid.picker{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+#stage.phone #content #heroGrid.picker .portrait{height:clamp(66px,calc(var(--unit)*31),145px);margin-bottom:3px}
+#stage.phone #heroGrid.picker :is(.castName,.castPower,.owner){margin-left:8px;margin-right:5px}
+#stage.phone #heroGrid.picker .castName{font-size:17px}
+#stage.phone #heroGrid.picker .owner{font-size:11px}
+#stage.phone.narrow #heroGrid.picker .owner{display:none}
+#hud.duel #vitals>div:nth-child(n+4){display:none}
+#hud.duel #objective{border-left-color:#ff9268}
+#hud.duel #taskType{color:#ffad8e}
+#hud.duel #task{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#hud.duel #status #morale{font:11px DM,monospace;color:#ffc1a3!important}
+#stage.phone #hud.duel #status #morale{font-size:9px}
+.score{margin:12px 0 0}
+.score>div{display:grid;grid-template-columns:2fr 1fr .65fr .65fr;border-bottom:1px solid #a2dcdc29;min-height:33px;align-items:center;gap:6px}
+.score>div:first-child{font:12px DM,monospace;text-transform:uppercase;color:#acc3cd}
+.score>div>:nth-child(2){color:var(--ink)}
+.score>div>:nth-child(n+3){text-align:right}
+.score strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.shopHeader{display:flex;align-items:center;gap:10px;font:13px DM,monospace;color:#c7dce7}
+.shopHeader strong{color:var(--a);font:700 22px Space,Arial}
+.shopHeader span{margin-left:auto;color:#ffd384}
+.brew{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.brew>div{border-radius:12px;padding:13px;min-width:0;border:1px solid #99e5ff3b;background:radial-gradient(ellipse at 0 15%,color-mix(in srgb,var(--ink) 16%,transparent),transparent 72%),#071620}
+.bottle{display:flex;gap:9px;align-items:center;color:var(--ink);font:700 18px Space,Arial}
+.bottle svg{width:37px;height:40px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#content .bottle small{display:block;font:12px DM,monospace;color:#e6f5ff;margin-top:2px;letter-spacing:0}
+.level{margin:11px 0;background:#c7e1f032;border-radius:4px;overflow:hidden}
+.level i{display:block;height:4px;background:var(--ink)}
+.brew button{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#163140;padding:9px;min-height:45px;border-radius:7px;width:100%;margin-top:7px;font:700 13px Space,Arial;color:white}
+.brew button b{color:var(--ink)}
+.brew button:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+#content #brewNote{color:var(--a);font:14px Space,Arial}
+#content #brewNote:empty{display:none}
+#stage.phone .brew{margin:7px 0;gap:8px}
+#stage.phone .brew>div{padding:8px}
+#stage.phone .bottle{font-size:16px}
+#stage.phone .bottle svg{height:32px;width:32px}
+#stage.phone .brew button{padding:7px;min-height:44px;margin-top:6px}
+#stage.phone .level{margin:6px 0 7px}
+#stage.phone .shopHeader strong{font-size:18px}
+#stage.phone .brew~.primary{margin-top:3px;min-height:44px;padding:8px 0}
+@media(max-width:420px){
+ .soloRow{grid-template-columns:1.33fr 1fr}
+ .soloRow .choose{font-size:13px;gap:4px}
+ .sheet .soloRow .primary,.sheet .roomChoices .createRoom{font-size:13px}
+ .sheet .roomChoices .createRoom{padding:10px}
+}
+@media(max-width:650px){
+ #stage:not(.phone) .brew{grid-template-columns:1fr}
+}
+#stage.phone.narrow .brew button{padding:4px;font-size:12px;line-height:1.15}
+#stage.phone.narrow .brew>div{padding:6px}
+#stage.phone.narrow .bottle{font-size:14px;gap:4px}
+#stage.phone.narrow .bottle svg{width:24px}
+

@@ -7,6 +7,9 @@ import {target,grabbable,aimAt,attackPath} from './story.js'
 import {marker,when,clock,context} from './play.js'
 export const $=id=>document.getElementById(id)
 const paths={
+ flask:'M8 2h8v3H8zM9 5v3c-8 4-7 14 3 14S23 12 15 8V5M5 13h14m-9 4h4m-2-2v4',
+ switcher:'M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4',
+ score:'M3 10h6v10H3zM9 4h6v16H9zM15 13h6v7h-6z',
  sound:'M11 4 5 9H2v6h3l6 5ZM15 8a6 6 0 0 1 0 8M18 4a11 11 0 0 1 0 16',
  silent:'M11 4 5 9H2v6h3l6 5ZM16 9l6 6m0-6-6 6',
  full:'M3 9V3h6M15 3h6v6M3 15v6h6m6 0h6v-6',
@@ -160,9 +163,11 @@ function markWorld(g,m){
    let d=o.pos.distanceTo(p.pos),ink=heroes[o.hero].ink
    let [x,y,behind]=project(o.pos.clone().add(V(0,2.35+min(d*.018,5),0)))
    if(!behind&&x>16&&x<w-16&&y>24&&y<h-18){
-     label(clamp(x,76,w-76),y-8,o.id+' · '+Math.round(d)+' m',ink)
+     const shield=o.guard||o.safeUntil>performance.now()
+     label(clamp(x,76,w-76),y-8,o.id+' · '+(shield?'SHIELD':Math.round(d)+' m'),ink)
+     if(g.party.battle&&o===lock)circle(ctx,x,y+17,5,null,'#ff9a6e',2)
      ctx.fillStyle='#051a25';ctx.fillRect(x-24,y+5,48,5)
-     ctx.fillStyle=ink;ctx.fillRect(x-23,y+6,46*clamp(o.hp/100),3)
+     ctx.fillStyle=ink;ctx.fillRect(x-23,y+6,46*clamp(o.hp/(o.maxHp||100)),3)
    }
  }
  if(!g.drive&&!g.seat){
@@ -202,6 +207,15 @@ function markWorld(g,m){
   if(civ&&(civ===lock||g.t<g.civilianUntil)&&!civ.held&&civ.pos.distanceTo(p.pos)<82&&!trace(camera.position,aimAt(civ)).hit){
     let [sx,sy,back]=project(civ.pos.clone().add(V(0,civ.down?.65:2.07,0)))
     if(!back){ctx.fillStyle='#080e17d9';ctx.fillRect(sx-21,sy,42,5);ctx.fillStyle='#ffc47d';ctx.fillRect(sx-20,sy+1,40*clamp(civ.hp/100),3)}
+  }
+  if(g.party?.battle){
+    if(!p.hp)label(w/2,h*.4,'RESPAWN  ·  '+Math.ceil(g.party.respawn)+'s','#ffb780',true)
+    else if(g.party.safe>.05)label(w/2,h*.39,'PROTECTED  ·  '+Math.ceil(g.party.safe)+'s',cyan)
+    if(m&&dist>4.8){
+      let at=m.pos.clone().add(V(0,1,0)),[mx,my,back]=project(at)
+      if(back||mx<18||mx>w-18||my<25||my>h-25)point(at,m.label+' · '+Math.round(dist)+' m',m.color,true)
+    }
+    return
   }
   if(g.room)return
   for(let o of g.fleet){
@@ -295,7 +309,7 @@ export function drawMap(g,large=false,focus=null){
  for(let o of g.fleet)if(!o.disabled&&!o.hidden)dot(o.pos,'#a1d6ff',o.plane?'P':'H',large?11:13)
  if(!large)for(let a of cabs)dot(a.pos,'#ffd15f','T',12)
  for(let a of places)dot(large?a:a.door,a.closed?'#8796a2':cyan,a.id==='fuel'?'F':a.letter,large?11:14)
- if(g.party)for(let other of g.party.avatar.values())if(!other.room)dot(other.pos,heroes[other.hero].ink,heroes[other.hero].name[0],large?12:14)
+ if(g.party)for(let other of g.party.avatar.values())if(!other.room&&(!g.party.battle||other.visible))dot(other.pos,heroes[other.hero].ink,heroes[other.hero].name[0],large?12:14)
  if(g.incident)dot(g.incident.pos,gold,'!',large?11:15)
  if(g.event)for(let o of g.event.targets)if(o.hp>0)dot(o.pos,'#ff625d','!',14)
  if(g.ghost)dot(g.ghost.position,'#d0bdff','?',13)
@@ -311,7 +325,12 @@ const text=(el,msg)=>{if($(el).textContent!==msg)$(el).textContent=msg}
 let lastMap=-1,lastTips=''
 function prompts(g){
  let a=g.incident,p=g.p,b=g.room,tag='',title='',body='',sides=false
- if(g.seat){
+ if(g.party?.battle){
+  const group=g.party,me=group.mine,lead=group.board[0]
+  tag='Battle   /   '+me.kos+' KO'+(me.kos===1?'':'s')
+  title=group.gone?'Room closed':!p.hp?'Respawn · '+Math.ceil(group.respawn)+'s':group.playing<2?'Waiting for rivals':lead.kos?lead.id+' · '+lead.kos+' KO'+(lead.kos===1?'':'s'):'Free for all'
+  body=group.gone?'Leave from the menu.':group.playing<2?'Share code '+group.code:(g.touch?'Tap Face to aim.':'T to face a rival.')+' Earn KOs to take the lead.'
+ }else if(g.seat){
   tag='Aboard   /   '+g.seat.code;title=g.seat.name;body=g.touch?'Drag to look around. Tap Leave to fly.':'Look around. Press E or F to fly.'
  }else if(b){
   tag='Indoors';title=b.name;body=b.about+' Walk to the glass doors to leave.'
@@ -337,6 +356,7 @@ function prompts(g){
  $('use').hidden=!c||!!g.seat&&g.touch
  if(c)text('use',(g.touch?'':'E   ·   ')+c.label)
  let tips=g.seat?'Mouse|Look around|E|Leave aircraft|M|Map|P|Pause':g.drive?'W S|Drive|A D|Steer|Space|Brake|M|Map':g.room?'WASD|Walk|E|Use|G|Lift|Click|Blast|K|Fight|P|Pause':p.held?'G|Throw|WASD|Move|F|Flight|M|Map':p.pos.distanceTo(a?.pos||V(1e4))<44?'Click|Blast|Q|Shield|K|Fight|R|Punch|G|Lift|M|Map':p.fly?'WASD|Fly|Shift|Boost|Space|Rise|C|Lower|F|Land|M|Map':'WASD|Walk|F|Fly|G|Lift|Click|Blast|Q|Shield|M|Map'
+ if(g.party?.battle)tips='T|Face|J|Blast|Q|Shield|K|Fight|R|Punch|B|Potions|M|Scores'
  if(tips!==lastTips){
    lastTips=tips;$('tips').innerHTML=tips.split('|').map((s,i)=>i%2?'<span>'+s+'</span>':'<kbd>'+s+'</kbd>').join('')
  }
@@ -348,10 +368,10 @@ export function paint(g){
  $('squadInfo').hidden=!g.party
  text('climate',clock(g.hour)+'  ·  '+g.weather)
  text('money','$'+g.cash)
- text('morale',(g.morale>=30?'Hero':g.morale<=-30?'Outlaw':'Rep')+' '+(g.morale>0?'+':'')+g.morale)
+ text('morale',g.party?.battle?g.party.mine.kos+' KO / '+g.party.mine.outs+' out':(g.morale>=30?'Hero':g.morale<=-30?'Outlaw':'Rep')+' '+(g.morale>0?'+':'')+g.morale)
  $('morale').style.color=g.morale<0?'#ffa478':'#d9ebf1'
  text('wanted',stars(g)?'Wanted  '+'★'.repeat(stars(g))+'  '+Math.ceil(g.clearIn)+'s':'')
- for(let [id] of stats){$(id).style.transform='scaleX('+p[id]/100+')';text(id+'val',String(Math.ceil(p[id])))}
+ for(let [id] of stats){$(id).style.transform='scaleX('+p[id]/(p.max?.[id]||100)+')';text(id+'val',String(Math.ceil(p[id])))}
  let speed=Math.round(p.vel.length()*3.6)
  text('speed',g.seat?Math.round(p.pos.y)+' M ALT   /   '+speed+' KM/H':g.room?'INDOORS':g.drive?speed+' KM/H':p.fly||!p.grounded?Math.round(p.pos.y)+' M ALT   /   '+speed+' KM/H':speed>15?'RUNNING':'ON FOOT')
  $('injury').style.opacity=g.damage

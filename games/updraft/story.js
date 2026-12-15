@@ -58,6 +58,7 @@ function hurt(g,amt,from){
 const hostile=(g,o)=>o.role==='alien'||o.role==='meteor'||o.pursuit||!g.incident?.side||o.role!==g.incident.side
 export const aimAt=o=>o.pos.clone().add(V(0,o.kind==='aircraft'||o.role==='alien'||o.role==='meteor'?0:1,0))
 export function enemies(g){
+ if(g.party?.battle)return [...g.party.avatar.values()].filter(o=>o.visible&&o.hp>0)
  if(g.room)return []
  return [...(g.event?.targets||[]),...(g.incident?.team||[]),...g.pursuit].filter(o=>o.hp>0&&!o.held&&!o.thrown&&hostile(g,o))
 }
@@ -93,6 +94,7 @@ export function target(g,range=90,cone=.84){
   let score=d*.34+(1-fac)*55+(o.model?-18:0)
   if(score<best){out=o;best=score}
  }
+ if(g.party?.battle)return out
  return extraTarget(g,A,dir,range,out?best-4:Infinity)||out
 }
 function offence(g,o,loss){
@@ -207,6 +209,10 @@ function elemental(g,kind,shot){
 export function action(g,kind,charge=0){
  let p=g.p
  if(g.drive||g.seat||g.cool>0||g.charge)return
+ if(g.party?.battle){
+   if(p.hp<=0||g.party.gone||kind==='lift')return
+   if(p.guard){if(g.t>=(g.guardHint||0)){g.note('Lower your shield to attack',1.2);g.guardHint=g.t+1.5}return}
+ }
  if(kind==='lift'||kind==='air'&&p.held)return lift(g)
  let heavy=kind==='uppercut',air=kind==='air'
  let strength=air?clamp(charge,0,1):0,casesBefore=g.cases
@@ -223,7 +229,19 @@ export function action(g,kind,charge=0){
    g.noiseAt=start
    g.blastTrail={palm,end,strength,born:g.t,life:.48+.26*strength}
    g.party?.cast(palm,end,strength)
-   if(g.hero)return elemental(g,g.hero,shot)
+   if(g.hero&&!g.party?.battle)return elemental(g,g.hero,shot)
+ }
+ if(g.party?.battle){
+   if(air)powerFX(g.hero,palm,end,strength)
+   else{
+     if(dest){p.yaw=Math.atan2(dir.x,-dir.z);p.face=p.yaw}
+     sfx(heavy?'heavy':'jab')
+     ring(palm,dir,heavy?3.5:.65,0xffe2be,.29)
+     if(dest)burst(end,0xffcc89,heavy?1.26:.55)
+   }
+   if(dest)g.party.strike(dest,kind,strength)
+   g.shake=heavy?.23:air?.06+strength*.12:.025
+   return
  }
  if(dest){
   if(!air){p.yaw=Math.atan2(dir.x,-dir.z);p.face=p.yaw}
@@ -275,6 +293,7 @@ export function action(g,kind,charge=0){
  }else{sfx('jab');ring(palm,dir,.53,0xffe2be,.19)}
 }
 export function grabbable(g,range=46,cone=.72,objectsOnly=false){
+ if(g.party?.battle)return
  let best=Infinity,out,p=g.p,A=eye(p),dir=forward(p)
  if(!g.room&&!objectsOnly&&g.airFocus&&g.airUntil>g.t&&g.airFocus.pos.distanceTo(A)<92&&!g.airFocus.disabled&&!g.airFocus.thrown&&!trace(A,g.airFocus.pos).hit)return g.airFocus
  const sets=g.room?(objectsOnly?[]:[g.tenants]):objectsOnly?[items]:[g.fleet,g.incident?.team||[],g.pursuit,people,items]
@@ -535,7 +554,7 @@ function rare(g,dt){
    g.ghost.position.y=.51+.21*sin(g.t*1.9);let d=g.ghost.position.distanceTo(g.p.pos)
    g.ghost.rotation.y=Math.atan2(ghostSite.x-g.p.pos.x,ghostSite.z-g.p.pos.z)
    if(d<24&&g.t>g.whisper){sfx('ghost');g.whisper=g.t+22}
-   if(d<4.3){g.p.xp=100;g.p.hp=100;g.ghostCooldown=g.t+173;burst(ghostSite,cyan,1.2);g.note('Park spirit   /   Health and XP restored');g.waypoint=null}
+   if(d<4.3){g.p.xp=g.p.max.xp;g.p.hp=g.p.max.hp;g.ghostCooldown=g.t+173;burst(ghostSite,cyan,1.2);g.note('Park spirit   /   Health and XP restored');g.waypoint=null}
  }
 }
 export function tickIndoor(g,dt){physics(g,dt)}

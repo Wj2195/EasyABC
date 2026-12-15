@@ -1,8 +1,8 @@
 # Updraft
 
-An original solo and four-player co-op 3D browser game set in Utropolis, from EasyABC Games.
+An original solo, co-op and four-player PvP 3D browser game set in Utropolis, from EasyABC Games.
 
-[Play Updraft 1.6](https://wj2195.github.io/EasyABC/games/updraft/?v=16)
+[Play Updraft 1.7](https://wj2195.github.io/EasyABC/games/updraft/?v=17)
 
 ## Start
 
@@ -12,7 +12,7 @@ Serve this folder over HTTPS or localhost and open its index. Use a current brow
 
 Choose **Sign in** and then **Create ID** the first time. Choose a public player ID and a private password you can remember. No email is collected, so there is no password reset. Each browser tab has its own sign-in. Use the same ID on another device. If a previous local game exists, you can transfer it to a new account when prompted. Choose **Save & exit** and wait for the title before switching devices. If an older device tries to overwrite a newer save, reload to use the latest cloud version.
 
-For co-op, one player selects **Create room**. Share the eight-character code with up to three friends. Each friend signs into their own ID, enters the code and selects **Join room**. Pick an available hero and press **Fly as**. There is no ready check. Friends may join in flight. Everyone can keep playing if the creator leaves. Use **Save & leave room** to release the slot. A disconnected slot expires after 55 seconds.
+Under **Create room**, pick **Battle** for PvP or **Co-op** for shared emergencies. Share the eight-character code with up to three friends. Each friend signs into their own ID, enters the code and selects **Join room**. Pick an available hero and press **Fly as**. There is no ready check. Friends may join in flight. Everyone can keep playing if the creator leaves. Use **Save & leave room** to release the slot. A disconnected slot expires after 55 seconds.
 
 | Hero | Blast |
 |---|---|
@@ -21,7 +21,23 @@ For co-op, one player selects **Create room**. Share the eight-character code wi
 | Volt | Lightning jumps to nearby enemies and stuns them. |
 | Marin | Water repels enemies and extinguishes fires close to the impact. |
 
-The squad spawns over Central. Work together on three-minute alien and meteor waves. The server tracks shared targets, current health and wave wins. Every active player receives a victory reward. See your team on the map and use the orange emergency marker to regroup. Wave time continues in menus. Traffic, civilian encounters, building damage, street jobs and individual needs run locally. Solo keeps the original Kai campaign.
+In Co-op the squad spawns over Central. Work together on three-minute alien and meteor waves. The server tracks shared targets, current health and wave wins. Every active player receives a victory reward. See your team on the map and use the orange emergency marker to regroup. Wave time continues in menus. Traffic, civilian encounters, building damage, street jobs and individual needs run locally. In solo you can press **X** or **Swap** at any time to switch between all four heroes. Your stats, location and wallet stay with you. Your ID remembers the last solo hero separately from room selection.
+
+## Battle
+
+Fight any of the other three heroes. Tap **Face** or press **T** to aim at the nearest opponent. Hold Blast for a more powerful hit. Fight and Punch work at close range. Hold Shield to block and lower it to attack. Press **M** or tap the radar for the live standings. Knockouts determine rank, with fewer outs breaking ties. Players respawn after four seconds with three seconds of protection. Scores last for this room visit. The room keeps running while menus are open.
+
+Battle uses a separate city session for the fight. Jobs, civilians, vehicles and travel are available in solo and Co-op. Battle does not change solo health, wanted stars, structures or location. The player's cash carries over both ways.
+
+## Potions
+
+Earn cash in solo from jobs, cases and emergencies. Use **Save & exit**, then join any multiplayer room with the same ID. Tap **Potions** or press **B**. Each purchase takes effect immediately and deducts the price from your shared cash. Bank deposits stay separate. Restore refills up to 50 points. Boost adds 25 to both the current gauge and its maximum, up to 150 until leaving that room. Boosts persist through respawns.
+
+| Potion | Restore | Boost |
+|---|---|---|
+| Health | $10 | $25 |
+| XP | $8 | $25 |
+| Stamina | $6 | $25 |
 
 ## Controls
 
@@ -32,7 +48,10 @@ The squad spawns over Central. Work together on three-minute alien and meteor wa
 |Take off, hover or land|F|
 |Ascend and descend|Space and C|
 |Boost along the camera direction|Shift + W|
-|Face current marker|T|
+|Face current marker or rival|T|
+|Solo hero picker|X|
+|Multiplayer potions|B|
+|Battle scores|M|
 |Quick blast|Click or tap J|
 |Charged blast|Hold the left mouse button or J and release|
 |Protective field|Hold Q or right click|
@@ -62,7 +81,7 @@ Completed progress, wallet, bank, stats and location are saved to your player ID
 
 ## Powers and stamina
 
-Hover and ordinary flight are free. Boosted flight uses 12 stamina per second and sprinting uses 6. A regular strike costs 9 stamina and a heavy punch costs 24 stamina plus 10 XP. Shield, Lift and Blast also spend XP. Both gauges replenish during a break. Taxi fares award 20 XP, police and crew jobs award 35, and stopping an emergency awards 60. Each gauge holds up to 100.
+Hover and ordinary flight are free. Boosted flight uses 12 stamina per second and sprinting uses 6. A regular strike costs 9 stamina and a heavy punch costs 24 stamina plus 10 XP. Shield, Lift and Blast also spend XP. Both gauges replenish during a break. Taxi fares award 20 XP, police and crew jobs award 35, and stopping an emergency awards 60. Each base gauge holds up to 100.
 
 Aim for the mint Lift label. Press G or tap Lift to pick up a person, car or crate within 46 metres. Use it again to throw. Aircraft have a 92 metre lift range. Holding an object drains XP. Hurting civilians lowers reputation and attracts police. Knocked-down civilians recover over time.
 
@@ -75,5 +94,7 @@ Three helicopters and two airplanes circle the city. Use the map to track a flig
 The 684 buildings have independent integrity. Heavy impacts can start a fire. Storms and rain slow burning. A collapsed building leaves rubble and its services close during repairs. Reconstruction takes about two minutes of outdoor game time and waits until you move clear.
 
 ## Production
+
+Apply the database migrations in order, first `source/online.sql` for a new database and then `source/battles.sql` for Battle and potions. Existing 1.6 databases need only the second migration. The server tracks Battle health, KOs, room limits and purchase receipts. This is casual play. Movement, solo earnings and aim originate in the browser.
 
 Run Blender 4.3 in background mode from this folder with the script source/kai.py to rebuild the compressed, indexed 14-part character mesh. Cities, sky, vehicles, NPCs, effects and audio are generated at runtime. The original title illustration is encoded as WebP. Three.js, DM Mono and Space Grotesk retain their licenses in vendor. The open-source [Storm Passage](https://github.com/heldeneye/storm-passage) project was a reference for chase cameras, weather and encounters.

@@ -1,4 +1,5 @@
 import {key,request,token} from './account.js'
+import {sfx} from './sound.js'
 import {heroes} from './heroes.js'
 import {V,clamp} from './engine.js'
 import {car} from './actors.js'
@@ -18,7 +19,7 @@ export function validPose(q){
  return Array.isArray(q)&&(q.length===19||q.length===27)&&Number.isSafeInteger(q[0])&&q[0]>=0&&
    q.slice(1).every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)&&
    q.slice(1,4).every(n=>Math.abs(n)<=1400)&&q.slice(4,7).every(n=>Math.abs(n)<350)&&
-   q[14]>=0&&q[14]<=101&&q[15]>=0&&q[15]<places.length&&
+   q[14]>=0&&q[14]<=150&&q[15]>=0&&q[15]<places.length&&
    (q.length===19||q.slice(20,26).every(n=>Math.abs(n)<1600))
 }
 // A player writes to one private channel. Every other member subscribes
@@ -100,6 +101,10 @@ export class Squad{
    this.next=now()+1000
    this.timer=setInterval(()=>this.poll(),210)
  }
+ get battle(){return this.data.mode==='battle'}
+ get respawn(){return Math.max(0,(this.mine.respawn||0)-(now()-this.received)/1000)}
+ get safe(){return Math.max(0,(this.mine.safe||0)-(now()-this.received)/1000)}
+ get board(){return this.data.members.filter(m=>m.playing).sort((a,b)=>b.kos-a.kos||a.outs-b.outs)}
  get mine(){return this.data.members.find(m=>m.peer===this.peer)}
  get age(){return this.data.age+(now()-this.received)/1000}
  get code(){return this.data.code}
@@ -114,7 +119,22 @@ export class Squad{
  }
  read(data){
    if(this.closed||data.stamp<this.data?.stamp)return
+   const before=this.data&&this.mine
    this.data=data;this.received=now()
+   if(this.g&&this.mine){
+     const g=this.g,p=g.p,m=this.mine
+     if(m.caps)[p.max.hp,p.max.xp,p.max.stamina]=m.caps
+     if(this.battle){
+       if(m.hp>0&&(before.hp<=0||m.outs>before.outs)){
+         this.respawnHero(g);this.next=0
+         g.note('Back in flight  ·  3s protection',2)
+       }else if(m.hp<before.hp){
+         g.damage=.46;g.shake=.21;sfx('hit')
+         if(!m.hp)g.note('Knocked out by '+m.by,2.4)
+       }
+       p.hp=m.hp
+     }
+   }
    for(let [id,o] of this.avatar)if(!data.members.find(m=>m.peer===id&&m.hero===o.hero))this.avatar.delete(id)
    for(let m of data.members)if(m.peer!==this.peer&&m.playing&&m.pose)this.receive(m.peer,m.pose,false)
    this.relay?.watch()
@@ -127,24 +147,29 @@ export class Squad{
      throw Error('Room expired. Create or join another room.')
    }
    if(!this.closed)this.read(r)
+   return r
  }
  async poll(){
    if(this.pending||this.closed||now()<this.next)return
-   this.pending=true
+   this.pending=true;this.next=Infinity
    try{
     await this.call('sync',this.g?{pose:this.pack()}:{});this.failures=0
    }catch{
     this.failures=(this.failures||0)+1
     if(this.failures===3)this.change(this)
    }finally{
-    this.next=now()+(this.failures?2300:!this.g?1800:this.slow&&this.playing>1?420:3200)
+    if(this.next!==0||this.failures){
+      const interval=!this.g?1800:this.slow&&this.playing>1?420:this.battle&&this.playing>1?620:3200
+      this.next=now()+(this.failures?2300:interval)
+    }
     this.pending=false
    }
  }
  pack(){
    return pose(this.g,++this.seq,now()-this.shotAt<1550?this.shot:[])
  }
- attach(g,models){
+ attach(g,models,respawnHero){
+   this.respawnHero=respawnHero
    this.g=g;this.models=models;this.wins=this.mine.wins;this.last=0;this.next=0;g.party=this
    g.nextRare=Infinity
    for(const model of models)model.root.visible=false
@@ -152,6 +177,23 @@ export class Squad{
  cast(a,b,strength){
    this.shot=[++this.casts,...xyz(a),...xyz(b),round(strength)]
    this.shotAt=now();this.relay.send(this.pack());this.next=0
+ }
+ guardChanged(){
+   if(this.closed||!this.g)return
+   this.next=0
+   this.relay.send(this.pack())
+   this.poll()
+ }
+ async strike(o,kind,strength){
+   if(!this.battle||this.closed||!o?.peer||this.g.p.hp<=0)return
+   try{
+     let r=await this.call('strike',{target:o.peer,kind,strength:round(strength),pose:this.pack()})
+     if(this.closed)return
+     if(r.hit>0){
+       this.g.reticle=.26
+       this.g.note(r.ko?'KO  ·  '+o.id+'   /   '+this.mine.kos+' total':o.id+'   −'+r.hit+' HP',r.ko?2:0.78)
+     }else if(r.hit===0)this.g.note('Blocked  ·  '+o.id,.85)
+   }catch{if(!this.closed)this.g.note('Battle connection interrupted',1.3)}
  }
  hit(target,damage){
    if(this.gone)return
@@ -164,13 +206,16 @@ export class Squad{
    if(!m||peer===this.peer)return
    let o=this.avatar.get(peer)
    if(!o){
-     o={id:m.id,hero:m.hero,seq:-1,pos:V(q[1],q[2],q[3]),to:V(),vel:V(),strafe:0,hand:1,action:'air',duration:.54,shot:0}
+     o={id:m.id,peer,hero:m.hero,seq:-1,pos:V(q[1],q[2],q[3]),to:V(),vel:V(),strafe:0,hand:1,action:'air',duration:.54,shot:0}
      this.avatar.set(peer,o)
    }
+   if(!live)o.safeUntil=now()+1000*(m.safe||0)
+   o.maxHp=m.caps?.[0]||100
+   if(this.battle){o.hp=m.hp;if(!o.hp)o.visible=false}
    if(live)o.lastWS=now()
    if(q[0]<=o.seq)return
    o.seq=q[0];o.at=now();o.to.set(q[1],q[2],q[3]);o.vel.set(q[4],q[5],q[6])
-   Object.assign(o,{yaw:q[7],face:q[8],pitch:q[9],fly:!!q[10],grounded:!!q[11],guard:!!q[12],charge:clamp(q[13]),hp:q[14],room:places[q[15]],car:!!q[16],seated:!!q[17],swing:clamp(q[18])})
+   Object.assign(o,{yaw:q[7],face:q[8],pitch:q[9],fly:!!q[10],grounded:!!q[11],guard:!!q[12],charge:clamp(q[13]),hp:this.battle?m.hp:q[14],room:places[q[15]],car:!!q[16],seated:!!q[17],swing:clamp(q[18])})
    if(q.length===27&&q[19]>o.shot){
      o.shot=q[19];o.fx=q.slice(20);this.next=0
    }
@@ -187,7 +232,7 @@ export class Squad{
      const next=o.to.clone().addScaledVector(o.vel,lead)
      if(d>16)o.pos.copy(next)
      else o.pos.lerp(next,1-Math.exp(-dt*15))
-     o.visible=o.room===(g.room?.id||'')&&now()-o.at<16000
+     o.visible=(!this.battle||o.hp>0)&&o.room===(g.room?.id||'')&&now()-o.at<16000
      if(!o.visible)continue
      if(o.car)car({pos:o.pos,face:o.face,type:'taxi',color:0xffb735},g.t)
      else{model.root.visible=true;model.update(o,dt,g.t)}

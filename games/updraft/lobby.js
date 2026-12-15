@@ -1,3 +1,4 @@
+import {heroPicker} from './gear.js'
 import {heroes} from './heroes.js'
 import {request,login,logout,restore,oldSave,dismissOld,flush,queueSave,account} from './account.js'
 import {Squad} from './squad.js'
@@ -31,7 +32,7 @@ export function setupLobby(onPlay,refresh){
     '<label>Password<input id="secret" name="password" type="password" autocomplete="'+(register?'new-password':'current-password')+'" minlength="8" maxlength="100" placeholder="At least 8 characters" required></label>'+
     (register?'<label>Confirm password<input id="confirmSecret" type="password" autocomplete="new-password" minlength="8" maxlength="100" required placeholder="Repeat password"></label>':'')+
     '<button type="submit" class="primary">'+label+arrow+'</button></form>'+
-    '<p>'+(register?'Choose 3–16 letters, numbers or underscores. Your ID is visible to teammates. Keep your password safe. There is no email reset.':'Use the same Updraft ID on any device to load your progress. New player? Choose Create ID.')+'</p>')
+    '<p>'+(register?'Choose 3–16 letters, numbers or underscores. Other players can see your ID. Keep your password safe. There is no email reset.':'Use the same Updraft ID on any device to load your progress. New player? Choose Create ID.')+'</p>')
  }
  function home(){
    if(!account.id)return sign()
@@ -46,9 +47,11 @@ export function setupLobby(onPlay,refresh){
    show('play','Play Updraft',
     '<div class="passport"><b>@'+escapeText(account.id)+'</b><span id="saveState">'+account.status+'</span>'+action('logout','Sign out','subtle')+'</div>'+
     '<div class="statRow">'+(save?'Day '+Number(save.day)+' &nbsp; / &nbsp; $'+Number(save.cash)+' &nbsp; / &nbsp; Rep '+Number(save.morale):'Start your first flight in Utropolis')+'</div>'+
-    action('solo',(save?'Continue solo':'Play solo')+arrow,'primary')+
-    '<div class="divider">Co-op &nbsp; / &nbsp; 2–4 players</div>'+
-    action('create','Create room'+arrow,'createRoom')+
+    '<div class="soloRow">'+action('solo',(save?'Continue solo':'Play solo')+arrow,'primary')+
+    action('choose','<img alt="" src="media/'+(heroes[save?.soloHero]||heroes[0]).file+'.webp"><span>Swap hero</span>','choose')+'</div>'+
+    '<div class="divider">Create room &nbsp; / &nbsp; 2–4 players</div>'+
+    '<div class="roomChoices">'+action('battle','<b>Battle</b><span>Fight each other</span>','createRoom duel')+
+    action('create','<b>Co-op</b><span>Fight together</span>','createRoom')+'</div>'+
     '<form id="joinRoom"><input id="roomCode" required aria-label="Room code" placeholder="Room code" pattern="[A-Fa-f0-9]{8}" maxlength="8" minlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false"><button type="submit" class="primary">Join room</button></form>'+
     (save?action('new','Start over','subtle'):''))
  }
@@ -69,30 +72,31 @@ export function setupLobby(onPlay,refresh){
       '<span class="portrait"><img alt="" src="media/'+h.file+'.webp"></span><span class="castName">'+h.name+'</span><span class="castPower">'+h.power+'</span><span class="owner">'+owner+'</span></button>'
    }).join('')
    const hero=heroes[room.mine.hero]
-   el('powerDesc').innerHTML='<strong style="color:'+hero.ink+'">'+hero.blast+'</strong> '+hero.hint
+   el('powerDesc').innerHTML='<strong style="color:'+hero.ink+'">'+hero.blast+'</strong> '+(room.battle?'Fight each other. Hold Blast to charge. Shield blocks hits.':hero.hint)
    el('enterLabel').textContent='Fly as '+hero.name
  }
  function team(){
    roster=''
-   show('team','Choose your hero',
+   show('team',lobby.party.battle?'Battle · PvP':'Co-op · Heroes',
     '<div class="invite"><span>Room code</span><b id="inviteCode">'+lobby.party.code+'</b>'+action('copy','Copy','copy')+'<span id="roomCount"></span></div>'+
     '<div id="heroGrid"></div><div id="powerDesc"></div>'+
     '<div class="roomBottom">'+action('leave','Leave room','subtle')+action('enter','<span id="enterLabel"></span>'+arrow,'primary')+'</div>'+
-    '<p>Share the code with up to three friends. Fly in when ready. Your team can join mid-flight.</p>')
+    (lobby.party.battle?'<p>Share this code with up to three rivals. Fight for the most knockouts. Use your solo cash for potions.</p>':
+    '<p>Share the code with up to three friends. Work together on city emergencies. Your friends can join mid-flight.</p>'))
    renderTeam()
  }
  async function leave(){
    let s=lobby.party;lobby.party=null
    if(s)await s.leave()
  }
- function load(fresh,room){
+ function load(fresh,room,hero){
    hide()
-   onPlay(fresh,room)
+   onPlay(fresh,room,hero)
  }
  async function command(name){
    if(name==='back'){
      if(screen==='team')return command('leave')
-     if(screen==='new')return home()
+     if(screen==='new'||screen==='choose')return home()
      return hide()
    }
    if(name==='signin'||name==='signup'){
@@ -116,14 +120,17 @@ export function setupLobby(onPlay,refresh){
      dismissOld();refresh();return home()
    }
    if(name==='new')return show('new','Start over?','<p>This replaces your cloud save on every device.</p>'+action('fresh','Replace my save','primary')+action('back','Keep playing','subtle'))
-   if(name==='solo'||name==='fresh'){
+   if(name==='choose')return show('choose','Fly solo',heroPicker(account.save?.soloHero||0))
+   if(name==='solo'||name==='fresh'||/^solo[0-3]$/.test(name)){
      if(account.conflict)throw Error('Reload to continue from your latest cloud save.')
-     return load(name==='fresh',null)
+     return load(name==='fresh',null,/^solo[0-3]$/.test(name)?Number(name[4]):undefined)
    }
-   if(name==='create'||name==='joinRoom'){
+   if(name==='create'||name==='battle'||name==='joinRoom'){
+     if(account.conflict)throw Error('Reload to sync your latest wallet.')
+     const creating=name!=='joinRoom'
      const code=el('roomCode').value.trim().toUpperCase()
-     note(name==='create'?'Creating room…':'Joining room…')
-     const state=await request(name==='create'?'create':'join',{code})
+     note(creating?'Creating room…':'Joining room…')
+     const state=await request(creating?'create':'join',{code,client:17,mode:name==='battle'?'battle':'coop'})
      lobby.party=new Squad(state,renderTeam)
      return team()
    }
