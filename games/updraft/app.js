@@ -41,6 +41,7 @@ function persist(){try{localStorage.setItem(prefs,JSON.stringify(cfg))}catch{}}
 function updateCover(){
  let save=account.save
  $('start').disabled=lobby.booting
+ $('createID').hidden=lobby.booting||!!account.id
  $('cta').textContent=lobby.booting?'Loading…':account.id?'Play':'Sign in'
  $('saveline').textContent=account.id?'@'+account.id+(save?'   /   Day '+save.day+'   /   $'+save.cash:'')+'   /   '+account.status:'Sign in to sync your progress'
  if(running&&screenName==='pause'&&$('cloudState'))$('cloudState').textContent=account.status
@@ -504,6 +505,7 @@ $('back').onclick=closePage;$('menu').onclick=e=>{if(e.target===$('menu'))closeP
 $('sound').onclick=()=>{cfg.volume=cfg.volume?0:.6;soundOn(cfg.volume);sfx('click');persist();updateCover()}
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(touch)await landscape(document,window.screen);else await document.documentElement.requestFullscreen()}catch{$('full').title='Fullscreen is unavailable in this browser'}}
 if(!document.fullscreenEnabled)$('full').hidden=true
+$('createID').onclick=()=>{if(!busy&&!running&&!lobby.booting&&!account.id)lobby.create()}
 $('start').onclick=()=>{if(!busy&&!running&&!lobby.booting)lobby.show()}
 $('pause').onclick=()=>open('pause')
 $('map').onclick=$('mini').onclick=()=>open('map')

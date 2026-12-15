@@ -151,7 +151,7 @@ export function setupLobby(onPlay,refresh){
  hub.addEventListener('click',e=>{let b=e.target.closest('[data-do]');if(b)invoke(b.dataset.do)})
  hub.addEventListener('submit',e=>{e.preventDefault();invoke(e.target.id)})
  hub.addEventListener('keydown',e=>{if(e.key==='Escape')invoke('back')})
- lobby.show=home;lobby.leave=leave
+ lobby.show=home;lobby.leave=leave;lobby.create=()=>sign(true)
  account.change=()=>{if(el('saveState'))el('saveState').textContent=account.status;refresh()}
  restore().catch(()=>{}).finally(()=>{lobby.booting=false;refresh()})
 }
