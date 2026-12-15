@@ -38,6 +38,7 @@ class TestElement{
  addEventListener(k,f){this.events[k]=f}
  focus(){}
  append(){}
+ remove(){}
  setPointerCapture(){}
  setAttribute(){}
 }
@@ -112,6 +113,48 @@ await run(40);await key('KeyP');button('quit').onclick()
 assert.ok(!button('continue').hidden)
 p=button('continue').onclick();await run(9);await p;await run(15)
 assert.ok(button('mission').textContent.includes('Reception'))
+if(process.argv.includes('coop')){
+ await key('KeyP');button('quit').onclick()
+ const solo=store.get('ward13.mercy.1')
+ const {Room}=await import('../room.js?v=5.0')
+ const sockets=new Set()
+ let code
+ const previous=Room.prototype.open
+ Room.prototype.open=function(){if(this.host)code=this.key;return previous.call(this)}
+ globalThis.WebSocket=class{
+   constructor(){this.readyState=1;this.bufferedAmount=0;sockets.add(this);queueMicrotask(()=>this.onopen())}
+   send(raw){
+     const msg=JSON.parse(raw)
+     if(msg.event==='phx_join')queueMicrotask(()=>this.onmessage({data:JSON.stringify({...msg,event:'phx_reply',payload:{status:'ok'}})}))
+     if(msg.event==='broadcast')for(const x of sockets)if(x!==this)x.onmessage({data:raw})
+   }
+   close(){this.readyState=3;sockets.delete(this);this.onclose()}
+ }
+ const wait=async condition=>{
+   for(let i=0;i<160&&!condition();i++){await new Promise(r=>setTimeout(r,12));await run(1)}
+   assert.ok(condition())
+ }
+ button('multiplayer').onclick()
+ assert.equal(button('heading').textContent,'Play together')
+ button('createRoom').onclick()
+ await wait(()=>button('heading').textContent==='Waiting room')
+ const guests=[],states=new Map()
+ for(let j=0;j<3;j++){
+   const g=new Room({key:code,event:(type,data)=>{if(type==='state')states.set(j,data)}})
+   guests.push(g);await g.open()
+ }
+ await wait(()=>button('roomState').textContent.startsWith('4 / 4'))
+ button('startRoom').onclick()
+ await wait(()=>states.size===3)
+ assert.equal(states.get(0).players.length,4)
+ await key('KeyE')
+ await wait(()=>states.get(1).world.memory)
+ await key('KeyP');assert.equal(button('heading').textContent,'Team menu')
+ button('quit').onclick();button('closeRoom').onclick()
+ await wait(()=>guests.every(g=>g.closed))
+ assert.equal(store.get('ward13.mercy.1'),solo)
+ console.log('OK lobby to 4-player 3D scene, shared discovery, exit, solo save isolation')
+}
 assert.ok(!err)
 console.log('OK game startup, frame submission, pickup, pause, inventory and continue')
 process.exit(0)

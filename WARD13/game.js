@@ -1,7 +1,10 @@
+import {Room,nickname,label,colors,cleanKey,validKey} from './room.js?v=5.0'
+import {Hospital,Visitor} from './party.js?v=5.0'
+import {Companions} from './companions.js?v=5.0'
 import {assets,Lens} from './film.js?v=4.6'
 import {dress} from './ward.js?v=4.6'
-import {figure} from './monsters.js?v=4.6'
-import {Run,fresh,goal,restore,modes} from './hauntings.js?v=4.5'
+import {figure} from './monsters.js?v=5.0'
+import {Run,fresh,goal,restore,modes} from './hauntings.js?v=5.0'
 import {zone,clamp,dist,damp,clear} from './plan.js?v=4.5'
 import {Sound} from './audio.js?v=4.5'
 
@@ -85,18 +88,21 @@ function resume(){
  resetInput();canvas.focus();take();sound.unlock();sound.enable(true)
 }
 function back(){
- if(screen==='lost'||screen==='won')return
+ if(['lost','won','teamEnd'].includes(screen))return
+ if(['connecting','lobby'].includes(screen)){leave();multiplayer();return}
  if(activePanel==='pause')pause()
  else if(activePanel==='title')closePanel()
  else resume()
 }
 function title(){
+ leave()
  status='title';run=null;closePanel();release();resetInput();sound.silence()
  if(world){world.dispose();world=null}
  $('hud').hidden=true;$('menu').hidden=false;$('loading').hidden=true
  setText('message','');setText('subtitles','');displayTitle()
 }
 function save(manual=false){
+ if(room)return
  if(!run?.safe){if(manual)setText('feedback','Get out of danger before saving.');return}
  const ok=put(saveKey,run.s)
  if(ok){saved=restore(run.s);lastSave=performance.now();pendingCheckpoint=false}
@@ -116,8 +122,125 @@ function modal(id,tag,head,html,parent=null,locked=false){
  $('panelTag').textContent=tag;$('heading').textContent=head;content.innerHTML=html
  setText('feedback','');$('panel').scrollTop=0
  const first=content.querySelector('select,button:not(:disabled),input')
- first?.focus({preventScroll:true})
+ if(!touch||id!=='multi')first?.focus({preventScroll:true})
 }
+let room=null,party=null,lastRoster='',loadTicket=0
+const showKey=k=>k.slice(0,4)+'-'+k.slice(4)
+function leave(){
+ loadTicket++;busy=false;room?.close();room=party=null;lastRoster=''
+ $('squad').hidden=true;$('markers').innerHTML='';nextLevel=null
+}
+function multiplayer(error='',key='',name=''){
+ modal('multi','Online co-op   /   2–4 players','Play together',
+  '<div class="roomForm"><label class="alias">Name <small>Optional</small><input maxlength="14" id="nickname" autocomplete="off" placeholder="Patient"></label>'+
+  '<div class="roomChoice">'+button('createRoom','Create room',true)+'<span>or join</span></div>'+
+  '<div class="joinLine"><input id="roomCode" aria-label="Room key" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" maxlength="12" placeholder="ROOM KEY">'+button('joinRoom','Join room')+'</div></div>'+
+  '<p class="aside">No account needed. Share your key only with friends. The host keeps the game open. Rooms use a direct connection when available.</p>','title')
+ $('roomCode').value=key;$('nickname').value=name
+ if(error)setText('feedback',error)
+ $('roomCode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();connect(false)}}
+ $('createRoom').onclick=()=>connect(true)
+ $('joinRoom').onclick=()=>connect(false)
+}
+function connect(host){
+ if(room)return
+ const key=cleanKey($('roomCode').value),name=nickname($('nickname').value)
+ if(!host&&!validKey(key)){setText('feedback','Enter the eight characters of your friend’s room key.');return}
+ sound.unlock()
+ const link=room=new Room({host,key,name,event:(...args)=>{if(room===link)return online(...args)}})
+ modal('connecting','Online co-op',host?'Creating room':'Joining room',
+   '<div class="loader"><b></b></div><p class="aside" id="joining">'+(host?'Connecting to the ward…':'Looking for the host…')+'</p><div class="row">'+button('cancelRoom','Cancel')+'</div>','title')
+ $('cancelRoom').onclick=back
+ link.open().catch(()=>link.end('Could not connect. Check your internet connection and try again.'))
+}
+function roomCode(){
+ return '<div class="keyRow"><div><span class="caps">Room key</span><strong>'+showKey(room.key)+'</strong></div>'+button('copyKey','Copy key')+'</div>'
+}
+function copyKey(){
+ const code=room.key,btn=$('copyKey')
+ navigator.clipboard?.writeText(code).then(()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy key',1900)}).catch(()=>setText('feedback','Select the key above to copy it.'))
+ if(!navigator.clipboard)setText('feedback','Select the key above to copy it.')
+}
+function lobby(){
+ if(screen!=='lobby'){
+   modal('lobby','Online co-op   /   Saint Mercy','Waiting room',roomCode()+
+     '<div id="players" class="patients"></div><div id="roomState" class="caps" aria-live="polite"></div>'+
+     (room.host?select('roomMode','Difficulty',modes,room.mode):'')+
+     '<div class="row">'+button('leaveRoom',room.host?'Close room':'Leave room')+(room.host?button('startRoom','Start together',true):'')+'</div>'+
+     '<p class="aside">Share health and objectives. Supplies are personal. Taking the stairs moves everyone. Co-op leaves solo saves untouched.</p>','title')
+   $('copyKey').onclick=copyKey
+   $('leaveRoom').onclick=back
+   if(room.host){
+     $('roomMode').onchange=()=>{room.mode=$('roomMode').value;room.roster()}
+     $('startRoom').onclick=()=>room.start()
+   }
+ }
+ $('players').innerHTML=[1,2,3,4].map(slot=>{
+   const m=room.members.find(p=>p.slot===slot)
+   return '<div class="seat'+(m?'':' vacant')+'" style="--slot:'+colors[slot-1]+'"><b>0'+slot+'</b><span>'+(m?label(m):'Open')+'</span><small>'+(m?(m.slot===1?'HOST':'')+(m.id===room.id?' YOU':''):'')+'</small></div>'
+ }).join('')
+ const n=room.members.length
+ setText('roomState',!room.connected?'Reconnecting…':n+' / 4   ·   '+(room.host?(n<2?'Waiting for a friend':'Ready to start'):room.mode+'   ·   Waiting for host'))
+ if(room.host)$('startRoom').disabled=n<2||!room.connected
+}
+function online(type,a,b){
+ switch(type){
+ case 'network':if(screen==='lobby')lobby();break
+ case 'list':{
+   if(!room.playing){lobby();break}
+   const before=lastRoster;lastRoster=room.members.map(p=>p.id).join()
+   party?.syncMembers?.()
+   if(before&&before!==lastRoster&&status==='active')delayedText('message',room.members.length+' / 4 players in the ward',2)
+   break
+ }
+ case 'start':
+   lastRoster=room.members.map(p=>p.id).join()
+   start(fresh(room.mode),false)
+   break
+ case 'snapshot':if(party?.state&&room.host)return party.state();break
+ case 'state':if(party&&!room.host)party.state(a);break
+ case 'input':party?.input?.(a,b);break
+ case 'commands':return party?.commands?.()
+ case 'end':{
+   const key=room.key,name=room.name
+   if(party?.result){leave();return}
+   title();multiplayer(a,showKey(key),name)
+   break
+ }
+ }
+}
+function teamMenu(){
+ modal('pause','Co-op   /   '+room.members.length+' patients','Team menu',
+   roomCode()+'<p class="aside">The game continues while this menu is open. '+(room.host?'Closing your room ends the session for everyone.':'The host must stay connected.')+'</p>'+
+   '<div class="row">'+button('resume','Resume',true)+button('bagBtn','Inventory')+button('mapBtn','Map')+'</div>'+
+   '<div class="row">'+button('optBtn','Settings')+button('howBtn','Controls')+button('quit',room.host?'Close room':'Leave room')+'</div>')
+ $('copyKey').onclick=copyKey;$('resume').onclick=resume
+ $('mapBtn').onclick=()=>map('pause');$('bagBtn').onclick=()=>bag('pause')
+ $('optBtn').onclick=()=>settings('pause');$('howBtn').onclick=()=>instructions('pause')
+ $('quit').onclick=()=>{
+   if(!room.host){title();return}
+   modal('leave','Online co-op','End this room?','<p>Everyone will return to the menu. This run cannot be resumed.</p><div class="row">'+button('stay','Keep playing',true)+button('closeRoom','Close room')+'</div>','pause')
+   $('stay').onclick=resume;$('closeRoom').onclick=title
+ }
+}
+function teamEnd(result){
+ const win=result==='won',s=run.s
+ modal('teamEnd','Saint Mercy   /   '+room.mode,win?'You escaped together':'The ward took you',
+   '<p>'+room.members.length+' players   ·   '+Math.floor(s.seconds/60)+' min '+Math.floor(s.seconds%60)+' sec   ·   '+s.captures+' captures   ·   '+s.records.length+' / 3 files</p>'+
+   '<p>'+(win?(s.records.length===3?'The last case file reveals the nurse’s identity. The team leaves with the truth.':'The ambulance doors open and your team makes it out into the rain.'):'Your team ran out of health.')+'</p><div class="row">'+button('teamReturn','Main menu',true)+'</div>',null,true)
+ $('teamReturn').onclick=title
+ // Flush the terminal state before the host can close the room.
+ if(room.host){room.lastSend=0;room.tick()}
+}
+function act(k){
+ if(party){party.action(k);return}
+ if(k==='use')run.interact()
+ else if(k==='hide')run.hide()
+ else if(k==='light')run.flashlight()
+ else if(k==='restart')run.restart()
+ else run.use(k)
+}
+
 function newGame(){
  modal('new','Saint Mercy Hospital   /   00:13','Patient 013',
    '<p>You wake in a deserted hospital. The ambulance shutters are sealed. Restore power downstairs and find your way out.</p>'+
@@ -170,6 +293,7 @@ function settings(parent='title'){
 }
 function pause(){
  if(!run||run.caught||!run.s.hp||run.s.won)return
+ if(party){teamMenu();return}
  const s=run.s
  modal('pause','Patient 013   /   '+zone(run.l,s),'Paused','<p>'+goal(s).text+'</p>'+
    '<div class="row">'+button('resume','Resume',true)+button('checkpoint','Save game')+'</div><div class="row">'+button('bagBtn','Inventory')+button('mapBtn','Map')+button('optBtn','Settings')+'</div><div class="row">'+button('howBtn','Controls')+button('export','Export save')+button('quit','Main menu')+'</div><br>'+
@@ -194,7 +318,7 @@ function bag(parent=null){
  modal('bag','Health '+s.hp+'   /   Battery '+Math.ceil(s.battery)+'%','Inventory',
  inv.map(([k,n,act])=>'<div class="line"><span>'+n+'   × '+s.items[k]+'</span><button class="action" data-item="'+k+'" '+(!s.items[k]||k==='med'&&s.hp>=100||k==='battery'&&s.battery>=99||k==='flare'&&run.flare?'disabled':'')+'>'+act+'</button></div>').join('')+
  '<p class="aside">Carrying '+[s.memory?'wristband':'',s.map?'floor plans':'',s.card?'security card':'',s.fuse&&!s.power?'fuse':''].filter(Boolean).join(', ').replace(/^$/,'no key items')+'<br>Patient records found  ·  '+s.records.length+' / 3</p><div class="row">'+button('closeBag','Return to ward',true)+'</div>',parent)
- for(const b of content.querySelectorAll('[data-item]'))b.onclick=()=>{resume();run.use(b.dataset.item)}
+ for(const b of content.querySelectorAll('[data-item]'))b.onclick=()=>{resume();act(b.dataset.item)}
  $('closeBag').onclick=resume
 }
 function map(parent=null){
@@ -211,6 +335,10 @@ function map(parent=null){
  for(const o of z.props)svg+='<rect x="'+(o.x-o.w/2)+'" y="'+(o.z-o.d/2)+'" width="'+o.w+'" height="'+o.d+'" fill="#3f5251" stroke="none"/>'
  for(const r of [...z.spaces,{x:0,z:-16.97,name:s.floor?'UP TO G':'DOWN TO B1'},{x:0,z:17.46,name:s.floor?'SERVICE HALL':'AMBULANCE BAY'}]){
    svg+='<text x="'+r.x+'" y="'+r.z+'" fill="#dae3d8" font-family="Ward" font-size=".96" text-anchor="middle" stroke="none">'+r.name+'</text>'
+ }
+ if(party)for(const teammate of party.views()){
+   const member=room.members.find(p=>p.id===teammate.id)
+   if(member)svg+='<circle cx="'+teammate.pose.x+'" cy="'+teammate.pose.z+'" r=".48" fill="'+colors[member.slot-1]+'" stroke="#0a1414" stroke-width=".13"/>'
  }
  if(q)svg+='<circle cx="'+q.x+'" cy="'+q.z+'" r=".65" stroke-width=".17" stroke="#ffb968" fill="#ffb96822"/>'
  svg+='<path d="M0 -1.05L.61 .64 0 .36 -.61 .64Z" stroke-width=".093" stroke="white" fill="#db4434" transform="translate('+s.x+' '+s.z+') rotate('+(-s.yaw*180/PI)+')"/></svg>'
@@ -233,7 +361,7 @@ function breaker(){
    if([3,1,2][progress]!==i){progress=0;setText('feedback','Circuit reset. Start with switch 3.');for(const b of content.querySelectorAll('button'))b.className='action';return}
    $('switch'+i).className='primary'
    setText('feedback',++progress+' of 3 circuits online.')
-   if(progress===3){resume();run.restart()}
+   if(progress===3){resume();act('restart')}
  }
 }
 function ending(won){
@@ -247,10 +375,11 @@ function ending(won){
 }
 function emit(event,...a){
  switch(event){
+ case 'teamEnd':teamEnd(a[0]);break
  case 'sound':sound.play(...a);break
  case 'message':delayedText('message',...a);break
  case 'caption':if(pref.captions)delayedText('subtitles',a[0],3.26);break
- case 'save':if(run.safe)save();else pendingCheckpoint=true;break
+ case 'save':if(room)break;if(run.safe)save();else pendingCheckpoint=true;break
  case 'level':nextLevel=a[0];break
  case 'record':record(a[0]);break
  case 'breaker':breaker();break
@@ -266,26 +395,33 @@ function setupWorld(){
  if(!nextLevel)return
  if(world)world.dispose()
  world=dress(nextLevel,lens)
+ $('markers').innerHTML=''
+ if(room)world.friends=new Companions(world.scene,lens,room,$('markers'),sound)
  actor=figure(lens,!!nextLevel.level);phantom=figure(lens,false,true);phantom.kind=0
  world.scene.add(actor.g,phantom.g);sound.bind(run.s,nextLevel)
  nextLevel=null
 }
 async function start(s,continuing){
  if(busy)return
+ const ticket=++loadTicket
  busy=true;sound.unlock();if(touch)landscape(true);sound.silence();closePanel();$('menu').hidden=true;$('loading').hidden=false
  status='loading';setText('loadText',continuing?'Restoring checkpoint':'Admitting patient 013')
  take()
  try{
    const {data,error}=await bank
+   if(ticket!==loadTicket)return
    if(error)throw error
    if(!lens)lens=new Lens(canvas,data,pref)
    lens.resize();fpsTime=count=fps=0
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
-   pendingCheckpoint=false;run=new Run(s,emit);setupWorld();run.arrival=.72
+   if(ticket!==loadTicket)return
+   pendingCheckpoint=false;run=new Run(s,emit)
+   if(room)party=room.host?new Hospital(room,run,emit):new Visitor(room,run,emit)
+   setupWorld();run.arrival=.72
    render(.016);$('loading').hidden=true
    status='active';$('hud').hidden=false
    resetInput();canvas.focus();sound.enable(true)
-   if(!continuing)save()
+   if(!room&&!continuing)save()
    setText('message','');setText('subtitles','')
    if(sound.failed)delayedText('message','Sound unavailable on this device.',4)
    previous=performance.now()
@@ -293,10 +429,16 @@ async function start(s,continuing){
    console.error('Ward initialization failed',err);title()
    modal('error','Saint Mercy','Unable to enter','<p>The game needs WebGL 2 and the local game assets. Check that graphics acceleration is available, then reload.</p><div class="row">'+button('retryLoad','Reload',true)+'</div>','title')
    $('retryLoad').onclick=()=>location.reload()
- }finally{busy=false}
+ }finally{if(ticket===loadTicket)busy=false}
 }
 function hud(){
  const s=run.s,q=run.target
+ if(room){
+   const waiting=!party.ready||!room.host&&room.now()-party.last>2200
+   $('squad').hidden=false
+   setText('squad',waiting?'Syncing with host…':!room.connected&&!room.direct?'Reconnecting…':'TEAM  '+room.members.length+'/4  ·  P'+room.me.slot+'  ·  '+label(room.me))
+   $('squad').style.color=colors[room.me.slot-1]
+ }
  setText('health',Math.ceil(s.hp));setText('charge',Math.ceil(s.battery)+'%')
  setText('place',(s.floor?'B1':'G')+'   /   '+zone(run.l,s));setText('mission',goal(s).text)
  const m=run.hidden?run.breath:s.stamina
@@ -357,7 +499,9 @@ function render(dt){
    const b=run.bottle
    world.projectile.position.set(b.x,b.y,b.z);world.projectile.rotation.set(b.t*13,b.t*4,b.t*9)
  }
- world.sync(s,run.l);hud()
+ world.sync(s,run.l)
+ if(party)world.friends.sync(party.views(),run,c,dt)
+ hud()
  lens.draw(world.scene,world.floor,s,dt,{
    pitch:run.caught?pitch:run.beamPitch,yaw:run.caught?yaw:run.beamYaw,light:run.caught?.48:run.torch,
    flick:pref.steady?1:run.flick,flash:pref.steady?0:run.flash,flare:run.flare?(pref.steady?1.5:1.57+.136*sin(18*t))*clamp(run.flare):0,
@@ -379,6 +523,11 @@ function frame(now){
  requestAnimationFrame(frame)
  let elapsed=(now-previous)/1000;previous=now
  if(status==='escaping'){escapeScene(clamp(elapsed,.001,.095));return}
+ if(status==='paused'&&party&&!party.result&&run){
+   const dt=clamp(elapsed,.001,.18),steps=Math.ceil(dt*45)
+   for(let k=0;k<steps&&!party.result;k++)party.update(dt/steps,{})
+   if(nextLevel)setupWorld()
+ }
  if(status!=='active'||!run){
    // A slow browser refresh can be independent of GPU load. Establish a
    // baseline while there is no WebGL work and the menu is visible.
@@ -401,7 +550,7 @@ function frame(now){
  // Substeps keep movement, pursuit and collision in sync if a frame is late.
  run.halfView=Math.atan(Math.tan(lens.camera.fov*PI/360)*lens.camera.aspect)
  const steps=Math.ceil(dt*45)
- for(let n=0;n<steps&&status==='active';n++)run.update(dt/steps,move)
+ for(let n=0;n<steps&&status==='active';n++)(party||run).update(dt/steps,move)
  if(status!=='active')return
  if(pendingCheckpoint&&run.safe&&!run.arrival){pendingCheckpoint=false;save()}
  sound.mix(dt,run.danger||!!run.ghost||run.startleCooldown>0);render(dt)
@@ -431,12 +580,12 @@ function frame(now){
 function go(action){
  if(status!=='active'||run.caught)return
  switch(action){
- case 'use':run.interact();break
- case 'throw':run.use('bottle');break
- case 'hide':run.hide();break
+ case 'use':act('use');break
+ case 'throw':act('bottle');break
+ case 'hide':act('hide');break
  case 'map':map();break
  case 'bag':bag();break
- case 'light':run.flashlight();break
+ case 'light':act('light');break
  case 'pause':pause();break
  case 'run':sprint=!sprint;if(sprint)duck=false;break
  case 'crouch':duck=!duck;if(duck)sprint=false;break
@@ -509,6 +658,8 @@ if(touch){
 }
 $('closeBtn').onclick=back
 $('newGame').onclick=newGame
+$('multiplayer').onclick=()=>multiplayer()
+window.addEventListener('pagehide',()=>{if(room)title()})
 $('continue').onclick=()=>{if(saved)start(restore(saved),true)}
 $('howTo').onclick=()=>instructions()
 $('settings').onclick=()=>settings()
@@ -534,7 +685,7 @@ document.addEventListener('visibilitychange',()=>{
  else if(status==='active')sound.enable(true)
 })
 canvas.addEventListener('webglcontextlost',e=>{
- e.preventDefault();if(run?.safe)save();sound.silence()
+ e.preventDefault();if(run?.safe)save();if(room)leave();sound.silence()
  modal('lost','Graphics suspended','Display interrupted','<p>The graphics device was reset. Reload to return to your last safe checkpoint.</p>'+button('reload','Reload',true),null,true)
  $('reload').onclick=()=>location.reload()
 })

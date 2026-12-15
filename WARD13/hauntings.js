@@ -148,6 +148,7 @@ export class Run{
  moveProp(o,x,z,check=true){
    const trial={...o,x,z}
    if(abs(x)+o.w/2>9.93||abs(z)+o.d/2>16.41||this.l.solids.some(b=>!b.retracted&&b!==o&&overlaps(b,trial,.025)))return false
+   if(check&&this.team?.some(r=>r!==this&&overlaps({...r.s,w:.57,d:.57},trial)))return false
    if(check&&overlaps({...this.hunter,w:.48,d:.48},trial))return false
    for(const i of this.l.items)if(abs(i.x-o.x)<o.w*.54&&abs(i.z-o.z)<o.d*.58&&i.y>1&&i.y<1.1){i.x+=x-o.x;i.z+=z-o.z}
    o.x=x;o.z=z;this.l.walk=this.l.nav.walk=null
@@ -155,7 +156,7 @@ export class Run{
    return true
  }
  occupied(o){
-   return overlaps(o,{...this.s,w:.61,d:.61})||overlaps(o,{...this.hunter,w:.49,d:.49})||
+   return this.team?.some(r=>r!==this&&overlaps(o,{...r.s,w:.61,d:.61}))||overlaps(o,{...this.s,w:.61,d:.61})||overlaps(o,{...this.hunter,w:.49,d:.49})||
      this.l.props.some(b=>b.push&&overlaps(b,o,.017))
  }
  toggle(o,byHunter=false){
@@ -189,6 +190,7 @@ export class Run{
    if(abs(s.x)>1.04||abs(s.z)<16.025||s.z*this.dz<=0)return false
    const o=this.l.doors.find(o=>o.type===(s.z<0?'stairs':'exit'))
    if(!o?.open||o.amount<1)return false
+   if(this.teamCross)return this.teamCross(o)
    if(o.type==='exit'){
      if(!s.power)return false
      s.won=true;this.emit('won');return true
@@ -335,7 +337,7 @@ export class Run{
    const angle=Math.atan2(s.x-e.x,s.z-e.z),delta=Math.atan2(sin(angle-e.angle),cos(angle-e.angle))
    const lit=this.torch>.5,visible=clear(this.l,s,e)
    if(!visible||d>7.2)e.close=false
-   if(!e.close&&visible&&d<4.85&&e.cool<=0&&this.startleCooldown<=0&&this.grace<=0&&!this.flare){
+   if(!this.team&&!e.close&&visible&&d<4.85&&e.cool<=0&&this.startleCooldown<=0&&this.grace<=0&&!this.flare){
      e.close=true;e.cool=9;this.startleCooldown=2.3
      this.sound('approach',.81,e,s.floor?.83:.98)
      this.emit('caption','[A low wail draws close]')

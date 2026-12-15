@@ -240,3 +240,67 @@ kbd{font:12px var(--mono);padding:3px 7px;border:1px solid #c8dacf4f;color:#eee;
  .touch #mission,.touch #message,.touch #prompt{font-size:12px}
  .touch #stats{bottom:calc(var(--bottom) + var(--joy) + 4px)}
 }
+
+/* Co-op intake and in-game room status */
+nav #multiplayer{gap:14px}
+nav #multiplayer span{font:12px/1 var(--mono);letter-spacing:.08em;border:1px solid #b7c7c260;border-radius:4px;padding:4px 6px;background:#0e1c1cd6;color:#d7e5df}
+#squad{position:absolute;left:var(--x);top:calc(var(--y) + 54px);max-width:55%;font:11px var(--mono);letter-spacing:.09em;text-transform:uppercase;background:#050c0d92;border-radius:3px;padding:5px 9px;text-shadow:none}
+#markers{position:absolute;inset:0;overflow:hidden}
+#markers span{position:absolute;transform:translate(-50%,-100%);padding:4px 7px;border-radius:3px;border-bottom:2px solid currentColor;background:#061010b5;text-transform:uppercase;font:11px/1.35 var(--mono);white-space:nowrap}
+.roomForm{display:grid;gap:16px}
+.roomForm input{color:var(--white);background:#060d0fa6;border:1px solid #cfdfd459;border-radius:4px;font:16px/1.2 var(--mono);padding:12px 14px;margin:0;min-width:0;width:100%;max-width:none;user-select:text;-webkit-user-select:text;cursor:text}
+.roomForm input::placeholder{color:#a6b2ac}
+.alias,.keyRow,.seat,.joinLine,.roomChoice,.roomChoice span{display:flex;gap:10px;align-items:center}
+.alias small,.seat small,.roomChoice span{color:#b6bfb8;font:10px var(--mono);text-transform:uppercase;letter-spacing:.09em}
+.alias input{margin-left:auto;max-width:60%}
+.roomChoice{display:grid;gap:14px}
+.roomChoice button{justify-content:center}
+.roomChoice span:before,.roomChoice span:after{content:'';height:1px;flex:1;background:var(--line)}
+.joinLine button{flex:none}
+#roomCode{text-transform:uppercase;letter-spacing:.13em}
+.keyRow{background:#060f10bb;border:1px solid var(--line);padding:13px 15px;justify-content:space-between;margin-bottom:16px}
+.keyRow strong{display:block;font:30px/1.15 var(--mono);letter-spacing:.12em;color:#ffe2a9;user-select:all;-webkit-user-select:all}
+.keyRow .caps,#roomState{color:#becbc4}
+.patients{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seat{min-width:0;border:1px solid #bacbc629;padding:13px 10px;background:#92c8ba0a;font-size:14px}
+.seat b{font:14px var(--mono);color:var(--slot)}
+.seat span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.seat small{margin-left:auto;color:var(--slot)}
+.vacant{border-style:dashed;opacity:.53;background:none}
+#roomState{padding:13px 0}
+#panel:has(#roomCode) #feedback{margin:7px 0 0}
+.touch nav #multiplayer{grid-column:1/-1;background:#18332fa3}
+.touch #squad{top:calc(var(--y) + 43px);font-size:9px;padding:3px 5px}
+.touch #markers span{font-size:10px}
+.touch #message:not(:empty){top:27%}
+@media(max-height:750px) and (orientation:landscape){
+ body:not(.touch) nav{gap:4px;margin-top:28px}
+ body:not(.touch) nav button{min-height:37px}
+ body:not(.touch) nav .primary{min-height:46px}
+}
+@media(max-height:550px) and (orientation:landscape), (max-width:550px) and (orientation:portrait){
+ .touch .titleBlock{top:50%}
+ .touch h1{font-size:clamp(43px,20 * var(--short),95px)}
+ .touch nav{margin-top:12px;gap:6px}
+ .touch #panel:has(.roomForm,.keyRow){width:680px;padding:12px 19px}
+ .touch #panel:has(.roomForm,.keyRow) h2{font-size:25px;margin:0 0 7px}
+ .touch #panel:has(.roomForm,.keyRow) .overline{display:none}
+ .touch .roomForm{grid-template-columns:1fr 1.4fr;gap:10px}
+ .touch .alias{grid-column:1/-1}
+ .touch .alias input{max-width:65%}
+ .touch .roomChoice span{display:none}
+ .touch .roomForm input{padding:10px}
+ .touch .joinLine{gap:7px}
+ .touch .joinLine button,.touch .roomChoice button{font-size:18px;min-height:44px;padding:0 10px}
+ .touch .keyRow{padding:4px 10px;margin-bottom:6px}
+ .touch .keyRow strong{font-size:22px}
+ .touch .seat{padding:6px 9px;gap:5px;font-size:13px}
+ .touch #roomState{padding:6px 0}
+ .touch .patients{gap:4px}
+ .touch #panel:has(.roomForm,.keyRow) .aside{font-size:12px;margin-bottom:0}
+}
+@media(max-height:310px),(max-width:310px){
+ .touch .chapter{display:none}
+ .touch nav button,.touch nav button:not(.primary){min-height:42px}
+ .touch nav{margin-top:8px;gap:4px}
+}

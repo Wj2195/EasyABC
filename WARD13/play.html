@@ -8,7 +8,7 @@
 <title>WARD 13 — The Awakening · EasyABC</title>
 <link rel="preload" href="./media/mercy.webp" as="image">
 <link rel="preload" href="./media/bebas-neue.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="./style.css?v=4.6">
+<link rel="stylesheet" href="./style.css?v=5.0">
 </head>
 <body>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -55,14 +55,16 @@ if(matchMedia('(pointer: coarse)').matches||(navigator.maxTouchPoints>0&&!matchM
    <nav>
      <button id="continue" hidden>Continue <svg><use href="#forward"/></svg></button>
      <button id="newGame" class="primary">New game <svg><use href="#forward"/></svg></button>
+     <button id="multiplayer">Play together <span>2–4</span></button>
      <button id="settings">Settings</button>
      <button id="howTo">How to play</button>
    </nav>
    <div id="boot" role="status"></div>
  </main>
- <footer><div><svg><use href="#phones"/></svg> Headphones recommended</div><span>EasyABC &nbsp;/&nbsp; v1.2</span></footer>
+ <footer><div><svg><use href="#phones"/></svg> Headphones recommended</div><span>EasyABC &nbsp;/&nbsp; v2.0</span></footer>
 </section>
 <div id="hud" hidden>
+ <div id="markers"></div><div id="squad" hidden></div>
  <div id="objective"><div id="place"></div><div id="mission"></div></div>
  <div id="message" aria-live="polite"></div>
  <div id="reticle"></div><div id="prompt"></div>
@@ -98,5 +100,5 @@ if(matchMedia('(pointer: coarse)').matches||(navigator.maxTouchPoints>0&&!matchM
 const bootTimer=setTimeout(()=>{document.getElementById('boot').textContent='The ward is taking longer to load. Refresh to retry.'},24000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script>
-<script type="module" src="./game.js?v=4.6"></script>
+<script type="module" src="./game.js?v=5.0"></script>
 </body></html>
