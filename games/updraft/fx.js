@@ -1,0 +1,146 @@
+import {T,V,scene,U,camera,tau,sin,cos,abs,min,max,clamp,glow,canvas,texture,rng} from './engine.js'
+import {light} from './actors.js'
+import {lamps} from './city.js'
+import {sfx} from './sound.js'
+const fx=[],rand=rng(741765),marks=[],up=V(0,1),forward=V(0,0,1)
+const halo=new T.RingGeometry(.93,1,72),rock=new T.DodecahedronGeometry(1,0)
+const shield=new T.Mesh(new T.SphereGeometry(1,40,32),new T.ShaderMaterial({
+ uniforms:{pulse:{value:0},clock:U.time},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+ vertexShader:`varying vec3 pos,n;
+ void main(){pos=position;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);}`,
+ fragmentShader:`varying vec3 pos,n;
+ uniform float pulse,clock;
+ void main(){float edge=pow(1.-abs(normalize(n).z),3.);
+ float band=pow(.5+.5*cos(pos.y*34.+clock*6.),15.);
+ gl_FragColor=vec4(.14,.91,1.,(.15+.59*pulse)*(edge+.19*band+.12));}`
+}))
+let rain,snow,rainGeo,snowGeo,clouds=[],trails=[],cooldown=3
+function chain(points,col,alpha=.95,additive=true){
+ let line=new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color:col,transparent:true,opacity:alpha,depthWrite:false,blending:additive?T.AdditiveBlending:T.NormalBlending}))
+ scene.add(line);return line
+}
+export function setupFX(){
+ scene.add(shield)
+ for(let hand=0;hand<2;hand++)for(let i=0;i<3;i++){
+  let pts=Array.from({length:25},()=>V())
+  trails.push({hand,i,pts,line:chain(pts,i?0x41e4fc:0xb8fffa)})
+ }
+ rainGeo=new T.BufferGeometry();snowGeo=new T.BufferGeometry()
+ rainGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(1120*6),3))
+ snowGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(1710*3),3))
+ rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xb7d2eb,transparent:true,opacity:.36,depthWrite:false}))
+ snow=new T.Points(snowGeo,new T.PointsMaterial({size:.099,color:0xf8fdff,transparent:true,opacity:.91,depthWrite:false}))
+ rain.frustumCulled=snow.frustumCulled=false
+ scene.add(rain,snow)
+ for(let i=0;i<1710;i++)clouds.push([rand()*44-22,rand()*32,rand()*44-22,rand()])
+}
+export function ring(p,dir,size,col=0x57fff4,life=.45){
+ let mesh=new T.Mesh(halo,new T.MeshBasicMaterial({color:col,side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+ mesh.position.copy(p);mesh.quaternion.setFromUnitVectors(forward,dir.clone().normalize());mesh.scale.setScalar(.03);scene.add(mesh)
+ fx.push({mesh,life,age:0,update(a){mesh.scale.setScalar(.08+size*(1-(1-a)**2));mesh.material.opacity=(1-a)**1.4}})
+}
+export function burst(p,col=0x85fffc,size=1){
+ let flash=glow(col,5*size,1)
+ flash.position.copy(p)
+ fx.push({mesh:flash,life:.34,age:0,update(a){flash.material.opacity=1-a}})
+ for(let i=0;i<min(32,9+size*4);i++){
+  let piece=new T.Mesh(rock,new T.MeshBasicMaterial({color:i%3?col:0x4f535c}))
+  piece.position.copy(p);let sc=(rand()*.066+.014)*size;piece.scale.setScalar(sc);scene.add(piece)
+  let vel=V(rand()-.5,rand()-.34,rand()-.5).multiplyScalar(7+size*3.3)
+  fx.push({mesh:piece,life:rand()*.65+.29,age:0,update(a,dt){vel.y-=15*dt;piece.position.addScaledVector(vel,dt);piece.rotation.x+=dt*6;piece.rotation.z+=dt*4;piece.scale.setScalar(sc*(1-a*a))}})
+ }
+}
+export function flashLine(a,b,color,life=.21){
+ let line=chain([a.clone(),b.clone()],color)
+ fx.push({mesh:line,life,age:0,free:true,update(k){line.material.opacity=1-k}})
+}
+let crackMap
+export function crack(p,n){
+ if(!crackMap){
+  let c=canvas(512)
+  for(let i=0;i<16;i++){
+   let a=tau*(rand()*.72+i)/16,x=256,y=256
+   for(let j=0,m=3+rand()*9;j<m;j++){
+    a+=rand()*.63-.315
+    let X=x+cos(a)*18,Y=y+sin(a)*18
+    c.strokeStyle='#aec1bd';c.lineWidth=7*(1-j/m);c.beginPath();c.moveTo(x+2,y);c.lineTo(X+2,Y);c.stroke()
+    c.strokeStyle='#101923';c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()
+    if(rand()<.48){c.lineWidth=1.89;c.beginPath();c.moveTo(x,y);c.lineTo(x+sin(a)*14,y+cos(a)*22);c.lineTo(x+sin(a)*32,y+cos(a)*29);c.stroke()}
+    x=X;y=Y
+   }
+  }
+  crackMap=texture(c,true)
+ }
+ let m=new T.Mesh(new T.PlaneGeometry(5.35,5.35),new T.MeshBasicMaterial({map:crackMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,side:T.DoubleSide}))
+ m.position.copy(p).addScaledVector(n,.063);m.quaternion.setFromUnitVectors(forward,n);scene.add(m)
+ marks.push(m);if(marks.length>32){let x=marks.shift();x.removeFromParent();x.material.dispose();x.geometry.dispose()}
+}
+function lightning(g){
+ let a=g.p.pos.clone().add(V(rand()*360-180,290,rand()*320-180)),points=[a.clone()]
+ for(let i=0;i<23;i++){a.add(V(rand()*18-9,-14,rand()*15-7.5));points.push(a.clone())}
+ let mesh=chain(points,0xd6efff)
+ fx.push({mesh,age:0,life:.36,free:true,update(a){mesh.material.opacity=(1-a)*(.7+sin(a*20)*.42)}})
+ U.storm.value=g.settings.flashes?.64:.044
+ sfx('thunder')
+}
+export function updateFX(dt,g,boy){
+ let p=g.p,t=g.t,speed=p.vel.length(),h=p.pos
+ shield.visible=p.guard||p.deflect>0
+ shield.position.copy(h).y+=1;shield.scale.set(1.22,1.39,1.22)
+ shield.material.uniforms.pulse.value=clamp(p.deflect*2.3)
+ for(let {hand,i,pts,line} of trails){
+   let head=boy.hands[hand].getWorldPosition(V()),stretch=clamp(speed/33)
+   line.visible=boy.root.visible&&!!(p.fly||p.guard||p.held||p.swing>0)
+   if(!line.visible)continue
+   for(let j=pts.length-1;j>=0;j--){
+    let point=pts[j],a=j/pts.length,k=t*(5+i)+j*.45+i*2+hand,r=.024+.26*a
+    point.copy(head).addScaledVector(p.vel,-a*(.083+i*.017)).add(V(cos(k)*r,(a*.48-.044)+sin(k*1.37)*r,(1-stretch)*a*.33+sin(k)*r))
+    line.geometry.attributes.position.setXYZ(j,...point.toArray())
+   }
+   line.frustumCulled=false;line.geometry.attributes.position.needsUpdate=true;line.material.opacity=i?.35:.77
+ }
+ for(let i=fx.length-1;i>=0;i--){
+   let f=fx[i];f.age+=dt;f.update(clamp(f.age/f.life),dt)
+   if(f.age>=f.life){f.mesh.removeFromParent();f.mesh.material.dispose();if(f.free)f.mesh.geometry.dispose();fx.splice(i,1)}
+ }
+ U.storm.value=max(0,U.storm.value-dt*2.2)
+ rain.visible=!g.room&&/Rain|Thunder/.test(g.weather);snow.visible=!g.room&&g.weather==='Snow'
+ if(rain.visible||snow.visible){
+  let r=rain.visible,b=(r?rainGeo:snowGeo).attributes.position
+  for(let i=0;i<(r?1120:1710);i++){
+   let [x,y,z,s]=clouds[i],X=camera.position.x+x+sin(t+s*13)*.64,Y=camera.position.y+((y+320000-t*(r?23+s*6:2+s))%32)-15,Z=camera.position.z+z
+   if(r){b.setXYZ(i*2,X,Y,Z);b.setXYZ(i*2+1,X+.128,Y-.83,Z+.034)}
+   else b.setXYZ(i,X,Y,Z)
+  }
+  b.needsUpdate=true
+ }
+ if(!g.room&&g.weather==='Thunderstorm'&&(cooldown-=dt)<0){cooldown=6+rand()*9;lightning(g)}
+ if(!g.room&&U.day.value<.66){
+   for(let [x,y,z] of lamps)if(abs(h.x-x)<118&&abs(h.z-z)<118)light(x,y,z,0xffdc8b,.28)
+ }
+}
+export function meteor(){
+ let root=new T.Group()
+ let core=new T.Mesh(new T.IcosahedronGeometry(4.1,1),new T.MeshStandardMaterial({flatShading:true,color:0x703519,emissive:0xbe370e}))
+ root.add(core);glow(0xff7316,22,.94,root)
+ for(let i=1;i<=13;i++)glow(i<5?0xffb437:0xd74b22,13-i*.39,1-i/15,root).position.set(-i*1.37,i*2.66,.2*i)
+ scene.add(root);return root
+}
+export function alien(){
+ let root=new T.Group()
+ for(let [y,s,c] of [[0,1,0x385370],[.07,.78,0x96b6b9],[.41,.5,0x235c69]]){
+  let part=new T.Mesh(new T.SphereGeometry(3.2*s,24,12),new T.MeshStandardMaterial({color:c,metalness:.51,roughness:.3}))
+  part.scale.y=y>.4?.56:.22;part.position.y=y;root.add(part)
+ }
+ let arc=new T.Mesh(new T.TorusGeometry(3.02,.082,8,48),new T.MeshBasicMaterial({color:0xa6ff91}));arc.rotation.x=Math.PI/2;root.add(arc)
+ for(let j=0;j<8;j++)glow(0x7aff9d,2,.85,root).position.set(3*cos(j*tau/8),0,3*sin(j*tau/8))
+ glow(0x84ff97,6,.75,root).position.y=-.82;scene.add(root);return root
+}
+export function apparition(){
+ let root=new T.Group()
+ let robe=new T.Mesh(new T.LatheGeometry([[0,0],[.52,.03],[.29,.51],[.242,1.36],[.31,1.68],[.14,1.81],[.2,2.02],[.16,2.16],[0,2.22]].map(p=>new T.Vector2(...p)),16),new T.MeshBasicMaterial({color:0xacc9c9,transparent:true,opacity:.43,depthWrite:false,side:T.DoubleSide}))
+ root.add(robe);glow(0x79e5f1,5,.35,root).position.y=1.3
+ for(let s of [-1,1])glow(0xe8ffff,.156,1,root).position.set(s*.056,2.03,-.189)
+ scene.add(root);return root
+}
+export function dispose(group){group.traverse(m=>{if(!m.isSprite)m.geometry?.dispose();m.material?.dispose()});group.removeFromParent()}

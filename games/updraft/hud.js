@@ -1,0 +1,210 @@
+import {camera,V,STEP as L,N,EDGE as E,clamp,mix,abs,sin,cos,tau,floor,min,max,hypot} from './engine.js'
+import {buildings,parks,places,trace,district} from './city.js'
+import {cabs,taxiHere,horizontal} from './life.js'
+import {target} from './story.js'
+import {marker,when,clock,context} from './play.js'
+export const $=id=>document.getElementById(id)
+const paths={
+ sound:'M11 4 5 9H2v6h3l6 5ZM15 8a6 6 0 0 1 0 8M18 4a11 11 0 0 1 0 16',
+ silent:'M11 4 5 9H2v6h3l6 5ZM16 9l6 6m0-6-6 6',
+ full:'M3 9V3h6M15 3h6v6M3 15v6h6m6 0h6v-6',
+ controls:'M3 5h18v14H3zM6 9h.5m3 0h.5m3 0h.5m3 0h.5M6 12h.5m3 0h.5m3 0h.5m3 0h.5M8 15.5h8',
+ settings:'M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9M10 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm8 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm-6 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+ save:'M4 4h13l3 3v13H4ZM8 4v6h8V4M8 20v-6h8v6',
+ map:'M3 5 9 3l6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15',
+ pause:'M8 5v14m8-14v14',
+ back:'M5 5l14 14M5 19 19 5',
+ arrow:'M4 12h16m-7-7 7 7-7 7',
+ home:'M4 10 12 3l8 7v11H4ZM9 21v-7h6v7',
+ pin:'M19 10c0 4-7 11-7 11S5 14 5 10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+ star:'M12 2 14 9l8 3-8 3-2 7-2-7-8-3 8-3Z'
+}
+export const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(name==='pause'?4:1.75)+'" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[name]+'"/></svg>'
+const stats=[['hp','Health','#ff866b'],['power','Focus','#6bfaea'],['hunger','Hunger','#ffcc84'],['sleep','Rest','#b7afff']]
+export function initHUD(){
+ for(let id of ['pause','map','back','full'])$(id).innerHTML=icon(id)
+ $('settings').innerHTML=icon('settings')+'Settings';$('guide').innerHTML=icon('controls')+'Controls'
+ $('saveIcon').innerHTML=icon('save')
+ $('vitals').innerHTML=stats.map(([key,label,color])=>'<div><span>'+label+'</span><i><b id="'+key+'" style="background:'+color+'"></b></i><em id="'+key+'val"></em></div>').join('')
+ for(let i=0;i<43;i++){
+  let e=document.createElement('i')
+  e.style.cssText='left:'+Math.random()*99+'%;top:'+Math.random()*89+'%;animation-delay:-'+Math.random()*16+'s;animation-duration:'+(6+Math.random()*11)+'s'
+  $('embers').appendChild(e)
+ }
+}
+let until=0,lastToast=''
+export function notify(msg,secs=3.7){
+ let now=performance.now()
+ if(msg===lastToast&&now<until+700)return
+ lastToast=msg;until=now+secs*1000;$('toast').textContent=msg
+}
+const gold='#ffb572',cyan='#6ffbe4'
+const ctx=$('overlay').getContext('2d')
+let dpr=1,w=1,h=1
+export function sizeHUD(){
+ w=innerWidth;h=innerHeight;dpr=min(devicePixelRatio||1,2)
+ ctx.canvas.width=w*dpr;ctx.canvas.height=h*dpr
+ ctx.setTransform(dpr,0,0,dpr,0,0)
+}
+function project(p){
+ let v=p.clone().project(camera)
+ return [(v.x+1)*w/2,(1-v.y)*h/2,v.z>1||v.z< -1]
+}
+function circle(c,x,y,r,fill,stroke,width=2){
+ c.beginPath();c.arc(x,y,r,0,tau)
+ if(fill){c.fillStyle=fill;c.fill()}
+ if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke()}
+}
+function label(x,y,txt,col,large=false){
+ ctx.font=(large?'bold 13px':'bold 12px')+' Arial';ctx.textAlign='center';ctx.textBaseline='middle'
+ let width=ctx.measureText(txt).width
+ ctx.fillStyle='#081821e8';ctx.beginPath();ctx.roundRect(x-width*.5-7,y-10,width+14,20,4);ctx.fill()
+ ctx.fillStyle=col;ctx.fillText(txt,x,y+.5)
+}
+function point(p,txt,col,clamped=false){
+ let [x,y,behind]=project(p)
+ let off=x<27||x>w-27||y<48||y>h-103||behind
+ if(!clamped&&off)return
+ if(off){
+   let angle=Math.atan2((y-h*.5)*(behind?-1:1),(x-w*.5)*(behind?-1:1))
+   let r=min((w/2-53)/max(.01,abs(cos(angle))),(h/2-(h>560?122:74))/max(.01,abs(sin(angle))))
+   x=w/2+cos(angle)*r;y=h/2+sin(angle)*r
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(2,-7);ctx.lineTo(2,7);ctx.fill();ctx.restore()
+ }else{
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle='#071b23b8';ctx.fillRect(-8,-8,16,16)
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.strokeRect(-8,-8,16,16);ctx.fillStyle=col;ctx.fillRect(-3,-3,6,6);ctx.restore()
+ }
+ label(clamp(x,55,w-55),y-25,txt,col)
+}
+function markWorld(g,m){
+ let p=g.p,lock=target(g),dist=m?.pos.distanceTo(p.pos)
+ ctx.clearRect(0,0,w,h)
+ if(!g.room&&!g.drive){
+  let col=p.guard?'#77fff3':g.reticle>0?'#ffb887':'#ffffff'
+  let x=w/2,y=h/2
+  circle(ctx,x,y,2.1,col,'#13273569',1)
+  ctx.shadowColor='#08151d';ctx.shadowBlur=3
+  for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(x,y,8+g.reticle*20,i*tau/4-.42,i*tau/4+.42);ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke()}
+  ctx.shadowBlur=0
+  if(p.guard)label(x,y+42,'SHIELD',cyan)
+  if(p.held)label(x,y+42,'THROW',cyan)
+  for(let o of [...(g.incident?.team||[]),...g.pursuit,...(g.event?.targets||[])]){
+   let d=o.pos.distanceTo(p.pos)
+   if(o.hp<=0||d>(o.model?160:73))continue
+   let v=o.pos.clone().add(V(0,o.model?5.2:2.26,0))
+   let [x,y,behind]=project(v)
+   if(behind||x<0||x>w||y<0||y>h||trace(camera.position,v,.03).hit)continue
+   let col=o.model?gold:o.role==='police'?'#65baff':'#ff7165'
+   if(o===lock){
+    circle(ctx,x,y+11,8,null,col,2)
+    if(d<48||o.model)label(x,y-17,o.role.toUpperCase(),col)
+   }
+   ctx.fillStyle='#091922d9';ctx.fillRect(x-15,y-2,30,6)
+   ctx.fillStyle=col;ctx.fillRect(x-14,y,28*clamp(o.hp/(o.role==='meteor'?188:100)),3)
+  }
+  for(let a of places){
+   let d=p.pos.distanceTo(a.door)
+   if(d>55||d<4||g.waypoint?.pos===a.door)continue
+   let v=a.door.clone().add(V(0,3.3,0))
+   if(!trace(camera.position,v).hit)point(v,a.title,cyan)
+  }
+  let cab=taxiHere(p.pos,26)
+  if(cab&&p.pos.distanceTo(cab.pos)>4.8&&g.waypoint?.pos!==cab.pos)point(cab.pos.clone().add(V(0,2.59,0)),'Taxi','#ffe279')
+ }
+ if(m&&!g.room&&(dist>(m.pos===g.incident?.pos?25:g.drive?5:g.event?34:4.8))){
+   let txt=Math.round(dist)+' m'
+   if(dist>999)txt=(dist/1000).toFixed(2)+' km'
+   point(m.pos.clone().add(V(0,2.6,0)),txt,m.color,true)
+ }
+}
+let mapBase
+export function makeMap(){
+ const b=document.createElement('canvas');b.width=b.height=1800;let c=b.getContext('2d')
+ c.translate(900,900);c.fillStyle='#1e3540';c.fillRect(-E-17,-E-17,2*E+34,2*E+34)
+ for(let i=-N;i<=N;i++){
+  let x=i*L;c.fillStyle='#577180';c.fillRect(x-7,-E-10,14,E*2+20);c.fillRect(-E-10,x-7,2*E+20,14)
+ }
+ for(let b of buildings){c.fillStyle=b.place?'#589e9a':b.h>90?'#405865':'#2d4652';c.fillRect(b.a,b.c,b.w,b.d)}
+ for(let p of parks){c.fillStyle='#25554e';c.fillRect(p.x-41,p.z-41,82,82)}
+ mapBase=b
+}
+export function drawMap(g,large=false,focus=null){
+ let c=$(large?'cityMap':'radar').getContext('2d'),w=c.canvas.width
+ c.clearRect(0,0,w,w);c.save();c.translate(w/2,w/2)
+ let size=large?1670:g.drive?351:g.p.pos.y>52?518:256,r=w/size,p=g.room?g.room.door:g.p.pos,ox=large?0:p.x,oz=large?0:p.z
+ let x=a=>(a-ox)*r,y=a=>(a-oz)*r
+ c.fillStyle='#0b202e';c.fillRect(-w/2,-w/2,w,w)
+ c.drawImage(mapBase,x(-900),y(-900),1800*r,1800*r)
+ let markerNow=marker(g),dest=focus||markerNow?.pos
+ if(dest){
+  c.strokeStyle='#85fae5';c.globalAlpha=.85;c.lineWidth=large?3:4;c.setLineDash([7,8]);c.beginPath();c.moveTo(x(p.x),y(p.z))
+  if(g.drive)c.lineTo(x(nearest(p.x)),y(dest.z))
+  c.lineTo(x(dest.x),y(dest.z));c.stroke();c.setLineDash([]);c.globalAlpha=1
+ }
+ function dot(a,col,text='',radius=large?9:13){
+  let X=x(a.x),Y=y(a.z)
+  circle(c,X,Y,radius,col,'#102430',2.8)
+  if(text){c.font='bold '+(large?15:18)+'px Arial';c.fillStyle='#10212b';c.textAlign='center';c.textBaseline='middle';c.fillText(text,X,Y+1)}
+ }
+ if(!large)for(let a of cabs)dot(a.pos,'#ffd15f','T',12)
+ for(let a of places)dot(large?a:a.door,cyan,a.letter,large?11:14)
+ if(g.incident)dot(g.incident.pos,gold,'!',large?11:15)
+ if(g.event)for(let o of g.event.targets)if(o.hp>0)dot(o.pos,'#ff625d','!',14)
+ if(g.ghost)dot(g.ghost.position,'#d0bdff','?',13)
+ if(dest)circle(c,x(dest.x),y(dest.z),large?17:20,null,'#fff',3)
+ if(!large)for(let o of [...(g.incident?.team||[]),...g.pursuit])if(o.hp>0)dot(o.pos,o.role==='police'?'#44adff':'#ff5243','',5.8)
+ c.save();c.translate(x(p.x),y(p.z));c.rotate(g.p.yaw)
+ c.fillStyle='#fff';c.lineWidth=3;c.strokeStyle='#0b1720';c.beginPath();c.moveTo(0,-20);c.lineTo(14,15);c.lineTo(0,9);c.lineTo(-14,15);c.closePath();c.fill();c.stroke();c.restore()
+ c.font='bold 22px Arial';c.textAlign='center';c.fillStyle='white';c.fillText('N',0,-w/2+30)
+ c.restore()
+}
+const html=(el,msg)=>{if($(el).innerHTML!==msg)$(el).innerHTML=msg}
+const text=(el,msg)=>{if($(el).textContent!==msg)$(el).textContent=msg}
+let lastMap=-1,lastTips=''
+function prompts(g){
+ let a=g.incident,p=g.p,b=g.room,tag='',title='',body='',sides=false
+ if(b){
+  tag='Indoors';title=b.name;body=b.about+' Walk to the glass doors to leave.'
+ }else if(g.drive){
+  tag='Taxi shift';title=g.ride.onboard?'Drop off  ·  $'+g.ride.fare:'Pick up passenger';body='Stop at the yellow ring. Brake with Space or Down.'
+ }else if(g.waypoint){
+  tag='Waypoint';title=g.waypoint.label;body='Follow the mint marker. Open the map to change course.'
+ }else if(g.event){
+  tag='Emergency   /   '+Math.ceil(g.event.timer)+'s'
+  title=g.event.type==='meteor'?'Meteor inbound':'Alien incursion'
+  body=g.event.type==='meteor'?'Fly up. Blast the meteor before impact.':'Bring down all three craft with air blasts.'
+ }else if(a){
+  tag=a.side?(a.side==='police'?'Police assist':'Crew job'):'City dispatch';title=a.title
+  sides=!a.side&&p.pos.distanceTo(a.pos)<73
+  body=a.side?(a.side==='police'?'Stop the red crew.':'Stop officers in blue.')+' '+a.team.filter(o=>o.hp>0&&o.role!==a.side).length+' left.':sides?'Pick a side or attack first.':'Fly to the orange marker. Help police or back the crew.'
+ }else{
+  tag='Free roam';title='Utropolis';body='Take a taxi shift or explore until the next dispatch.'
+ }
+ text('taskType',tag);text('task',title);text('detail',body);$('sides').hidden=!sides
+ let c=context(g)
+ $('use').hidden=!c
+ if(c)text('use',(g.touch?'':'E   ·   ')+c.label)
+ let tips=g.drive?'W S|Drive|A D|Steer|Space|Brake|M|Map':g.room?'WASD|Walk|E|Use|P|Pause':p.held?'G|Throw|WASD|Move|F|Flight|M|Map':p.pos.distanceTo(a?.pos||V(1e4))<44?'Click|Blast|Q|Shield|K|Fight|R|Punch|G|Lift|M|Map':p.fly?'WASD|Fly|Shift|Boost|Space|Rise|C|Lower|F|Land|M|Map':'WASD|Walk|F|Fly|G|Lift|Click|Blast|Q|Shield|M|Map'
+ if(tips!==lastTips){
+   lastTips=tips;$('tips').innerHTML=tips.split('|').map((s,i)=>i%2?'<span>'+s+'</span>':'<kbd>'+s+'</kbd>').join('')
+ }
+}
+export function paint(g){
+ let p=g.p
+ text('area',g.room?g.room.title:district(p.pos))
+ text('climate',clock(g.hour)+'  ·  '+g.weather)
+ text('money','$'+g.cash)
+ text('morale',(g.morale>=30?'Hero':g.morale<=-30?'Outlaw':'Rep')+' '+(g.morale>0?'+':'')+g.morale)
+ $('morale').style.color=g.morale<0?'#ffa478':'#d9ebf1'
+ text('wanted',g.heat>=.5?'Wanted  '+'★'.repeat(min(5,Math.round(g.heat))):'')
+ for(let [id] of stats){$(id).style.transform='scaleX('+p[id]/100+')';text(id+'val',String(Math.ceil(p[id])))}
+ let speed=Math.round(p.vel.length()*3.6)
+ text('speed',g.room?'INDOORS':g.drive?speed+' KM/H':p.fly||!p.grounded?Math.round(p.pos.y)+' M ALT   /   '+speed+' KM/H':speed>15?'RUNNING':'ON FOOT')
+ $('injury').style.opacity=g.damage
+ $('toast').classList.toggle('show',performance.now()<until)
+ let m=marker(g)
+ $('nav').hidden=!m||g.room||g.touch
+ if(m)text('nav',m.label+'   ·   T to face')
+ if(lastMap<0||g.t-lastMap>.087||g.t<lastMap){drawMap(g);lastMap=g.t}
+ markWorld(g,m);prompts(g)
+}

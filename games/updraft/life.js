@@ -1,0 +1,156 @@
+import {V,STEP as L,N,EDGE as E,nearest,rng,tau,min,max,clamp,abs,hypot,cos,sin,damp,floor} from './engine.js'
+import {solidAt,props,cabSpots,stops,places,trees} from './city.js'
+import {car,crate,person,light,shadow} from './actors.js'
+import {sfx} from './sound.js'
+import {ring,burst} from './fx.js'
+const rand=rng(54353),choose=a=>a[floor(rand()*a.length)],colors=[0xd1d1ce,0xe2dddd,0x424756,0x2e3f53,0x1e2c31,0x394b5d,0x943632,0xc0b6a7,0x226b79,0x696f6b,0x7e8a91]
+const fashion=[0xc2b7a2,0x325068,0x3b6d6c,0x943e27,0x5e6572,0xc78339,0x753e55,0xd3cebe,0x292936,0x895b45]
+export const horizontal=(a,b)=>hypot(a.x-b.x,a.z-b.z)
+const carColor=(type)=>type==='patrol'?0xd1d6dd:type==='taxi'?0xfcac18:choose(colors)
+export const vehicles=[],people=[],items=[],cabs=[]
+export function initLife(){
+ for(let axis of [0,1])for(let i=-N;i<=N;i++)for(let dir of [-1,1])for(let lane of [0,1]){
+  let limit=lane?7:10
+  for(let k=0;k<limit;k++){
+    let type=rand()<.069?'taxi':rand()<.038?'patrol':'normal'
+    let along=-E+(k+.26+rand()*.49)*2*E/limit
+    let street=i*L+(lane?5.96:2.1)*dir*(axis?-1:1)
+    let o={kind:'car',type,along,axis,dir,street,lane,speed:10,cruise:lane?9.4:13.8,pos:axis?V(street,.042,along):V(along,.042,street),face:axis?(dir==1?Math.PI:0):dir*Math.PI/2,color:carColor(type),variant:rand()<.32?1:0}
+    vehicles.push(o);items.push(o)
+  }
+ }
+ for(let pt of cabSpots){
+  cabs.push({pos:pt,face:pt.x-nearest(pt.x)<0?Math.PI:0,type:'taxi',color:carColor('taxi'),parked:true})
+ }
+ for(let pos of props)items.push({pos,home:pos.clone(),face:rand()*.25,kind:'crate'})
+ for(let i=0;i<264;i++){
+  let o={phase:rand()*4,sign:rand()<.5?-1:1,pace:1+rand()*.92,step:rand()*9,pos:V(1e4,0,1e4),height:.88+rand()*.19,skin:floor(rand()*3),shirt:choose(fashion),pants:choose([0x2a3448,0x6d6553,0x3e363d,0x222736])}
+  people.push(o)
+ }
+}
+function resetPed(o,p){
+ let arc=rand()*tau,dist=30+rand()*111
+ let x=clamp(p.x+sin(arc)*dist,-E+1,E-1),z=clamp(p.z+cos(arc)*dist,-E+1,E-1)
+ o.x=(floor(x/L)+.5)*L;o.z=(floor(z/L)+.5)*L;o.r=38.7+rand()*1.71
+ let dx=x-o.x,dz=z-o.z
+ o.phase=abs(dx)>abs(dz)?dx>0?1.5+dz/(2*o.r):3.5-dz/(2*o.r):dz<0?.5+dx/(2*o.r):2.5-dx/(2*o.r)
+ o.phase=(o.phase+4)%4
+}
+function stroll(o,dt,g){
+ let p=g.p.pos
+ if(horizontal(p,o.pos)>175)resetPed(o,p)
+ let frightened=(g.noise>0&&horizontal(o.pos,g.noiseAt)<24)||(g.heat>1&&p.y<4&&horizontal(o.pos,p)<10)
+ if(frightened)o.flee=3.7
+ if(o.flee>0)o.flee-=dt
+ let speed=o.pace*(o.flee>0?2.37:1)
+ o.phase=(o.phase+4+o.sign*dt*speed/(2*o.r))%4
+ o.step+=dt*(speed*2.5+2.1);o.move=min(1,.39*speed+.1)
+ let s=floor(o.phase),f=o.phase-s,a=[-1,1,1,-1],b=[-1,-1,1,1]
+ let X=o.x+(a[s]*(1-f)+a[(s+1)%4]*f)*o.r,Z=o.z+(b[s]*(1-f)+b[(s+1)%4]*f)*o.r
+ o.pos.set(X,.178,Z)
+ o.face=(s+1)*Math.PI*.5+(o.sign==-1?Math.PI:0)
+}
+export function traffic(g,dt){
+ const p=g.p.pos,rad=g.settings.graphics==='Low'?175:340
+ let noise=0
+ for(let o of vehicles){
+  if(o.held||o.thrown)continue
+  let cross=nearest(o.along),d=(cross-o.along)*o.dir
+  let signal=(floor(g.t/8)+Math.round(o.street/L)+Math.round(cross/L))%2
+  let leading=horizontal(p,o.pos),near=leading<120
+  let stop=(abs(signal)==o.axis&&d>13.9&&d<27)
+  if(near&&p.y<2.12){
+    let d=(o.axis?p.z-o.pos.z:p.x-o.pos.x)*o.dir
+    if(abs((o.axis?p.x:p.z)-o.street)<1.95&&d>0&&d<11){stop=true;if(d<6&&o.speed>6&&g.honk<0){sfx('horn',.66);g.honk=4}}
+  }
+  if(near){
+   for(let b of vehicles){
+    if(b.street!==o.street||b.axis!==o.axis||b.held||b.thrown||b===o)continue
+    let dd=(b.along-o.along)*o.dir
+    if(dd>0&&dd<7.4){stop=true;if(dd<5.28)o.speed=0;break}
+   }
+  }
+  o.brake=stop
+  o.speed=damp(o.speed,stop?0:o.cruise,stop?4:1.2,dt)
+  o.along+=dt*o.dir*o.speed
+  if(o.along>E+9)o.along=-E-9
+  if(o.along<-E-9)o.along=E+9
+  if(o.axis)o.pos.set(o.street,.04,o.along);else o.pos.set(o.along,.04,o.street)
+  noise+=max(0,1-o.pos.distanceTo(p)/24)*o.speed*.085
+ }
+ g.honk-=dt;g.trafficNoise=min(noise,2.76)
+ for(let o of people)stroll(o,dt,g)
+}
+export function drawLife(g){
+ let p=g.p.pos,t=g.t,R=g.settings.graphics==='Low'?185:341
+ for(let o of items){
+  if(o.hidden)continue
+  let d=horizontal(p,o.pos)
+  if(o.kind==='car'){if(d<R)car(o,t,d<81)}
+  else if(d<108)crate(o)
+ }
+ for(let cab of cabs)if(horizontal(cab.pos,p)<R)car(cab,t)
+ if(g.p.pos.y<129)for(let o of people)if(horizontal(p,o.pos)<(R==185?66:108))person(o,t)
+ if(g.drive&&g.ride){
+   let q=g.ride.dest
+   for(let j=0;j<14;j++)light(q.x+3.4*sin(tau*j/14),.37+.23*sin(t*3),q.z+3.4*cos(tau*j/14),0xffce41,.176)
+   if(!g.ride.onboard)person({pos:g.ride.rider,face:Math.PI/2,skin:2,shirt:0xf6cf45},t)
+ }
+}
+export function taxiHere(p,limit=1e6){
+ let pick=null
+ for(let o of cabs){
+   let d=o.pos.distanceTo(p);if(d<limit){limit=d;pick=o}
+ }
+ return pick
+}
+export function takeCab(g,cab){
+ let p=g.p;g.drive=cab;g.room=null;p.vel.set(0,0,0);p.fly=false;p.grounded=true;p.pos.copy(cab.pos);p.face=cab.face;p.yaw=cab.face;p.pitch=.21
+ cab.speed=0
+ startRide(g)
+}
+function startRide(g){
+ let p=g.p
+ let coords=stops.filter(v=>horizontal(v,p.pos)<155&&horizontal(v,p.pos)>53)
+ let dest=choose(coords.length?coords:stops).clone()
+ let offset=Math.sign(dest.x-nearest(dest.x))
+ g.ride={dest,rider:dest.clone().add(V(offset*3.6,.134,0)),onboard:false}
+ sfx('radio');g.note('Taxi shift   /   Pick up the passenger at the yellow marker')
+}
+export function leaveCab(g){
+ let car=g.drive
+ if(!car)return
+ let p=g.p
+ g.drive=null;g.ride=null;car.speed=0;p.vel.set(0,0,0);p.grounded=true
+ for(let s of [1,-1]){
+   let v=car.pos.clone().add(V(cos(car.face)*2.1*s,0,sin(car.face)*2.1*s))
+   if(!solidAt(v.x,v.z,.38)){p.pos.copy(v);break}
+ }
+ p.pos.y=.17;p.pitch=.17
+ sfx('door');g.note('Taxi parked')
+}
+export function driving(g,dt,x,z,boost,stop){
+ let p=g.p,o=g.drive,ride=g.ride
+ let speed=o.speed
+ speed=damp(speed,stop?0:z*(z<0?8:boost?32:21),stop?7:z?1.42:1.05,dt)
+ o.face+=x*dt*clamp(speed/4,-1,1)*max(1.39,2.12-abs(speed)*.022)
+ let pos=o.pos.clone().addScaledVector(V(sin(o.face),0,-cos(o.face)),speed*dt)
+ const impact=solidAt(pos.x,pos.z,1.75)||max(abs(pos.x),abs(pos.z))>E+6||vehicles.some(v=>!v.held&&!v.thrown&&horizontal(pos,v.pos)<2.93&&horizontal(pos,v.pos)<horizontal(o.pos,v.pos))
+ if(impact){
+  if(abs(speed)>5){sfx('thud',.83);g.shake=.21;burst(pos.clone().add(V(0,.6,0)),0xf4ac66,.64)}
+  speed*=-.27
+ }else o.pos.copy(pos)
+ o.speed=speed;o.brake=stop;p.pos.copy(o.pos);p.face=o.face;p.vel.set(sin(o.face)*speed,0,-cos(o.face)*speed)
+ if(g.t-g.lookTime>1.11)p.yaw+=Math.atan2(sin(o.face-p.yaw),cos(o.face-p.yaw))*(1-Math.exp(-5*dt))
+ if(horizontal(p.pos,ride.dest)<8.8&&abs(speed)<5.7){
+  if(!ride.onboard){
+   ride.onboard=true
+   let a=stops.filter(v=>horizontal(v,p.pos)>160&&horizontal(v,p.pos)<330)
+   ride.dest=choose(a).clone();ride.fare=19+Math.round(horizontal(p.pos,ride.dest)*.088)
+   sfx('door');g.note('Passenger aboard   /   Drop off for $'+ride.fare)
+  }else{
+   g.cash+=ride.fare;g.fares++;g.morale=clamp(g.morale+2,-100,100);g.pay(ride.fare,2,'Fare complete')
+   startRide(g)
+  }
+ }
+}

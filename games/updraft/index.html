@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a1821">
+<title>UPDRAFT — Utropolis | EasyABC Games</title>
+<meta name="description" content="Fly over Utropolis as Kai. Stop a robbery, join the crew or make a living behind the wheel in an open-world psychokinesis game.">
+<meta property="og:title" content="UPDRAFT — Utropolis">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://wj2195.github.io/EasyABC/games/updraft/media/utropolis.webp">
+<link rel="icon" href="mark.svg">
+<link rel="preload" href="media/utropolis.webp" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world" tabindex="-1" aria-label="Utropolis game"></canvas>
+<div id="vignette"></div><div id="injury"></div>
+<section id="cover">
+ <div id="art"></div>
+ <div id="embers"></div>
+ <header><div class="brand"><svg viewBox="0 0 52 52"><path fill="currentColor" d="M2 36 30 1l19 35-21-15zm1 12 24-20 20 20-21-9z"/></svg> EASYABC <span>GAMES</span></div>
+ <div class="tools"><button class="icon" id="sound" aria-label="Sound" title="Toggle sound"></button><button class="icon" id="full" aria-label="Fullscreen" title="Fullscreen"></button></div></header>
+ <main>
+  <div class="eyebrow"><i></i>UTROPOLIS</div>
+  <h1 aria-label="Updraft"><svg viewBox="0 0 662 118" role="img" aria-label="Updraft">
+   <g transform="translate(24 2) skewX(-11)" fill="currentColor" fill-rule="evenodd">
+   <path d="M0 0H25V84L31 90H52L58 84V0H83V93L64 114H18L0 94Z"/>
+   <path d="M92 0H158L176 18V57L158 75H117V114H92ZM117 22V53H145L151 47V28L145 22Z"/>
+   <path d="M183 0H246L267 21V92L246 114H183ZM208 23V91H235L242 84V30L235 23Z"/>
+   <path d="M277 0H341L360 18V54L343 70L365 114H337L316 74H302V114H277ZM302 22V52H330L335 47V27L330 22Z"/>
+   <path d="M365 114L406 0H439L476 114H449L423 30L391 114Z"/>
+   <path fill="#67f8e5" d="M399 106L421 69L434 106L418 96Z"/>
+   <path d="M479 0H554V23H504V48H545V71H504V114H479Z"/>
+   <path d="M561 0H639L634 23H608V114H582V23H561Z" transform="translate(26 0) scale(.952 1)"/>
+   </g>
+  </svg></h1>
+  <p class="tagline">Rise above the city. Choose your side.</p>
+  <button id="start" class="primary"><span class="playGlyph"></span><span id="cta">Enter city</span><span class="slant"></span></button>
+  <div class="secondary"><button data-page="controls" id="guide"></button><button data-page="settings" id="settings"></button></div>
+ </main>
+ <footer><div><span id="saveIcon"></span><span id="saveline">Progress saves on this device</span></div><small>V 1.0</small></footer>
+ <div id="loading" hidden><span id="loadtxt">Building Utropolis</span><div><i></i></div></div>
+ <div id="error" hidden role="alert"></div>
+</section>
+<div id="hud" hidden>
+ <canvas id="overlay"></canvas>
+ <div id="location" class="darkplate"><strong id="area"></strong><div id="climate"></div></div>
+ <section id="objective" class="darkplate">
+  <div id="taskType"></div><strong id="task"></strong><div id="detail"></div>
+  <div id="sides" hidden><button id="police">1 &nbsp; Police</button><button id="crew">2 &nbsp; Crew</button></div>
+ </section>
+ <div id="status" class="darkplate">
+   <div id="balance"><span id="money"></span><span id="morale"></span></div>
+   <div id="vitals"></div><div id="wanted"></div>
+ </div>
+ <button id="mini" aria-label="Open city map"><canvas id="radar" width="376" height="376"></canvas></button>
+ <div id="inGameTools"><button id="map" title="City map (M)" aria-label="Map" class="icon"></button><button id="pause" title="Pause (P)" aria-label="Pause" class="icon"></button></div>
+ <div id="speed"></div>
+ <div id="tips"></div>
+ <div id="nav"></div>
+ <div id="toast" role="status"></div>
+ <button id="use" hidden></button>
+ <div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <div id="touchKeys"></div>
+ </div>
+</div>
+<div id="menu" hidden>
+ <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+ <div id="menuHead"><div><small id="overline">UPDRAFT</small><h2 id="heading"></h2></div><button id="back" class="icon" aria-label="Back"></button></div>
+ <div id="content"></div>
+ </section>
+</div>
+<noscript>This game needs JavaScript and WebGL 2 enabled.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
