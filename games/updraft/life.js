@@ -1,4 +1,4 @@
-import {V,STEP as L,N,EDGE as E,nearest,rng,tau,min,max,clamp,abs,hypot,cos,sin,damp,floor} from './engine.js'
+import {V,camera,STEP as L,N,EDGE as E,nearest,rng,tau,min,max,clamp,abs,hypot,cos,sin,damp,floor} from './engine.js'
 import {solidAt,props,cabSpots,stops,places,trees} from './city.js'
 import {car,crate,person,light,shadow} from './actors.js'
 import {sfx} from './sound.js'
@@ -24,11 +24,12 @@ export function initLife(){
  }
  for(let pos of props)items.push({pos,home:pos.clone(),face:rand()*.25,kind:'crate'})
  for(let i=0;i<264;i++){
-  let o={name:['Ari','Farah','Ben','Rin','Hana','Zee','Luca','Jin','Emi','Jae','Noor','Sam'][i%12],id:i,phase:rand()*4,sign:rand()<.5?-1:1,pace:1+rand()*.92,step:rand()*9,pos:V(1e4,0,1e4),height:.88+rand()*.19,skin:floor(rand()*3),shirt:choose(fashion),pants:choose([0x2a3448,0x6d6553,0x3e363d,0x222736])}
+  let o={role:'civilian',kind:'person',hp:100,down:0,impulse:V(),spin:0,name:['Ari','Farah','Ben','Rin','Hana','Zee','Luca','Jin','Emi','Jae','Noor','Sam'][i%12],id:i,phase:rand()*4,sign:rand()<.5?-1:1,pace:1+rand()*.92,step:rand()*9,pos:V(1e4,0,1e4),height:.88+rand()*.19,skin:floor(rand()*3),shirt:choose(fashion),pants:choose([0x2a3448,0x6d6553,0x3e363d,0x222736])}
   people.push(o)
  }
 }
-function resetPed(o,p){
+export function resetPed(o,p){
+ o.hp=100;o.flee=0;o.pause=0;o.down=0;o.wound=0;o.stagger=0;o.stun=0;o.spin=0;o.impulse.set(0,0,0);o.returning=false;o.held=false;o.thrown=false
  let arc=rand()*tau,dist=30+rand()*111
  let x=clamp(p.x+sin(arc)*dist,-E+1,E-1),z=clamp(p.z+cos(arc)*dist,-E+1,E-1)
  o.x=(floor(x/L)+.5)*L;o.z=(floor(z/L)+.5)*L;o.r=38.7+rand()*1.71
@@ -38,7 +39,7 @@ function resetPed(o,p){
 }
 export function neighbour(p){
  let near=null,best=2.94
- for(let o of people){let d=o.pos.distanceTo(p);if(!o.flee&&d<best){near=o;best=d}}
+ for(let o of people){let d=o.pos.distanceTo(p);if(!o.held&&!o.thrown&&!o.down&&!o.flee&&d<best){near=o;best=d}}
  return near
 }
 export function talk(g,o){
@@ -50,7 +51,49 @@ export function talk(g,o){
 }
 function stroll(o,dt,g){
  let p=g.p.pos
+ if(o.held||o.thrown)return
  if(horizontal(p,o.pos)>175)resetPed(o,p)
+ if(o.wound>0)o.wound-=dt
+ if(o.pos.y>.19&&o.returning){
+   let y=solidAt(o.pos.x,o.pos.z)?.h||.178
+   if(o.pos.y>y+.01){o.pos.y=max(y,o.pos.y-dt*18);return}
+ }
+ if(o.down>0){
+   o.down=max(0,o.down-dt);o.move=0
+   if(!o.down){o.hp=100;o.flee=5;o.returning=true}
+   return
+ }
+ if(o.stun>0){
+   o.stun=max(0,o.stun-dt);o.move=0
+   let q=o.pos.clone().addScaledVector(o.impulse,dt)
+   if(!solidAt(q.x,q.z,.28))o.pos.copy(q)
+   o.impulse.multiplyScalar(Math.exp(-7*dt));o.returning=true
+   return
+ }
+ if(o.returning){
+   if(o.pos.y>.19){
+    let floor=solidAt(o.pos.x,o.pos.z)?.h||.178
+    o.pos.y=max(floor,o.pos.y-9*dt)
+    if(floor>1){if(horizontal(p,o.pos)>62)resetPed(o,p);return}
+    return
+   }
+   // Rejoin the closest path at walking speed, including after being carried away.
+   if(abs(o.pos.x-o.x)>50||abs(o.pos.z-o.z)>50){
+     o.x=(Math.floor(o.pos.x/L)+.5)*L;o.z=(Math.floor(o.pos.z/L)+.5)*L
+   }
+   let x=o.pos.x-o.x,z=o.pos.z-o.z,r=o.r
+   let dx=abs(x)>abs(z)?Math.sign(x||1)*r:clamp(x,-r,r)
+   let dz=abs(x)<=abs(z)?Math.sign(z||1)*r:clamp(z,-r,r)
+   let a=dx-x,b=dz-z,dist=hypot(a,b)
+   if(dist>.17){
+    o.face=Math.atan2(a,-b);o.move=.86;o.step+=dt*6.7
+    o.pos.x+=a/dist*dt*2.72;o.pos.z+=b/dist*dt*2.72
+    return
+   }
+   o.phase=(4+(abs(dx)>abs(dz)?dx>0?1.5+dz/(2*r):3.5-dz/(2*r):dz<0?.5+dx/(2*r):2.5-dx/(2*r)))%4
+   o.returning=false
+ }
+ o.hp=min(100,o.hp+dt*.73)
  let frightened=(g.noise>0&&horizontal(o.pos,g.noiseAt)<24)||(g.heat>1&&p.y<4&&horizontal(o.pos,p)<10)
  if(frightened)o.flee=3.7
  if(o.flee>0)o.flee=max(0,o.flee-dt)
@@ -105,16 +148,29 @@ export function traffic(g,dt){
  g.honk-=dt;g.trafficNoise=min(noise,2.76)
  for(let o of people)stroll(o,dt,g)
 }
+function obstructs(o,g){
+ if(g.drive===o||o.held||o.thrown)return false
+ let c=camera.position,v=o.pos,p=g.p.pos
+ if(min(c.y,p.y+1.12)>v.y+1.86||abs(c.x-v.x)>9||abs(c.z-v.z)>9)return false
+ let a=cos(o.face),s=sin(o.face),d=p.clone().add(V(0,1.12,0)).sub(c)
+ let dx=c.x-v.x,dz=c.z-v.z,lo=0,hi=.96
+ for(let [u,w,r] of [[dx*a+dz*s,d.x*a+d.z*s,1.21],[dz*a-dx*s,d.z*a-d.x*s,2.43],[c.y-v.y-.85,d.y,.96]]){
+   let t0=(-r-u)/(w||1e-8),t1=(r-u)/(w||1e-8)
+   lo=max(lo,min(t0,t1));hi=min(hi,max(t0,t1))
+   if(lo>hi)return false
+ }
+ return true
+}
 export function drawLife(g){
  let p=g.p.pos,t=g.t,R=g.settings.graphics==='Low'?185:341
  for(let o of items){
   if(o.hidden)continue
   let d=horizontal(p,o.pos)
-  if(o.kind==='car'){if(d<R)car(o,t,d<81)}
+  if(o.kind==='car'){if(d<R&&(!obstructs(o,g)||o.held||o.thrown))car(o,t,d<81)}
   else if(d<108)crate(o)
  }
- for(let cab of cabs)if(horizontal(cab.pos,p)<R)car(cab,t)
- if(g.p.pos.y<129)for(let o of people)if(horizontal(p,o.pos)<(R==185?66:108))person(o,t)
+ for(let cab of cabs)if(horizontal(cab.pos,p)<R&&!obstructs(cab,g))car(cab,t)
+ for(let o of people)if(o.held||o.thrown||p.y<129&&horizontal(p,o.pos)<(R==185?66:108))person(o,t)
  if(p.y<80){
   let X=Math.round(p.x/L),Z=Math.round(p.z/L)
   for(let ix=max(-N,X-1);ix<=min(N,X+1);ix++)for(let iz=max(-N,Z-1);iz<=min(N,Z+1);iz++){

@@ -1,5 +1,5 @@
 // Web Audio synthesis. No remote samples or autoplay.
-let ac,master,bed,rush,rain,engine,motor,buffer,siren,signal,ambience
+let turbine,rotors,fire,ac,master,bed,rush,rain,engine,motor,buffer,siren,signal,ambience
 let lastMusic=-20,phrase=0,step=0
 const r=Math.random
 const vol=(v,t=.045)=>master?.gain.setTargetAtTime(v,ac.currentTime,t)
@@ -20,6 +20,10 @@ export function soundOn(volume){
    buffer=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate)
    let a=buffer.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=r()*2-1
    bed=bus(master,0);rush=bus(master,0);rain=bus(master,0);engine=bus(master,0);siren=bus(master,0);ambience=bus(master,0)
+   turbine=bus(master,0);rotors=bus(master,0);fire=bus(master,0)
+   hiss(turbine,'lowpass',557,.92);hiss(rotors,'bandpass',128,1.3);hiss(fire,'bandpass',646,.49)
+   for(let f of [93,126,285])osc(turbine,'sine',f).start()
+   osc(rotors,'triangle',58).start()
    hiss(bed,'lowpass',366,.64);hiss(bed,'bandpass',142,1.7);hiss(rush,'bandpass',503,.7);hiss(rush,'lowpass',182,.5);hiss(rain,'bandpass',4160,.4)
    motor=osc(engine,'triangle',64);motor.start()
    signal=osc(siren,'sine',618);signal.start()
@@ -55,6 +59,8 @@ export function sfx(key,k=1){
   case 'heavy':tone(105,29,1.21,.71*k);noise(660,63,1.32,.89*k);noise(3500,420,.73,.33*k,.04);for(let i=0;i<9;i++)noise(r()*2800+1500,110,.24,.14*k,.076+r()*.55);break
   case 'guard':tone(221,743,.51,.117);tone(612,1244,.82,.045);noise(2400,1560,.39,.19);break
   case 'block':tone(1855,470,.22,.087);tone(188,525,.45,.16);noise(1450,244,.52,.21);break
+  case 'collapse':noise(338,39,3.62,.94);tone(114,28,2.65,.51);for(let j=0;j<7;j++)noise(830+j*137,84,.88,.32,.31*j);break
+  case 'fracture':noise(3282,171,.61,.38*k);tone(158,48,.32,.21*k);for(let i=0;i<5;i++)tone(3000+r()*2660,2234,.18,.024*k,'sine',i*.041);break
   case 'drop':noise(462,86,.32,.35*k);tone(100,31,.34,.24*k);break
   case 'step':noise(544+r()*180,99,.19,.18);noise(3800,640,.135,.041,.015);break
   case 'alarm':for(let i=0;i<3;i++){tone(364,284,.72,.1,'triangle',.46*i);tone(93,51,.89,.23,'sine',.46*i)}break
@@ -71,13 +77,16 @@ export function mixSound(dt,g,speed,dist){
  if(!ac)return
  let p=g.p,t=ac.currentTime,lev=(n,v,lag=.23)=>n.gain.setTargetAtTime(v,t,lag)
  let outdoor=!g.room
+ lev(turbine,outdoor?(g.jetLevel||0)*.068:0)
+ lev(rotors,outdoor?(g.rotorLevel||0)*(.072+.05*Math.sin(t*66)) :0,.014)
+ lev(fire,outdoor?(g.fireLevel||0)*(.16+.033*Math.sin(23*t)):0,.073)
  lev(bed,outdoor?.105:.013);lev(rush,outdoor&&p.fly?.019+.0046*speed:0)
  lev(rain,/Rain|Thunder/.test(g.weather)?outdoor?.134:.029:0)
  lev(siren,Math.max(0,1-dist/85)*.032)
  signal.frequency.setTargetAtTime(610+Math.sin(g.t*4.5)*158,t,.04)
  lev(engine,g.drive?.108:outdoor?.018*g.trafficNoise:0)
  motor.frequency.setTargetAtTime(g.drive?54+speed*3.2:102+Math.sin(g.t*2)*17,t,.17)
- if(!p.fly&&p.grounded&&!g.drive&&speed>.65){
+ if(!p.fly&&p.grounded&&!g.seat&&!g.drive&&speed>.65){
   step-=dt;if(step<=0){sfx('step');step=1.2/Math.max(3,speed)+.05}
  }else step=0
  let music=g.settings.music

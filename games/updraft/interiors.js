@@ -73,9 +73,50 @@ export function indoorCollision(a,b){
  for(let {x,z,w,d} of fixtures)if(Math.abs(x-a)<w*.5+.35&&Math.abs(z-b)<d*.5+.35)return true
  return Math.abs(a)>6.8||Math.abs(b)>7.29
 }
+// The cashier and visitor are persistent actors while the interior is open.
+export function welcome(g){
+ g.tenants=[{name:'Staff',pos:V(.24,.03,-4.76),skin:g.room.sign%3,shirt:0xacc6ce},
+   {name:'Visitor',pos:V(-2.4,.03,1.24),skin:1,shirt:0x786768}].map((o,id)=>({
+    ...o,indoor:true,home:o.pos.clone(),role:'civilian',kind:'person',hp:100,id,
+    face:Math.PI,move:0,step:0,down:0,spin:0,impulse:V()
+   }))
+ g.lastCivilian=null
+}
+export function leaveInterior(g){
+ g.tenants=[];g.lastCivilian=null
+ g.fling=g.fling.filter(o=>!o.indoor);showRoom(null)
+}
+export function updateTenants(g,dt){
+ for(let o of g.tenants){
+   if(o.held||o.thrown)continue
+   o.pos.y=Math.max(.03,o.pos.y-dt*13)
+   if(o.down>0){
+     o.down=Math.max(0,o.down-dt);o.move=0
+     if(!o.down)o.hp=100
+     continue
+   }
+   if(o.stun>0){
+     o.stun-=dt;o.move=0
+     let at=o.pos.clone().addScaledVector(o.impulse,dt)
+     if(!indoorCollision(at.x,at.z))o.pos.copy(at)
+     o.impulse.multiplyScalar(Math.exp(-6*dt));continue
+   }
+   let goal=o.home.clone()
+   if(o.id)goal.z+=Math.sin(g.t*.55)*1.82
+   if(o.flee>0){
+     goal.set(o.pos.x>0?2:-2,.03,o.id?6:-6)
+     o.flee=Math.max(0,o.flee-dt)
+   }
+   let delta=goal.sub(o.pos);delta.y=0
+   o.move=delta.length()>.026?(o.flee?.98:.58):.018
+   o.face=o.move>.1?Math.atan2(delta.x,-delta.z):Math.PI+Math.sin(g.t)*.14
+   delta.clampLength(0,dt*(o.flee?2.7:1.38))
+   if(!indoorCollision(o.pos.x+delta.x,o.pos.z))o.pos.x+=delta.x
+   if(!indoorCollision(o.pos.x,o.pos.z+delta.z))o.pos.z+=delta.z
+   o.step+=dt*6*o.move
+ }
+}
 export function occupants(g){
- let t=g.t
- person({pos:V(.24,.03,-4.76),face:Math.PI+Math.sin(t*.7)*.17,skin:g.room.sign%3,shirt:0xacc6ce,step:t,move:.026},t)
- person({pos:V(-2.4,.024,1.24+Math.sin(t*.55)*1.82),face:Math.cos(t*.55)>0?Math.PI:0,shirt:0x786768,step:t*5,move:.6,skin:1},t)
+ for(let o of g.tenants)person(o,g.t)
  shadow(g.p.pos.x,.045,g.p.pos.z)
 }

@@ -22,7 +22,7 @@ export async function landscape(doc,display){
 // from accidentally releasing a pressure wave.
 export const fullTime=1250
 export function beginCharge(g,owner,time){
- if(!g||g.drive||g.room||g.charge||g.p.held)return false
+ if(!g||g.seat||g.drive||g.charge||g.p.held)return false
  g.charge={owner,since:time};g.p.charge=0
  return true
 }

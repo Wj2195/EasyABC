@@ -55,7 +55,14 @@ export function flashLine(a,b,color,life=.21){
  fx.push({mesh:line,life,age:0,free:true,update(k){line.material.opacity=1-k}})
 }
 let crackMap
-export function crack(p,n){
+export function clearCracks(owner){
+ for(let i=marks.length-1;i>=0;i--){
+  let m=marks[i]
+  if(owner&&m.userData.owner!==owner)continue
+  m.removeFromParent();m.material.dispose();m.geometry.dispose();marks.splice(i,1)
+ }
+}
+export function crack(p,n,owner){
  if(!crackMap){
   let c=canvas(512)
   for(let i=0;i<16;i++){
@@ -73,7 +80,7 @@ export function crack(p,n){
  }
  let m=new T.Mesh(new T.PlaneGeometry(5.35,5.35),new T.MeshBasicMaterial({map:crackMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,side:T.DoubleSide}))
  m.position.copy(p).addScaledVector(n,.063);m.quaternion.setFromUnitVectors(forward,n);scene.add(m)
- marks.push(m);if(marks.length>32){let x=marks.shift();x.removeFromParent();x.material.dispose();x.geometry.dispose()}
+ m.userData.owner=owner;marks.push(m);if(marks.length>32){let x=marks.shift();x.removeFromParent();x.material.dispose();x.geometry.dispose()}
 }
 function lightning(g){
  let a=g.p.pos.clone().add(V(rand()*360-180,290,rand()*320-180)),points=[a.clone()]

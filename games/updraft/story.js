@@ -1,8 +1,10 @@
+import {clearFleet,damageAir,resetAir} from './aviation.js'
+import {damageBuilding} from './structures.js'
 import {T,V,U,scene,camera,STEP as L,EDGE as E,nearest,clamp,mix,damp,turn,hypot,floor,max,min,abs,sin,cos,tau} from './engine.js'
-import {trace,solidAt,places} from './city.js'
-import {horizontal,items} from './life.js'
+import {trace,solidAt,places,buildings} from './city.js'
+import {horizontal,items,people} from './life.js'
 import {person,car,light} from './actors.js'
-import {ring,burst,flashLine,crack,meteor,alien,apparition,dispose} from './fx.js'
+import {ring,burst,flashLine,meteor,alien,apparition,dispose} from './fx.js'
 import {sfx} from './sound.js'
 const rand=Math.random,up=V(0,1),pink=0xff5340,blue=0x439bfc,cyan=0x6efff0,amber=0xffbd63
 export const forward=p=>V(sin(p.yaw)*cos(p.pitch),-sin(p.pitch),-cos(p.yaw)*cos(p.pitch))
@@ -17,7 +19,7 @@ export function startIncident(g,first=false){
   for(let i=0;i<2+(g.cases>=4?1:0);i++){
    let cop=role==='police'
    let mark=pos.clone().add(V(i*2.88-1.65,0,(cop?5:-5)+rand()*1.8))
-   incident.team.push({role,pos:mark.clone(),home:mark,step:i,move:0,face:cop?0:Math.PI,attack:0,skin:cop?3:i%3,shirt:cop?0x1f4c8d:0x9c282e,pants:0x172031,height:1.025,hp:100,cool:1.5+i,stun:0,dead:0,impulse:V()})
+   incident.team.push({kind:'person',role,spin:0,pos:mark.clone(),home:mark,step:i,move:0,face:cop?0:Math.PI,attack:0,skin:cop?3:i%3,shirt:cop?0x1f4c8d:0x9c282e,pants:0x172031,height:1.025,hp:100,cool:1.5+i,stun:0,dead:0,impulse:V()})
   }
  }
  if(!first){sfx('radio');g.note('Dispatch   /   '+title)}
@@ -46,16 +48,38 @@ function closeCase(g,success){
 function hurt(g,amt,from){
  let p=g.p
  if(p.guard||g.invul>0){
-  if(p.guard){p.deflect=.52;p.power=max(0,p.power-amt*.49);sfx('block');ring(eye(p),forward(p),1.61,cyan,.26)}
+  if(p.guard){p.deflect=.52;p.xp=max(0,p.xp-amt*.49);sfx('block');ring(eye(p),forward(p),1.61,cyan,.26)}
   return
  }
  let v=eye(p);burst(v,0xff9978,.54);p.hp=max(0,p.hp-amt);g.damage=.48;g.shake=.115;g.lastHit=g.t
  sfx('hit')
 }
 const hostile=(g,o)=>o.role==='alien'||o.role==='meteor'||o.pursuit||!g.incident?.side||o.role!==g.incident.side
-const aimAt=o=>o.pos.clone().add(V(0,o.role==='alien'||o.role==='meteor'?0:1,0))
+export const aimAt=o=>o.pos.clone().add(V(0,o.kind==='aircraft'||o.role==='alien'||o.role==='meteor'?0:1,0))
 export function enemies(g){
- return [...(g.event?.targets||[]),...(g.incident?.team||[]),...g.pursuit].filter(o=>o.hp>0&&hostile(g,o))
+ if(g.room)return []
+ return [...(g.event?.targets||[]),...(g.incident?.team||[]),...g.pursuit].filter(o=>o.hp>0&&!o.held&&!o.thrown&&hostile(g,o))
+}
+// Incidents keep gentle aim assistance. A civilian must be directly in the
+// line of sight. Aircraft use a larger silhouette, including the wings.
+function extraTarget(g,A,dir,range,limit=Infinity){
+ let found,lowest=limit
+ for(let group of g.room?[g.tenants]:[people,g.fleet]){
+  for(let o of group){
+   if(o.hidden||o.disabled||o.held||o.thrown||o.hp<=0||g.seat===o)continue
+   let plane=o.kind==='aircraft'
+   if(o.pos.distanceToSquared(A)>(range+4)**2)continue
+   let v=aimAt(o).sub(A),d=v.length(),along=v.dot(dir)
+   if(along<0||d>range+(plane?o.radius:0))continue
+   let err=Math.sqrt(max(0,d*d-along*along))
+   let radius=plane?o.radius+d*.056:.66+min(.98,d*.042)
+   if(!plane&&d<3.4)radius=max(radius,.97)
+   if(err>radius)continue
+   let score=d*.33+err/radius*3.5
+   if(score<lowest&&!trace(A,aimAt(o),.02).hit){found=o;lowest=score}
+  }
+ }
+ return found
 }
 export function target(g,range=90,cone=.84){
  let p=g.p,A=eye(p),dir=forward(p),best=1e6,out
@@ -68,10 +92,25 @@ export function target(g,range=90,cone=.84){
   let score=d*.34+(1-fac)*55+(o.model?-18:0)
   if(score<best){out=o;best=score}
  }
- return out
+ return extraTarget(g,A,dir,range,out?best-4:Infinity)||out
+}
+function offence(g,o,loss){
+ if(g.t<(o.penaltyUntil||0))return
+ o.penaltyUntil=g.t+1.6
+ g.morale=max(-100,g.morale-loss);g.heat=min(5,g.heat+1.86)
+ g.note('Civilian harmed   /   −'+loss+' reputation',2.4)
 }
 function damage(g,o,amt,vel){
  if(!o||o.hp<=0)return
+ if(o.kind==='aircraft'){damageAir(g,o,amt);return}
+ if(o.role==='civilian'){
+   g.lastCivilian=o;g.civilianUntil=g.t+3.7
+   o.hp=max(0,o.hp-amt);o.stun=.42;o.wound=3.7;o.flee=6;o.returning=true
+   o.impulse.copy(vel).setY(0).normalize().multiplyScalar(min(13,amt*.17))
+   if(o.hp===0)o.down=14
+   g.reticle=.24;sfx('thud');burst(aimAt(o),0xe4d9be,.51)
+   offence(g,o,o.hp?6:13);return
+ }
  if(!o.model&&!o.pursuit&&!g.incident?.side)join(g,o.role==='police'?'criminal':'police')
  if(!hostile(g,o))return
  o.hp-=amt;o.stun=.4;g.reticle=.24
@@ -86,35 +125,41 @@ function damage(g,o,amt,vel){
    if(g.incident?.side&&g.incident.team.every(e=>e.hp<=0||e.role==g.incident.side))closeCase(g,true)
  }
 }
-function hitWall(g,start,end,heavy){
+function hitWall(g,start,end,amount){
+ if(g.room){
+   let dir=end.clone().sub(start),s=1
+   for(let [axis,lo,hi] of [['x',-7.1,7.1],['y',.1,4.74],['z',-7.63,7.5]]){
+     if(dir[axis])s=min(s,((dir[axis]>0?hi:lo)-start[axis])/dir[axis])
+   }
+   let stop=start.clone().addScaledVector(dir,clamp(s))
+   if(s<1)burst(stop,0xb9ad96,.62)
+   return stop
+ }
  let {hit,t}=trace(start,end,0)
  if(!hit)return end
  let a=start.clone().lerp(end,t)
- if(heavy){
-  let n=abs(a.x-hit.a)<.01?V(-1):abs(a.x-hit.b)<.01?V(1):abs(a.z-hit.c)<.01?V(0,0,-1):abs(a.z-hit.e)<.01?V(0,0,1):V(0,1)
-  crack(a,n);burst(a,0xc8af8b,2.3)
-  if(g.t>g.vandal){
-   g.morale=max(-100,g.morale-2);g.vandal=g.t+6;g.heat=min(5,g.heat+.51);g.note('Property damage   /   −2 reputation')
-  }
- }else burst(a,cyan,.5)
+ damageBuilding(g,hit,a,amount)
  return a
 }
 export function action(g,kind,charge=0){
  let p=g.p
- if(g.drive||g.room||g.cool>0||g.charge)return
+ if(g.drive||g.seat||g.cool>0||g.charge)return
  if(kind==='lift'||kind==='air'&&p.held)return lift(g)
  let heavy=kind==='uppercut',air=kind==='air'
  let strength=air?clamp(charge,0,1):0,casesBefore=g.cases
- let cost=air?9+Math.round(21*strength):heavy?23:0
- if(p.power<cost){if(g.t>(g.lowFocus||0)){g.note('Let your focus recover',1.25);g.lowFocus=g.t+5}return}
- p.power-=cost
+ let cost=air?9+Math.round(21*strength):heavy?10:0
+ let effort=air?0:heavy?24:9
+ if(p.stamina<effort){if(g.t>=(g.lowStamina||0)){g.note('Out of stamina',1.1);g.lowStamina=g.t+1.5}return}
+ if(p.xp<cost){if(g.t>(g.lowFocus||0)){g.note('Let your XP recover',1.25);g.lowFocus=g.t+5}return}
+ p.xp-=cost
+ if(effort){p.stamina-=effort;p.restUntil=g.t+.82}
  p.action=kind;p.duration=p.swing=heavy?.57:air?.35+.19*strength:.295;p.hand=1-p.hand;g.cool=heavy?.8:air?.31+.41*strength:.26
  let start=eye(p),dest=target(g,heavy?5:air?95+35*strength:3.2,air?.86:.27),dir=forward(p),end
  if(dest){
   end=aimAt(dest);dir.copy(end).sub(start).normalize()
   if(!air){p.yaw=Math.atan2(dir.x,-dir.z);p.face=p.yaw}
   damage(g,dest,heavy?109:air?38+Math.round(114*strength):29,dir)
- }else end=hitWall(g,start,start.clone().addScaledVector(dir,air?86+42*strength:heavy?5:2.42),heavy)
+ }else end=hitWall(g,start,start.clone().addScaledVector(dir,air?86+42*strength:heavy?5:2.42),air?29+Math.round(123*strength):heavy?126:5)
  let palm=start.clone().add(V(cos(p.yaw)*.26,.06,sin(p.yaw)*.26)).addScaledVector(dir,.49)
  g.noise=1;g.noiseAt=start
  if(air){
@@ -134,8 +179,13 @@ export function action(g,kind,charge=0){
     if(o===dest||!within(aimAt(o),reach,width))continue
     damage(g,o,Math.round(102*strength),aimAt(o).sub(start))
    }
+   for(let o of g.room?g.tenants:[...people,...g.fleet]){
+    if(o===dest||o.held||o.thrown||o.hidden||o.disabled||o.hp<=0)continue
+    if(o.pos.distanceToSquared(start)>reach*reach||!within(aimAt(o),reach,width))continue
+    damage(g,o,Math.round(91*strength),aimAt(o).sub(start))
+   }
    let count=0
-   for(let o of items){
+   if(!g.room)for(let o of items){
     if(o.held||o.thrown||o.hidden||!within(o.pos,reach,width+.06))continue
     let flingDir=o.pos.clone().sub(start).normalize().lerp(dir,.62)
     flingDir.y=max(.098,flingDir.y)
@@ -149,73 +199,133 @@ export function action(g,kind,charge=0){
    if(full){ring(end,dir,9,cyan,.65);sfx('surge');if(g.cases===casesBefore)g.note('Full blast',1)}
    else sfx('heavy',strength*.36)
    g.shake=.12+strength*.21;g.noise=1.7
-  }else if(!dest){let obj=grabbable(g,32,.96);if(obj)throwItem(g,obj,dir,21)}
+  }else if(!dest){let obj=grabbable(g,32,.96,true);if(obj)throwItem(g,obj,dir,21)}
  }else if(heavy){
   g.shake=.31;ring(start.clone().addScaledVector(dir,1.2),dir,5.1,0xffefc4,.43)
   burst(palm,0xffd297,1.34);sfx('heavy',.87)
   for(let o of enemies(g))if(o!==dest&&horizontal(o.pos,p.pos)<4.2&&abs(o.pos.y-p.pos.y)<3)damage(g,o,63,aimAt(o).sub(start))
  }else{sfx('jab');ring(palm,dir,.53,0xffe2be,.19)}
 }
-export function grabbable(g,range=46,cone=.72){
- let best=1e6,out,p=g.p,A=eye(p),dir=forward(p)
- for(let o of items){
-  if(o.thrown||o.held||o.hidden)continue
-  let v=o.pos.clone().sub(A),d=v.length()
-  if(d>range)continue
+export function grabbable(g,range=46,cone=.72,objectsOnly=false){
+ let best=Infinity,out,p=g.p,A=eye(p),dir=forward(p)
+ if(!g.room&&!objectsOnly&&g.airFocus&&g.airUntil>g.t&&g.airFocus.pos.distanceTo(A)<92&&!g.airFocus.disabled&&!g.airFocus.thrown&&!trace(A,g.airFocus.pos).hit)return g.airFocus
+ const sets=g.room?(objectsOnly?[]:[g.tenants]):objectsOnly?[items]:[g.fleet,g.incident?.team||[],g.pursuit,people,items]
+ for(let group of sets)for(let o of group){
+  if(o.thrown||o.held||o.hidden||o.disabled||o.hp<=0||o===g.seat)continue
+  const person=o.kind==='person',air=o.kind==='aircraft',lim=air?92:range
+  if(o.pos.distanceToSquared(A)>(lim+2)**2)continue
+  let at=person?aimAt(o):o.pos
+  let v=at.clone().sub(A),d=v.length()
+  if(d>lim)continue
   let fac=v.normalize().dot(dir)
-  if(d>5&&fac<cone)continue
-  let score=d+42*(1-fac)
-  if(score<best&&!trace(A,o.pos).hit){best=score;out=o}
+  if(fac<(d<3.6?.21:air?.87:person?.91:cone))continue
+  let score=d*.22+(air?38:83)*(1-fac)-(person?1.32:0)-(o.role&&o.role!=='civilian'?1.12:0)
+  if(score<best&&!trace(A,at,.016).hit){best=score;out=o}
  }
  return out
 }
 function throwItem(g,o,dir,speed=48){
- o.held=false;o.thrown=true;o.life=2.4;o.velocity=dir.clone().multiplyScalar(speed);o.velocity.y+=4
+ o.held=false;o.thrown=true;o.life=o.kind==='person'||o.kind==='aircraft'?7.5:2.4
+ o.spin=0;o.velocity=dir.clone().multiplyScalar(speed);o.velocity.y+=4
  g.fling.push(o)
 }
 function lift(g){
  let p=g.p
  if(p.held){
-   let dest=target(g,76,.72),o=p.held
+   let o=p.held,dest=target(g,76,.9)
+   if(dest?.role==='civilian'||dest?.kind==='aircraft')dest=null
    let dir=dest?aimAt(dest).sub(o.pos).normalize():forward(p)
-   throwItem(g,o,dir);p.held=null;g.cool=.4;sfx('air')
+   throwItem(g,o,dir,o.kind==='aircraft'?61:o.kind==='person'?33:48);p.held=null;g.cool=.4;sfx('air')
+   g.airFocus=null
  }else{
-   if(p.power<12){g.note('Let your focus recover');return}
    let o=grabbable(g)
-   if(!o){g.note('Aim at a passing car or a street crate within 46 m');return}
-   p.power-=12;p.held=o;o.held=true;sfx('lift');g.cool=.25;g.note('Object held   /   Use lift or blast to throw')
+   if(!o){g.note('Face a person, crate or car within 46 m, or aircraft within 92 m');return}
+   let cost=o.kind==='aircraft'?24:12
+   if(p.xp<cost){g.note('Lift needs '+cost+' XP');return}
+   if(o.role==='civilian')offence(g,o,4)
+   else if(o.kind==='person'&&!o.pursuit&&!g.incident?.side)join(g,o.role==='police'?'criminal':'police')
+   p.xp-=cost;p.held=o;o.held=true;o.spin=0;g.airFocus=null;sfx('lift');g.cool=.25
+   g.note((o.name||o.role||'Object')+' held   /   Use Throw or Blast')
  }
 }
 export function resetObject(o){
  if(!o)return
  o.held=false;o.thrown=false;o.spin=0
+ if(o.indoor)return
+ if(o.kind==='aircraft'){resetAir(o);return}
+ if(o.kind==='person'){
+   o.pos.y=max(.178,solidAt(o.pos.x,o.pos.z)?.h||0)
+   o.move=0;o.stun=.43;o.impulse.set(0,0,0)
+   if(o.role==='civilian'){o.returning=true;o.flee=5}
+   else if(o.home)o.pos.copy(o.home)
+   return
+ }
  if(o.home)o.pos.copy(o.home)
  else {o.along+=14*o.dir;o.pos.set(o.axis?o.street:o.along,.04,o.axis?o.along:o.street)}
 }
 function physics(g,dt){
  let p=g.p
  if(p.held){
-    let o=p.held,dir=forward(p),a=eye(p),reach=o.kind==='car'?6.2:4.27
-    let b=a.clone().addScaledVector(dir,reach).add(V(.91*cos(p.yaw),1.16+sin(g.t*4)*.14,.91*sin(p.yaw)))
-    let t=trace(a,b,o.kind==='car'?1.17:.43).t
-    b.lerp(a,1-t);b.y=max(b.y,1.5);o.pos.lerp(b,1-Math.exp(-11*dt));o.face+=dt*1.26;o.spin=.19*sin(g.t)
+    let o=p.held,dir=forward(p),a=eye(p),air=o.kind==='aircraft',reach=air?(o.plane?19:11.8):o.kind==='car'?6.2:4.27
+    let b=a.clone().addScaledVector(dir,reach).add(V(.91*cos(p.yaw),(air?2.72:o.kind==='person'?.29:1.16)+sin(g.t*4)*.14,.91*sin(p.yaw)))
+    let t=trace(a,b,air?1.2:o.kind==='car'?1.17:.43).t
+    b.lerp(a,1-t);b.y=max(b.y,air?4.8:1.5)
+    if(g.room){b.x=clamp(b.x,-6.55,6.55);b.z=clamp(b.z,-7.15,7.15);b.y=min(b.y,2.83)}
+    o.pos.lerp(b,1-Math.exp(-(air?5:11)*dt))
+    o.face+=dt*(air?.63:1.26);o.spin=.19*sin(g.t)
     ringAt(g,o)
-    if(p.power<=0){resetObject(o);p.held=null}
+    if(p.xp<=0){
+      o.held=false;p.held=null
+      if(air){o.rejoin=true;o.returnStage=0}
+      else if(o.kind==='person')throwItem(g,o,V(0,-1,0),6)
+      else resetObject(o)
+    }
  }
  for(let i=g.fling.length-1;i>=0;i--){
-  let o=g.fling[i],a=o.pos.clone(),radius=o.kind==='car'?2.2:.9
-  o.life-=dt;o.velocity.y-=dt*22;o.pos.addScaledVector(o.velocity,dt);o.spin+=dt*6.3
+  let o=g.fling[i],a=o.pos.clone(),air=o.kind==='aircraft',human=o.kind==='person',radius=air?o.radius:o.kind==='car'?2.2:.9
+  if(!!o.indoor!==!!g.room)continue
+  o.life-=dt;o.velocity.y-=dt*22;o.pos.addScaledVector(o.velocity,dt);o.spin+=dt*(air?1.64:human?4.05:6.3)
+  if(o.indoor){
+    let v=o.pos,collide=abs(v.x)>6.81||abs(v.z)>7.29||v.y>3||v.y<.1
+    let other=g.tenants.find(n=>n!==o&&!n.thrown&&!n.held&&!n.down&&n.pos.distanceTo(v)<1.27)
+    if(collide||other||o.life<=0){
+      v.x=clamp(v.x,-6.81,6.81);v.y=clamp(v.y,.03,2.99);v.z=clamp(v.z,-7.29,7.29)
+      if(other)damage(g,other,59,o.velocity)
+      o.thrown=false;o.spin=0;damage(g,o,81,o.velocity);g.fling.splice(i,1)
+      ring(v,up,1.8,amber);sfx('heavy',.4)
+    }
+    continue
+  }
   let wall=trace(a,o.pos,radius*.46)
-  let hit=enemies(g).find(e=>aimAt(e).distanceTo(o.pos)<radius+(e.model?4.2:1.15))
-  if(o.life<=0||hit||wall.hit||o.pos.y<.35){
-   if(hit)damage(g,hit,124,o.velocity)
-   ring(o.pos,up,3.9,amber);burst(o.pos,0xffb370,1.7);sfx('heavy',.47)
-   resetObject(o);g.fling.splice(i,1)
+  let hit=enemies(g).find(e=>e!==o&&aimAt(e).distanceTo(o.pos)<radius+(e.model?4.2:1.15))
+  if(!hit)hit=people.find(e=>e!==o&&!e.held&&!e.thrown&&e.hp>0&&e.pos.distanceToSquared(o.pos)<(radius+1.07)**2)
+  if(!hit)hit=g.fleet.find(e=>e!==o&&!e.held&&!e.thrown&&!e.disabled&&!e.hidden&&e.pos.distanceToSquared(o.pos)<(radius+e.radius)**2)
+  if(o.life<=0||hit||wall.hit||o.pos.y<(air?1.4:.35)||max(abs(o.pos.x),abs(o.pos.z))>E+52){
+   if(wall.hit){
+    o.pos.lerpVectors(a,o.pos,wall.t)
+    damageBuilding(g,wall.hit,o.pos,air?245:o.kind==='car'?132:human?20:56)
+   }else if(hit)damage(g,hit,air?196:human?69:124,o.velocity)
+   ring(o.pos,up,air?8:3.9,amber);burst(o.pos,0xffb370,air?3.2:1.18);sfx('heavy',.47)
+   g.fling.splice(i,1)
+   if(air){
+     o.thrown=false;damageAir(g,o,wall.hit||hit||o.pos.y<1.5?o.maxHP:82)
+     if(!o.disabled){o.rejoin=true;o.returnStage=0}
+   }else if(human){
+     o.thrown=false;o.spin=0;o.move=0;o.pos.y=max(.178,o.pos.y)
+     if(o.role==='civilian')o.returning=true
+     damage(g,o,wall.hit||hit?102:78,o.velocity)
+   }else resetObject(o)
   }
  }
 }
-function ringAt(g,o){if(g.t>g.nextRing){g.nextRing=g.t+.23;ring(o.pos,up,o.kind==='car'?2.88:1.23,cyan,.47)}}
+function ringAt(g,o){if(g.t>g.nextRing){g.nextRing=g.t+.23;ring(o.pos,up,o.kind==='aircraft'?o.radius+2:o.kind==='car'?2.88:1.23,cyan,.47)}}
+
 function fight(g,o,dt){
+ if(o.held||o.thrown)return
+ if(o.pos.y>.19){
+   let floor=solidAt(o.pos.x,o.pos.z)?.h||.17
+   o.pos.y=max(floor,o.pos.y-dt*18)
+ }
  let a=g.incident,p=g.p,dist=p.pos.distanceTo(o.pos),active=o.pursuit||a?.side
  let opponent=active&&hostile(g,o),goal=opponent?p.pos:o.home
  o.stun-=dt;o.cool-=dt;o.attack=max(0,o.attack-3*dt)
@@ -267,7 +377,7 @@ export function startEvent(g,type){
  g.waypoint=null;sfx('alarm');g.note(isRock?'Meteor inbound   /   Fly up and blast the core':'Sky breach   /   Drive off three alien craft')
 }
 function rare(g,dt){
- if(!g.event&&g.t>g.nextRare&&!g.drive)startEvent(g,rand()<.5?'alien':'meteor')
+ if(!g.event&&g.t>g.nextRare&&!g.drive&&!g.seat)startEvent(g,rand()<.5?'alien':'meteor')
  let e=g.event
  if(e){
   e.timer-=dt;e.age+=dt
@@ -294,6 +404,9 @@ function rare(g,dt){
     }else{
       for(let o of e.targets)if(o.hp>0)dispose(o.model)
       let at=V(e.x,.3,e.z);burst(at,0xffad40,9);ring(at,up,43,amber,1.8);sfx('heavy');g.shake=.54;g.note('Emergency failed   /   The city took damage')
+      if(e.type==='meteor'){
+        for(let b of buildings)if(hypot(b.x-e.x,b.z-e.z)<57)damageBuilding(g,b,V(b.x,b.h,b.z),b.strength+50,false)
+      }
       g.morale=max(-100,g.morale-7)
       if(at.distanceTo(g.p.pos)<44)hurt(g,46)
     }
@@ -307,9 +420,10 @@ function rare(g,dt){
    g.ghost.position.y=.51+.21*sin(g.t*1.9);let d=g.ghost.position.distanceTo(g.p.pos)
    g.ghost.rotation.y=Math.atan2(ghostSite.x-g.p.pos.x,ghostSite.z-g.p.pos.z)
    if(d<24&&g.t>g.whisper){sfx('ghost');g.whisper=g.t+22}
-   if(d<4.3){g.p.power=100;g.p.hp=100;g.ghostCooldown=g.t+173;burst(ghostSite,cyan,1.2);g.note('Park spirit   /   Health and focus restored');g.waypoint=null}
+   if(d<4.3){g.p.xp=100;g.p.hp=100;g.ghostCooldown=g.t+173;burst(ghostSite,cyan,1.2);g.note('Park spirit   /   Health and XP restored');g.waypoint=null}
  }
 }
+export function tickIndoor(g,dt){physics(g,dt)}
 export function tickStory(g,dt){
  let a=g.incident,p=g.p
  if(!a&&g.t>g.nextCrime)startIncident(g)
@@ -326,31 +440,32 @@ export function tickStory(g,dt){
       c.attack=1;b.attack=.75
     }
    }
-   if(a.age>155&&!g.event)closeCase(g,false)
+   if(a.age>155&&!g.event&&!a.team.some(o=>o.held||o.thrown))closeCase(g,false)
  }
  if((g.heat>=1.75||g.morale< -42)&&g.t>g.nextPursuit&&g.pursuit.length<2&&!g.drive&&p.pos.y<12&&!a?.side){
    g.nextPursuit=g.t+19;g.heat=max(g.heat,1)
    let X=nearest(p.pos.x)+6,Z=clamp(p.pos.z+22,-E,E)
-   let o={role:'police',pursuit:true,home:V(X,.16,Z),pos:V(X,.16,Z),face:0,step:0,move:0,skin:3,shirt:0x264982,attack:0,hp:94,cool:2.7,impulse:V(),stun:0}
+   let o={kind:'person',spin:0,role:'police',pursuit:true,home:V(X,.16,Z),pos:V(X,.16,Z),face:0,step:0,move:0,skin:3,shirt:0x264982,attack:0,hp:94,cool:2.7,impulse:V(),stun:0}
    g.pursuit.push(o);g.note('Police pursuit   /   Break away or take to the sky')
  }
  for(let o of g.pursuit)fight(g,o,dt)
- g.pursuit=g.pursuit.filter(o=>o.hp>0&&o.pos.distanceTo(p.pos)<83&&g.heat>.2)
+ g.pursuit=g.pursuit.filter(o=>o.held||o.thrown||o.hp>0&&o.pos.distanceTo(p.pos)<83&&g.heat>.2)
  if(!g.pursuit.length&&!a?.side)g.heat=max(0,g.heat-dt*(p.pos.y>35?.084:.019))
  physics(g,dt);rare(g,dt)
 }
 export function drawStory(g){
  let a=g.incident,p=g.p
- if(a&&horizontal(a.pos,p.pos)<245){
+ if(a&&(horizontal(a.pos,p.pos)<245||a.team.some(o=>o.held||o.thrown))){
    car(a.patrol,g.t)
    for(let o of a.team)if(o.hp>0)person(o,g.t)
  }
  for(let o of g.pursuit)person(o,g.t)
  if(g.event)for(let o of g.event.targets)if(o.hp>0)light(o.pos.x,o.pos.y-.9,o.pos.z,0x9fff5f,.47)
 }
-export function clearStory(g){
+export function clearStory(g,discard=true){
+ if(discard)clearFleet(g)
  for(let o of g.event?.targets||[])if(o.hp>0)dispose(o.model)
  if(g.ghost)dispose(g.ghost)
- if(g.p.held)resetObject(g.p.held)
+ if(g.p.held)resetObject(g.p.held);g.p.held=null
  for(let o of g.fling)resetObject(o)
 }

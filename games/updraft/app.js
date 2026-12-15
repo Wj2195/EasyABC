@@ -1,3 +1,4 @@
+import {nearestAir,drawFleet} from './aviation.js'
 import {layout,pointAt,movement,landscape,beginCharge,cancelCharge,chargeAt,finishCharge,padIcon} from './controls.js'
 import {software} from './software.js'
 import {T,V,renderer,scene,camera,screen,setup,makeSky,lighting,U,clamp,abs,min,max,sin,cos,hypot} from './engine.js'
@@ -56,7 +57,7 @@ function unlock(){
  if(document.pointerLockElement===screen)document.exitPointerLock?.()
 }
 function startBlast(owner,time=performance.now()){
- if(!running||paused||g.drive||g.room)return
+ if(!running||paused||g.drive||g.seat)return
  if(g.p.held){action(g,'lift');return}
  beginCharge(g,owner,time)
 }
@@ -69,7 +70,7 @@ function charging(){
  const prev=g.p.charge||0
  g.p.charge=chargeAt(g,performance.now())
  if(g.p.charge>0&&!prev)sfx('charge')
- if(g.p.charge===1&&prev<1&&g.p.power>=30)sfx('ready')
+ if(g.p.charge===1&&prev<1&&g.p.xp>=30)sfx('ready')
 }
 function clear(){
  cancelCharge(g);boosting=false;fingerButtons.clear()
@@ -143,11 +144,12 @@ function render(dt){
  beginActors()
  boy.root.visible=!g.drive&&camera.position.distanceTo(g.p.pos.clone().add(V(0,1.16,0)))>.93
  boy.update(g.p,dt,g.t)
+ drawFleet(g)
  if(g.room)occupants(g)
  else{
   drawLife(g);drawStory(g)
   let p=g.p.pos,b=solidAt(p.x,p.z),y=b?b.h:.197
-  if(!g.drive&&p.y-y<7)shadow(p.x,y+.019,p.z,1.52,1.05)
+  if(!g.seat&&!g.drive&&p.y-y<7)shadow(p.x,y+.019,p.z,1.52,1.05)
  }
  updateFX(dt,g,boy);endActors()
  renderer.render(scene,camera);paint(g)
@@ -266,12 +268,12 @@ document.addEventListener('mouseup',e=>{
  if(e.button===2)held.delete('mouse2')
 })
 screen.addEventListener('wheel',e=>{if(running&&!paused)g.p.zoom=clamp(g.p.zoom*Math.exp(.001*e.deltaY),.67,1.95)},{passive:true})
-const mode=()=>g.drive?'taxi':g.room?'inside':'city'
+const mode=()=>g.seat?'aboard':g.drive?'taxi':g.room?'inside':'city'
 function touchBar(){
  clear();barMode=mode()
  let left=barMode==='city'?[['ShiftLeft','Boost'],['KeyF','Fly']]:barMode==='taxi'?[['ShiftLeft','Boost']]:[]
  let right=barMode==='city'?[['Space','Up'],['KeyC','Down'],['KeyG','Lift'],['KeyK','Fight'],['KeyQ','Shield'],['KeyR','Punch'],['KeyJ','Blast']]:
-  barMode==='taxi'?[['KeyT','Face'],['Brake','Brake']]:[['Exit','Exit']]
+  barMode==='taxi'?[['KeyT','Face'],['Brake','Brake']]:barMode==='inside'?[['Exit','Exit'],['KeyG','Lift'],['KeyK','Fight'],['KeyR','Punch'],['KeyJ','Blast']]:[['Exit','Leave']]
  $('touch').dataset.mode=barMode
  $('touchKeys').innerHTML=$('travelKeys').innerHTML=''
  buttonElements={}
@@ -285,7 +287,7 @@ function touchBar(){
   b.onpointerdown=e=>{
    e.preventDefault()
    if(!running||paused||owner!==null&&fingerButtons.has(owner))return
-   if(code==='Exit'){service(g,'exit');return}
+   if(code==='Exit'){if(g.seat)interact(g);else if(g.room)service(g,'exit');return}
    owner=e.pointerId;px=e.clientX;py=e.clientY
    fingerButtons.set(owner,key)
    try{b.setPointerCapture(owner)}catch{}
@@ -316,6 +318,7 @@ function refreshPad(){
  if(mode()!==barMode)touchBar()
  const boost=buttonElements.ShiftLeft
  if(boost){
+   boost.classList.toggle('tired',!!g.p.exhausted&&!g.drive)
    boost.classList.toggle('latched',boosting)
    if(boost.getAttribute('aria-pressed')!==String(boosting))boost.setAttribute('aria-pressed',String(boosting))
  }
@@ -330,8 +333,8 @@ function refreshPad(){
   const fraction=g.p.charge||0
   const arc=Math.round(fraction*360)+'deg'
   if(blast.style.getPropertyValue('--charge')!==arc)blast.style.setProperty('--charge',arc)
-  blast.classList.toggle('ready',fraction===1&&g.p.power>=30)
-  label('KeyJ',g.p.held?'Throw':fraction===1?(g.p.power>=30?'Fire!':'Low'):fraction>0?Math.floor(fraction*100)+'%':'Blast')
+  blast.classList.toggle('ready',fraction===1&&g.p.xp>=30)
+  label('KeyJ',g.p.held?'Throw':fraction===1?(g.p.xp>=30?'Fire!':'Low'):fraction>0?Math.floor(fraction*100)+'%':'Blast')
  }
 }
 const stickMove=e=>{
@@ -350,17 +353,20 @@ const primary=(id,name)=>'<button class="primary" data-action="'+id+'">'+name+ic
 const row=(a,b)=>'<div class="row"><span>'+a+'</span>'+b+'</div>'
 const info='At 16, Kai learns to move objects with his mind. In Utropolis a police call can turn into a getaway job. What you do changes who comes after you.'
 function controls(){
- let a=[['Move','W A S D'],['Look / zoom','Mouse / wheel'],['Fly or land','F'],['Rise / descend','Space / C'],['Boost in view direction','Shift + W'],['Face objective','T'],['Taxi, doors and counters','E'],['Taxi brake','Space']]
- let b=[['Air blast','Click / J'],['Shield (hold)','Right click / Q'],['Lift / throw','G'],['Hand combat','K'],['Wall punch','R'],['Help police / crew','1 / 2'],['Map / pause','M / P'],['Free cursor','V']]
+ let a=[['Move','W A S D'],['Look / zoom','Mouse / wheel'],['Fly or land','F'],['Rise / descend','Space / C'],['Boost in view direction','Shift + W'],['Face objective','T'],['Ride, leave or use','E'],['Taxi brake','Space']]
+ let b=[['Blast or hold to charge','Click / J'],['Shield (hold)','Right click / Q'],['Lift / throw','G'],['Hand combat','K'],['Wall punch','R'],['Help police / crew','1 / 2'],['Map / pause','M / P'],['Free cursor','V']]
  if(touch){
-   a=[['Move','Left stick'],['Look around','Drag view'],['Fly or land','Fly / Land'],['Climb or descend','Up / Down'],['Toggle speed','Boost'],['Face target','Tap mission'],['Use a door or taxi','Tap prompt'],['Map','Tap radar']]
+   a=[['Move','Left stick'],['Look around','Drag view'],['Fly or land','Fly / Land'],['Climb or descend','Up / Down'],['Toggle speed','Boost'],['Face target','Tap mission'],['Use or ride','Tap prompt'],['Map','Tap radar']]
    b=[['Quick shot','Tap Blast'],['Shockwave','Hold + release'],['Protect yourself','Hold Shield'],['Move objects','Lift / Throw'],['Close combat','Fight'],['Heavy punch','Punch'],['Choose side','Police / Crew'],['Menu','Pause']]
  }
  let table=rows=>rows.map(([a,b])=>row(a,'<kbd>'+b+'</kbd>')).join('')
  return '<p>'+info+'</p>'+(touch?'<p>Move with the left stick. Drag the city view to turn and tap the mission panel to face your target. Tap Boost to toggle fast movement. Hold Blast and slide your finger to aim, then lift it to fire. Tap the radar to travel.</p>':'')+
  '<div class="cols"><div><h3>Movement</h3>'+table(a)+'</div><div><h3>Powers & choices</h3>'+table(b)+'</div></div>'+
- '<h3>First dispatch</h3><p>Face the orange marker, then boost toward it. Land nearby and pick a side. Police wear blue. The crew wears red. Tap Blast for a quick shot. Hold for 1.25 seconds and release for a shockwave that costs 30 focus. On desktop, hold the left mouse button or J. A small ring shows which target is in range.</p>'+
- '<p>Look at a crate or passing car within 46 metres. Use Lift once to hold it and again to throw it. Focus recovers when you release your powers. A heavy punch near a wall leaves a crack and costs reputation.</p>'+
+ '<h3>Flights over Utropolis</h3><p>Open the map, choose Helicopter or Airplane, then select Ride now. You can also fly within 19 metres and use the Ride prompt. Look around from your seat. Use Leave or press E or F to hover beside the aircraft.</p>'+
+ '<h3>XP and stamina</h3><p>Normal flight and hovering are free. Boost and physical attacks spend stamina. A power punch spends both stamina and XP. Blast, Shield and Lift use XP. Rest between moves to recover. Completing a job also earns XP.</p>'+
+ '<h3>First dispatch</h3><p>Face the orange marker, then boost toward it. Land nearby and pick a side. Police wear blue. The crew wears red. Tap Blast for a quick shot. Hold for 1.25 seconds and release for a shockwave that costs 30 XP. On desktop, hold the left mouse button or J. A small ring shows which target is in range.</p>'+
+ '<p>Aim at a person, crate or passing car within 46 metres, or an aircraft within 92 metres. Use Lift once to hold and again to throw. A lift costs 12 XP, or 24 for aircraft, plus XP while holding. Harming a civilian lowers your reputation and attracts police.</p>'+
+ '<p>Repeated blasts, heavy punches and thrown objects can damage buildings. Watch for flames, smoke and falling debris. Rain slows fires. A collapsed service building closes while it is rebuilt.</p>'+
  '<p>Walk to a marked entrance or a parked taxi to interact. Inside, use the counter to buy food, sleep or bank your cash. Rest and hunger fall over time. If you collapse, you lose up to $30 from your wallet.</p>'+
  '<p class="muted">The game saves your location, time, money, reputation, needs and completed jobs in this browser. Unfinished trips and emergencies restart when you reload.</p>'+primary('close','Got it')
 }
@@ -391,14 +397,15 @@ function services(){
 }
 function mapPage(){
  let a=g.incident,q=g.event,cab=taxiHere(g.p.pos)
- let list=[...(a?[['crime',a.title,a.pos]]:[]),['taxi','Taxi shift',cab.pos],...places.map(x=>[x.id,x.title,x.door])]
+ const flights=['heli','plane'].map(kind=>nearestAir(g,kind)).filter(Boolean).map(o=>[o.type,o.name,o.pos])
+ let list=[...(a?[['crime',a.title,a.pos]]:[]),['taxi','Taxi shift',cab.pos],...flights,...places.map(x=>[x.id,x.title+(x.closed?' · Closed':''),x.door])]
  if(g.ghost)list.push(['ghost','Park spirit',ghostSite])
  if(q&&q.targets.some(x=>x.hp>0))list.unshift(['event',q.type==='meteor'?'Meteor':'Alien craft',q.targets.find(x=>x.hp>0).pos])
  if(!list.some(a=>a[0]===selection))selection=list[0][0]
- let cur=list.find(k=>k[0]===selection)
- let html='<div id="mapWrap"><div><canvas id="cityMap" aria-label="Map of Utropolis" width="790" height="790"></canvas><p class="muted">White arrow · Kai &nbsp; / &nbsp; Orange · Dispatch &nbsp; / &nbsp; Mint · Services</p></div>'+
+ let cur=list.find(k=>k[0]===selection),air=flights.some(k=>k[0]===selection)
+ let html='<div id="mapWrap"><div><canvas id="cityMap" aria-label="Map of Utropolis" width="790" height="790"></canvas><p class="muted">White arrow · Kai &nbsp; / &nbsp; Orange · Dispatch &nbsp; / &nbsp; Mint · Services &nbsp; / &nbsp; H · Helicopter &nbsp; / &nbsp; P · Plane</p></div>'+
  '<div><div id="destinations">'+list.map(([id,name,pos])=>plain('dest-'+id,name+'<small>'+Math.round(g.p.pos.distanceTo(pos))+' m</small>',id===selection)).join('')+'</div>'+
- (g.drive?'<p>End your shift to use fast travel. Your fare is marked in yellow.</p>':'<div class="mapTools"><button class="plain" data-action="pin">Set waypoint</button><button class="plain on" id="travel" data-action="travel">Travel now '+icon('arrow')+'</button></div>')+
+ (g.drive?'<p>End your shift to use fast travel. Your fare is marked in yellow.</p>':'<div class="mapTools"><button class="plain" data-action="pin">'+(air?'Track aircraft':'Set waypoint')+'</button><button class="plain on" id="travel" data-action="travel">'+(air?'Ride now':'Travel now')+' '+icon('arrow')+'</button></div>')+
  (g.waypoint?'<div class="btns">'+plain('remove','Clear waypoint')+'</div>':'')+
  '<h3>Rare encounters</h3><p class="muted">Events occur during play. Start one now to try it.</p>'+
  (g.event?'<p>Emergency active. Finish it to start another.</p>':g.drive?'<p>Available after this trip.</p>':'<div class="btns">'+plain('event-meteor','Meteor')+plain('event-alien','Alien attack')+plain('event-ghost','Ghost')+'</div>')+'</div></div>'+primary('resume','Back to city')
@@ -444,7 +451,7 @@ $('content').onclick=e=>{
   $('injury').style.opacity=0;updateCover();quiet()
  }else if(id==='fresh')launch(true)
  else if(id==='dest'){selection=name;mapPage()}
- else if(id==='travel'||id==='pin'){route(g,selection,id==='travel');resume()}
+ else if(id==='travel'||id==='pin'){if(g.seat&&id==='pin')interact(g);route(g,selection,id==='travel');resume()}
  else if(id==='remove'){g.waypoint=null;resume()}
  else if(id==='event'){startEvent(g,name);if(name==='ghost')route(g,'ghost',true);else route(g,'event',true);align(g);resume()}
  else if(id==='sky'||id==='time'){

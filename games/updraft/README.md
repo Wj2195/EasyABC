@@ -2,7 +2,7 @@
 
 An original single-player 3D browser game set in Utropolis, from EasyABC Games.
 
-[Play Updraft](https://wj2195.github.io/EasyABC/games/updraft/)
+[Play Updraft 1.4](https://wj2195.github.io/EasyABC/games/updraft/?v=14)
 
 ## Start
 
@@ -21,21 +21,35 @@ Serve this folder with a static HTTP server and open its index. Use a current br
 |Quick blast|Click or tap J|
 |Charged blast|Hold the left mouse button or J and release|
 |Protective field|Hold Q or right click|
-|Pick up or throw a street crate or moving vehicle|G|
+|Lift or throw people, vehicles, aircraft and crates|G|
 |Hand combat and heavy impact|K and R|
 |Join police or crew|1 or 2|
-|Enter, use, drive, leave|E|
+|Ride, enter, use, drive or leave|E|
 |Taxi brake|Space|
 |Map, controls and pause|M, H and P|
 |Cursor capture|V|
 
-On touch screens, move with the stick and drag the scene to turn. Tap Boost once to turn it on or off. Tap Blast for a quick shot, or hold it and slide your thumb to aim. Release at 1.25 seconds for a full shockwave using 30 focus. The wave hits opponents and pushes loose objects in front of you. Tap the mission panel to face your destination. Tap the map to select a destination. Travel now jumps to the selected location. The map also lets you try a rare event immediately.
+On touch screens, move with the stick and drag the scene to turn. Tap Boost once to turn it on or off. Tap Blast for a quick shot, or hold it and slide your thumb to aim. Release at 1.25 seconds for a full shockwave using 30 XP. The wave hits opponents and pushes loose objects in front of you. Tap the mission panel to face your destination. Tap the map to select a destination. Travel now jumps to the selected location. The map also lets you try a rare event immediately.
 
 ## World
 
 The first incident is at the bank. Approach a pedestrian and stand still to talk. Local reactions change with your reputation. Help officers stop the crew in red, or take the crew's job and fight officers in blue. Reputation and police attention respond to your choices. Taxi trips pay when you stop in the marked zone. A yellow taxi is parked near the bank and another near Volt Station. Approach a marked entrance on foot and use the interaction button. Rest at Cloud Nine, eat at Daylight Market and keep money safe at Meridian Bank. Changing weather and the day cycle run automatically. Pause to change the time or weather. Look for a friendly apparition in Central Park after 9 pm.
 
-Completed progress, wallet, bank, stats and location are stored in localStorage on this device. Unfinished events and fares do not carry over. This release has a bounded island, procedural scenery, simulated traffic and four accessible interiors. The bridge and far mountains are scenery. Impact cracks are visual.
+Completed progress, wallet, bank, stats and location are stored in localStorage on this device. Unfinished events and fares do not carry over. This release has a bounded island, procedural scenery, simulated traffic and four accessible interiors. The bridge and far mountains are scenery. The city saves damage and repairs in progress. A saved passenger returns in free flight near the last location.
+
+## Powers and stamina
+
+Hover and ordinary flight are free. Boosted flight uses 12 stamina per second and sprinting uses 6. A regular strike costs 9 stamina and a heavy punch costs 24 stamina plus 10 XP. Shield, Lift and Blast also spend XP. Both gauges replenish during a break. Taxi fares award 20 XP, police and crew jobs award 35, and stopping an emergency awards 60. Each gauge holds up to 100.
+
+Aim for the mint Lift label. Press G or tap Lift to pick up a person, car or crate within 46 metres. Use it again to throw. Aircraft have a 92 metre lift range. Holding an object drains XP. Hurting civilians lowers reputation and attracts police. Knocked-down civilians recover over time.
+
+## Air traffic
+
+Three helicopters and two airplanes circle the city. Use the map to track a flight or select Ride now. You can also fly within 19 metres and press E or tap Ride. Kai sits on the helicopter step or airplane wing while you look around. The pilot flies the route. Press E or F, or tap Leave, to hover nearby. Lift an aircraft for 24 XP, then throw it with G or Blast. Damaged aircraft smoke, fall when disabled and are replaced after impact.
+
+## Building damage
+
+The 684 buildings have independent integrity. Heavy impacts can start a fire. Storms and rain slow burning. A collapsed building leaves rubble and its services close during repairs. Reconstruction takes about two minutes of outdoor game time and waits until you move clear.
 
 ## Production
 

@@ -1,7 +1,7 @@
 import {camera,U,V,STEP as L,N,EDGE as E,clamp,mix,abs,sin,cos,tau,floor,min,max,hypot} from './engine.js'
 import {buildings,parks,places,trace,district,lamps} from './city.js'
 import {cabs,taxiHere,horizontal} from './life.js'
-import {target} from './story.js'
+import {target,grabbable,aimAt} from './story.js'
 import {marker,when,clock,context} from './play.js'
 export const $=id=>document.getElementById(id)
 const paths={
@@ -20,7 +20,7 @@ const paths={
  star:'M12 2 14 9l8 3-8 3-2 7-2-7-8-3 8-3Z'
 }
 export const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(name==='pause'?4:1.75)+'" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[name]+'"/></svg>'
-const stats=[['hp','Health','#ff866b'],['power','Focus','#6bfaea'],['hunger','Hunger','#ffcc84'],['sleep','Rest','#b7afff']]
+const stats=[['hp','Health','#ff866b'],['xp','XP','#6bfaea'],['stamina','Stamina','#ffda72'],['hunger','Hunger','#ee9657'],['sleep','Rest','#b7afff']]
 export function initHUD(){
  for(let id of ['pause','map','back','full'])$(id).innerHTML=icon(id)
  $('settings').innerHTML=icon('settings')+'Settings';$('guide').innerHTML=icon('controls')+'Controls'
@@ -110,10 +110,10 @@ function optics(g){
  ctx.restore()
 }
 function markWorld(g,m){
- let p=g.p,lock=target(g),dist=m?.pos.distanceTo(p.pos)
+ let p=g.p,lock=!g.drive&&!g.seat?target(g):null,dist=m?.pos.distanceTo(p.pos)
  ctx.clearRect(0,0,w,h)
  if(!g.room)optics(g)
- if(!g.room&&!g.drive){
+ if(!g.drive&&!g.seat){
   let col=p.guard?'#77fff3':g.reticle>0?'#ffb887':'#ffffff'
   let x=w/2,y=h/2
   circle(ctx,x,y,2.1,col,'#13273569',1)
@@ -121,16 +121,57 @@ function markWorld(g,m){
   for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(x,y,8+g.reticle*20,i*tau/4-.42,i*tau/4+.42);ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke()}
   ctx.shadowBlur=0
   if(p.charge>0){
-    let full=p.charge>=1,ink=p.power<9+Math.round(p.charge*21)?'#ffb572':full?'#f4ffca':cyan
+    let full=p.charge>=1,ink=p.xp<9+Math.round(p.charge*21)?'#ffb572':full?'#f4ffca':cyan
     circle(ctx,x,y,22,null,'#08131fb5',6)
     ctx.beginPath();ctx.arc(x,y,22,-Math.PI/2,tau*p.charge-Math.PI/2)
     ctx.lineWidth=3.5;ctx.strokeStyle=ink;ctx.stroke()
-    label(x,y+41,p.power<9+Math.round(p.charge*21)?'LOW FOCUS':full?'RELEASE':Math.floor(p.charge*100)+'%',ink)
+    label(x,y+41,p.xp<9+Math.round(p.charge*21)?'LOW XP':full?'RELEASE':Math.floor(p.charge*100)+'%',ink)
   }else if(p.guard)label(x,y+42,'SHIELD',cyan)
   if(p.held)label(x,y+42,'THROW',cyan)
+  let lift=!p.held&&grabbable(g)
+  let picked=p.held||lift
+  if(picked){
+    let at=picked.kind==='person'?aimAt(picked):picked.pos
+    let [sx,sy,back]=project(at)
+    if(!back&&sx>0&&sx<w&&sy>0&&sy<h){
+      let title=picked.name||({crate:'Crate',car:'Car',police:'Police',criminal:'Crew'})[picked.role||picked.kind]
+      let help=p.held?'Throw':g.touch?'Lift':'G · Lift'
+      let tag=title+'   /   '+help
+      let rise=picked.kind==='aircraft'?42:picked.kind==='person'?35:26
+      let yy=clamp(sy-rise,18,h-28)
+      if(abs(sx-w*.5)<88&&abs(yy-h*.5)<44)yy=h*.5-53
+      if(!p.held)circle(ctx,sx,sy,12,null,'#84fff1aa',1.5)
+      label(clamp(sx,75,w-75),yy,tag,cyan)
+    }
+  }
+  let civ=lock?.role==='civilian'?lock:g.lastCivilian
+  if(civ&&(civ===lock||g.t<g.civilianUntil)&&!civ.held&&civ.pos.distanceTo(p.pos)<82&&!trace(camera.position,aimAt(civ)).hit){
+    let [sx,sy,back]=project(civ.pos.clone().add(V(0,civ.down?.65:2.07,0)))
+    if(!back){ctx.fillStyle='#080e17d9';ctx.fillRect(sx-21,sy,42,5);ctx.fillStyle='#ffc47d';ctx.fillRect(sx-20,sy+1,40*clamp(civ.hp/100),3)}
+  }
+  if(g.room)return
+  for(let o of g.fleet){
+    if(o.hidden||o.held||o.thrown||o.disabled)continue
+    let d=o.pos.distanceTo(p.pos)
+    if(d>189||trace(camera.position,o.pos).hit)continue
+    let [sx,sy,back]=project(o.pos.clone().add(V(0,o.plane?6.4:3.7,0)))
+    if(back||sx<50||sx>w-50||sy<20||sy>h-50)continue
+    if(o!==lift&&o!==g.waypoint?.air)label(sx,sy-10,o.name+' · '+Math.round(d)+' m','#b0defd')
+    if(o.hp<o.maxHP||o===lock){ctx.fillStyle='#09212b';ctx.fillRect(sx-27,sy+6,54,6);ctx.fillStyle='#ffc282';ctx.fillRect(sx-26,sy+7,52*clamp(o.hp/o.maxHP),4)}
+  }
+  let b=g.lastBuilding
+  if(b&&g.t<g.buildingUntil&&b.hit.distanceTo(p.pos)<175){
+    let pct=Math.ceil(b.hp/b.strength*100)
+    let name=b.place?.name||'Structure'
+    let state=b.flattening?'Collapsed':(b.burn?'On fire · ':'')+pct+'%'
+    let yy=h*.5-(h<420?82:94)
+    label(w*.5,yy,name+'   /   '+state,b.burn||b.flattening?'#ffac7d':'#dbf8f9')
+    ctx.fillStyle='#061826cc';ctx.fillRect(w*.5-56,yy+13,112,5)
+    ctx.fillStyle=pct>55?cyan:'#ffa36d';ctx.fillRect(w*.5-55,yy+14,1.1*pct,3)
+  }
   for(let o of [...(g.incident?.team||[]),...g.pursuit,...(g.event?.targets||[])]){
    let d=o.pos.distanceTo(p.pos)
-   if(o.hp<=0||d>(o.model?160:73))continue
+   if(o.hp<=0||o.held||o.thrown||d>(o.model?160:73))continue
    let v=o.pos.clone().add(V(0,o.model?5.2:2.26,0))
    let [x,y,behind]=project(v)
    if(behind||x<0||x>w||y<0||y>h||trace(camera.position,v,.03).hit)continue
@@ -146,7 +187,7 @@ function markWorld(g,m){
    let d=p.pos.distanceTo(a.door)
    if(d>55||d<4||g.waypoint?.pos===a.door)continue
    let v=a.door.clone().add(V(0,3.3,0))
-   if(!trace(camera.position,v).hit)point(v,a.title,cyan)
+   if(!trace(camera.position,v).hit)point(v,a.closed?'Rebuilding':a.title,a.closed?gold:cyan)
   }
   let cab=taxiHere(p.pos,26)
   if(cab&&p.pos.distanceTo(cab.pos)>4.8&&g.waypoint?.pos!==cab.pos)point(cab.pos.clone().add(V(0,2.59,0)),'Taxi','#ffe279')
@@ -186,8 +227,10 @@ export function drawMap(g,large=false,focus=null){
   circle(c,X,Y,radius,col,'#102430',2.8)
   if(text){c.font='bold '+(large?15:18)+'px Arial';c.fillStyle='#10212b';c.textAlign='center';c.textBaseline='middle';c.fillText(text,X,Y+1)}
  }
+ for(let b of buildings)if(b.burn||b.closed){c.fillStyle=b.closed?'#696666':'#dc653b';c.fillRect(x(b.a),y(b.c),b.w*r,b.d*r)}
+ for(let o of g.fleet)if(!o.disabled&&!o.hidden)dot(o.pos,'#a1d6ff',o.plane?'P':'H',large?11:13)
  if(!large)for(let a of cabs)dot(a.pos,'#ffd15f','T',12)
- for(let a of places)dot(large?a:a.door,cyan,a.letter,large?11:14)
+ for(let a of places)dot(large?a:a.door,a.closed?'#8796a2':cyan,a.id==='fuel'?'F':a.letter,large?11:14)
  if(g.incident)dot(g.incident.pos,gold,'!',large?11:15)
  if(g.event)for(let o of g.event.targets)if(o.hp>0)dot(o.pos,'#ff625d','!',14)
  if(g.ghost)dot(g.ghost.position,'#d0bdff','?',13)
@@ -203,12 +246,14 @@ const text=(el,msg)=>{if($(el).textContent!==msg)$(el).textContent=msg}
 let lastMap=-1,lastTips=''
 function prompts(g){
  let a=g.incident,p=g.p,b=g.room,tag='',title='',body='',sides=false
- if(b){
+ if(g.seat){
+  tag='Aboard   /   '+g.seat.code;title=g.seat.name;body=g.touch?'Drag to look around. Tap Leave to fly.':'Look around. Press E or F to fly.'
+ }else if(b){
   tag='Indoors';title=b.name;body=b.about+' Walk to the glass doors to leave.'
  }else if(g.drive){
   tag='Taxi shift';title=g.ride.onboard?'Drop off  ·  $'+g.ride.fare:'Pick up passenger';body=g.touch?'Stop in the yellow ring. Hold Brake to slow down.':'Stop in the yellow ring. Hold Space to brake.'
  }else if(g.waypoint){
-  tag='Waypoint';title=g.waypoint.label;body='Follow the mint marker. Open the map to change course.'
+  tag='Waypoint';title=g.waypoint.label;body=g.waypoint.air?'Fly close and use Ride to board.':'Follow the mint marker. Open the map to change course.'
  }else if(g.event){
   tag='Emergency   /   '+Math.ceil(g.event.timer)+'s'
   title=g.event.type==='meteor'?'Meteor inbound':'Alien incursion'
@@ -222,9 +267,9 @@ function prompts(g){
  }
  text('taskType',tag);text('task',title);text('detail',body);$('sides').hidden=!sides
  let c=context(g)
- $('use').hidden=!c
+ $('use').hidden=!c||!!g.seat&&g.touch
  if(c)text('use',(g.touch?'':'E   ·   ')+c.label)
- let tips=g.drive?'W S|Drive|A D|Steer|Space|Brake|M|Map':g.room?'WASD|Walk|E|Use|P|Pause':p.held?'G|Throw|WASD|Move|F|Flight|M|Map':p.pos.distanceTo(a?.pos||V(1e4))<44?'Click|Blast|Q|Shield|K|Fight|R|Punch|G|Lift|M|Map':p.fly?'WASD|Fly|Shift|Boost|Space|Rise|C|Lower|F|Land|M|Map':'WASD|Walk|F|Fly|G|Lift|Click|Blast|Q|Shield|M|Map'
+ let tips=g.seat?'Mouse|Look around|E|Leave aircraft|M|Map|P|Pause':g.drive?'W S|Drive|A D|Steer|Space|Brake|M|Map':g.room?'WASD|Walk|E|Use|G|Lift|Click|Blast|K|Fight|P|Pause':p.held?'G|Throw|WASD|Move|F|Flight|M|Map':p.pos.distanceTo(a?.pos||V(1e4))<44?'Click|Blast|Q|Shield|K|Fight|R|Punch|G|Lift|M|Map':p.fly?'WASD|Fly|Shift|Boost|Space|Rise|C|Lower|F|Land|M|Map':'WASD|Walk|F|Fly|G|Lift|Click|Blast|Q|Shield|M|Map'
  if(tips!==lastTips){
    lastTips=tips;$('tips').innerHTML=tips.split('|').map((s,i)=>i%2?'<span>'+s+'</span>':'<kbd>'+s+'</kbd>').join('')
  }
@@ -239,7 +284,7 @@ export function paint(g){
  text('wanted',g.heat>=.5?'Wanted  '+'★'.repeat(min(5,Math.round(g.heat))):'')
  for(let [id] of stats){$(id).style.transform='scaleX('+p[id]/100+')';text(id+'val',String(Math.ceil(p[id])))}
  let speed=Math.round(p.vel.length()*3.6)
- text('speed',g.room?'INDOORS':g.drive?speed+' KM/H':p.fly||!p.grounded?Math.round(p.pos.y)+' M ALT   /   '+speed+' KM/H':speed>15?'RUNNING':'ON FOOT')
+ text('speed',g.seat?Math.round(p.pos.y)+' M ALT   /   '+speed+' KM/H':g.room?'INDOORS':g.drive?speed+' KM/H':p.fly||!p.grounded?Math.round(p.pos.y)+' M ALT   /   '+speed+' KM/H':speed>15?'RUNNING':'ON FOOT')
  $('injury').style.opacity=g.damage
  $('toast').classList.toggle('show',performance.now()<until)
  let m=marker(g)

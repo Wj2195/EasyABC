@@ -5,7 +5,7 @@ const rand=rng(739116),pick=a=>a[floor(rand()*a.length)]
 export const places=[
  {id:'bank',name:'Meridian Bank',title:'Bank',action:'Open account',x:32,z:32,c:0x1f6565,sign:0,letter:'B',about:'Keep cash safe between rescues.'},
  {id:'shop',name:'Daylight Market',title:'Convenience store',action:'Shop',x:-32,z:32,c:0xaf4120,sign:1,letter:'S',about:'Buy a meal to restore your hunger bar.'},
- {id:'rest',name:'Cloud Nine',title:'Rest room',action:'Rest',x:32,z:138,c:0x695477,sign:2,letter:'Z',about:'Sleep here to restore health, rest and focus.'},
+ {id:'rest',name:'Cloud Nine',title:'Rest room',action:'Rest',x:32,z:138,c:0x695477,sign:2,letter:'Z',about:'Sleep here to restore health, rest, XP and stamina.'},
  {id:'fuel',name:'Volt Station',title:'Petrol station',action:'Visit',x:-32,z:138,c:0xbe7228,sign:3,letter:'P',about:'Pick up a taxi shift or get a drink.'}
 ]
 const boards=[['MERIDIAN','BANK', '#103746','#77f5d7'],['daylight','MARKET','#e95b28','#fff6bb'],['CLOUD   NINE','REST   ROOMS','#322346','#efa2ff'],['VOLT','FUEL   +   GO','#fab433','#182434'],
@@ -113,7 +113,10 @@ function tower(B,D,x,z,w,d,h,s,f,scale,p){
   D.box(x,.05,p.door.z,4.4,.076,1.84,0x253a42)
   D.box(x,.13,p.door.z+f*.92,4.3,.023,.046,0x6bfde6,10)
  }
- obstacle(x,z,w,d,h+.23,{place:p})
+ let b=obstacle(x,z,w,d,h+.23,{place:p,levels:Math.round(h/hv),k,col,trim,mid,rw,rd,front,f,side,s,base,hv})
+ b.id=buildings.length-1;b.top=b.h;b.fall=b.burn=0;b.strength=b.hp=Math.round(295+1.85*h)
+ if(p)p.building=b
+ return b
 }
 const treeColors=[0x365b45,0x425e3d,0x547243,0x7e833f,0x526e46,0x55784d,0x507456,0xa37536,0xab6532]
 function plant(D,x,z,h=5){
@@ -225,6 +228,7 @@ export function makeCity(){
      if(i==-1&&j==-2&&s==1&&f==1)h=227
      if(i==1&&j==-3&&s==1&&f==-1)h=265
      if(p){w=30;d=27;h=p.id=='bank'?43:p.id=='rest'?26:9.5}
+     let lo=B.p.length,ld=D.p.length
      if(p?.id=='fuel'){
        bz+=7;d=13
        B.box(bx,4.75,bz-22,26,.78,11,0xf2a738,0,2,3,0xc6c3bc,true)
@@ -234,7 +238,9 @@ export function makeCity(){
         B.box(bx+8*a,1.05,bz-22,2.22,.49,1.52,0x202937)
        }
      }
-     tower(B,D,bx,bz,w,d,h,s,f,dist,p)
+     const building=tower(B,D,bx,bz,w,d,h,s,f,dist,p)
+     building.ranges=[[lo,B.p.length],[ld,D.p.length]]
+     building.block=blocks.length
      lots.push([bx,bz])
    }
    for(let s of [-1,1]){
@@ -306,10 +312,89 @@ export function visibility(p,range,indoors){
  city.visible=!indoors
  if(indoors)return
  updateForest(p)
+ updateArchitecture(p,range)
  for(let b of blocks){
   let d=hypot(p.x-b.x,p.z-b.z)
   b.mesh.visible=d<range*1.5
   b.detail.visible=d<min(272,range*.33)&&p.y<170
  }
  darken()
+}
+
+// Near detail is keyed by building, independent of the two batched city meshes.
+const nearby=new Set()
+function architecture(b){
+ let B=new Batch(),{x,z,w,d,f,front,s,side,rw,rd,base,mid,hv,trim,k,top:h}=b
+ let steel=0x495562,rim=0xacb7b8,iron=0x242e38
+ // Parapets and rooftop plant with fan grilles, pipework and conduit.
+ for(let a of [-1,1]){
+   B.box(x,h,z+a*(rd*.5-.23),rw,.53,.26,steel)
+   B.box(x+a*(rw*.5-.23),h,z,.26,.53,rd-.56,steel)
+ }
+ for(let i=0;i<3;i++){
+  let u=x-rw*.326,v=z+rd*.26+(i-1)*2.1
+  B.box(u,h,v,2.86,.92,1.89,rim)
+  B.pipe([u,h+.915,v],[u,h+.98,v],.72,iron,0,10,0)
+  for(let j=-2;j<=2;j++)B.box(u,h+.974,v+j*.21,1.42,.053,.058,steel)
+  B.box(u+1.58,h+.15,v,.32,.17,1.9,steel)
+ }
+ B.box(x,h+.09,z+rd*.38,rw*.61,.24,.3,0x8597a0)
+ // Storefront bays with individual kick plates, lit transoms and awning supports.
+ for(let i=-3;i<=3;i++){
+  let u=x+i*(w-2)/6,v=z+i*(d-2)/6
+  if(abs(i)>0){
+   B.box(u,.21,front+f*.19,.105,base-.54,.19,iron)
+   B.box(side+s*.19,.21,v,.19,base-.54,.105,iron)
+  }
+  if(i&&abs(i)<3){
+   B.box(u,2.08,front+f*.32,.066,.62,.73,steel)
+   B.box(u,2.51,front+f*.99,.08,.081,1.27,rim)
+  }
+ }
+ if(!b.place){
+   for(let a of [-1,1]){
+    B.box(x+.81*a,.19,front+f*.13,1.58,2.36,.2,0x162c38)
+    B.box(x+.81*a,.35,front+f*.25,1.43,2.06,.09,0x537784,5)
+    B.box(x+.14*a,.93,front+f*.33,.062,.64,.11,rim)
+   }
+ }
+ let floors=Math.max(1,Math.round((mid-base)/hv)),rise=(mid-base)/floors
+ if(k===2||k===4){
+  // Balconies are in groups rather than an uninterrupted texture.
+  for(let floor=1;floor<floors&&floor<=12;floor++){
+   let y=base+floor*rise
+   for(let a of [-1,1]){
+    let u=x+a*w*.274,v=front+f*1.24
+    B.box(u,y-.18,front+f*.6,6.8,.22,1.49,0xacaaa3)
+    B.box(u,y+.04,v,6.75,.74,.092,0x577381)
+    B.box(u,y+.86,v,6.79,.077,.094,steel)
+    for(let offset of [-3.32,0,3.32])B.box(u+offset,y,v,.073,.87,.104,rim)
+   }
+  }
+ }else{
+  for(let i=1;i<9;i++)B.box(x+w*(i/9-.5),base,front+f*.11,.114,mid-base,.24,rim)
+  for(let i=1;i<min(floors,24);i++){
+   let y=base+i*rise
+   B.box(x,y,front+f*.09,w,.107,.28,steel)
+   B.box(side+s*.09,y,z,.28,.107,d,steel)
+  }
+ }
+ return B.mesh(city)
+}
+function updateArchitecture(p,range){
+ const limit=range<500?62:range>1000?145:101
+ for(let b of nearby){
+  let d=hypot(p.x-b.x,p.z-b.z,max(0,p.y-b.top))
+  b.decor.visible=d<limit&&!b.flattening
+  if(d>limit+46||b.flattening){b.decor.removeFromParent();b.decor.geometry.dispose();b.decor=null;nearby.delete(b)}
+ }
+ let found=[]
+ for(let b of buildings){
+   if(b.decor||b.flattening||abs(p.x-b.x)>limit||abs(p.z-b.z)>limit)continue
+   let d=hypot(p.x-b.x,p.z-b.z,max(0,p.y-b.top))
+   if(d<limit)found.push([b,d])
+ }
+ for(let [b] of found.sort((a,b)=>a[1]-b[1]).slice(0,3)){
+   b.decor=architecture(b);nearby.add(b)
+ }
 }

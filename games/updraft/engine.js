@@ -107,11 +107,29 @@ void main(){
     vec3 bulb=mix(vec3(1.,.63,.285),vec3(.75,.894,1.),step(.79,hash(id+7.3)));
     pane+=bulb*room*(.39+.38*hash(id+2.2))*lamp*(.66+f.y*.4);
     pane+=light*pow(max(0.,dot(r,sun)),90.)*day*(1.-gloom)*.49;
+    // Recessed jambs, tinted partitions and partially lowered office blinds.
+    float nearDetail=1.-smoothstep(42.,155.,len);
+    vec2 inside=(f-vec2(panel,beam))/vec2(1.-2.*panel,1.-2.*beam);
+    float blind=step(.58,hf)*smoothstep(.62+.34*shade,.64+.34*shade,inside.y);
+    float slats=.75+.25*sin(inside.y*117.);
+    float divider=1.-smoothstep(.005,.014,abs(inside.x-.5));
+    float edgeLight=1.-smoothstep(.0,.032,vertical-panel);
+    float shadeTop=smoothstep(.0,.18,1.-inside.y);
+    float curtain=step(.61,shade)*step(inside.x,.19)*(.72+.23*sin(f.x*105.));
+    pane*=1.-nearDetail*(.34*divider+.21*(1.-shadeTop)+.12*curtain);
+    pane=mix(pane,bulb*(.29+lamp*.36)*slats,blind*nearDetail*.71);
+    pane+=nearDetail*(.15*edgeLight+.07*step(.979,inside.y));
     pane*=.87+.13*step(.12,f.y);
     if(K==5)pane=mix(pane,vec3(1.,.788,.49)*(.47+.43*shade),.18+.57*lamp);
     vec3 stone=K==2||K==4?C*lum*1.19:C*lum*(.43+.24*hf);
     if(K==3)stone+=vec3(.235)*lum;
-    stone*=1.-min(fin,.7)*.31;
+    float aging=texture2D(noiseTex,vec2(st.x*.36,st.y*.082)).g;
+    stone*=1.-min(fin,.7)*.31+nearDetail*(aging-.53)*.36;
+    if(K==4){
+      vec2 brick=st*vec2(8.,25.);
+      float joint=min(fract(brick.y),fract(brick.x+.5*mod(floor(brick.y),2.)));
+      stone*=1.-.19*nearDetail*(1.-smoothstep(.025,.107,joint));
+    }
     float aa=smoothstep(.23,1.4,max(fwidth(st.x),fwidth(st.y)));
     col=mix(stone,pane,mix(glass,(1.-2.*panel)*(1.-2.*beam),aa));
     col+=light*direct*step(vertical,.022)*.08;

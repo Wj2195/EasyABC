@@ -93,6 +93,12 @@ export function software(canvas){
         let code=(Math.imul(col+19,1957381)^Math.imul(row+64,399943))>>>0
         code=Math.imul(code^(code>>>11),22543)>>>0
         let n=(code&255)/255,sh=(.73+.36*n)*(.64+.36*(1-j/h))*(k==5?.72:1),lit=(n>.68||k==5?(.4+((code>>9)&255)*.0023)*emission:0)
+        if(Z<96){
+         let v=V0-row,u=U0-col
+         if(abs(u-.5)<.012)sh*=.47
+         if(v>.81-n*.23&&n>.57){sh*=.74;lit*=.61+.35*((v*32|0)%2)}
+         if(v>.86)sh*=.68
+        }
         let ref=.51*day+.15
         pixels[ix]=pack(fr+R0*.39*sh+fog*(98*sh*ref+lit*230),
          fg+G0*.49*sh+fog*(129*sh*ref+lit*174),fb+B0*.56*sh+fog*(144*sh*ref+lit*(code%5===1?196:101)))
@@ -241,6 +247,20 @@ export function software(canvas){
       let r=clamp(F*m.scale.x/e[15],1,hw),x=hw+hw*e[12]/e[15],y=hh-hh*e[13]/e[15]
       if(m.isSprite){
        if(m.material.opacity<=.001||x+r<0||y+r<0||x-r>w||y-r>h)continue
+       if(m.userData.flame){
+         let a=r*m.parent.scale.x,b=a*m.scale.y/m.scale.x
+         context.globalCompositeOperation='source-over'
+         context.drawImage(m.material.map.image,x-a*.5,y-b*.5,a,b)
+         context.globalCompositeOperation='lighter'
+         continue
+       }
+       if(m.userData.smoke){
+        r*=m.parent.scale.x
+        context.globalCompositeOperation='source-over'
+        let cloud=context.createRadialGradient(x,y,0,x,y,r*.54)
+        cloud.addColorStop(0,'#323638');cloud.addColorStop(.58,'#505050ae');cloud.addColorStop(1,'#53535300')
+        context.fillStyle=cloud;context.fillRect(x-r,y-r,2*r,2*r);context.globalCompositeOperation='lighter';continue
+       }
        let grad=context.createRadialGradient(x,y,0,x,y,r*.58)
        grad.addColorStop(0,color);grad.addColorStop(.24,color+'73');grad.addColorStop(1,color+'00')
        context.fillStyle=grad;context.fillRect(x-r,y-r,2*r,2*r)
