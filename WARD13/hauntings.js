@@ -1,4 +1,4 @@
-import {plan,point,clear,blocked,clamp,damp,dist,overlaps,path} from './plan.js'
+import {plan,point,clear,blocked,clamp,damp,dist,overlaps,path,slide} from './plan.js?v=4.5'
 
 const {sin,cos,hypot,abs,PI}=Math
 const itemList={battery:'Spare cell',med:'First aid',bottle:'Glass bottle',flare:'Flare'}
@@ -12,7 +12,7 @@ const difficulty={
 }
 export function fresh(mode='Survival',sex='female'){
  return {version:4,sex,difficulty:mode,x:0,z:14.48,yaw:0,pitch:-.096,floor:0,hp:100,stamina:100,battery:100,light:true,
-   memory:false,map:false,card:false,fuse:false,power:false,items:{med:1,battery:1,flare:mode==='Story'?3:mode==='Survival'?2:1,bottle:2},seconds:0,captures:0,taken:[],records:[],moved:{},won:false}
+   memory:false,map:false,card:false,fuse:false,power:false,items:{med:1,battery:1,flare:mode==='Story'?3:mode==='Survival'?2:1,bottle:2},seconds:0,captures:0,taken:[],records:[],moved:{},opened:[],won:false}
 }
 // Import progress only. Never restore a stale chase or a v3 world position.
 export function restore(raw){
@@ -32,6 +32,7 @@ export function restore(raw){
    if(abs(s.x)>10||abs(s.z)>16.5){s.x=0;s.z=s.floor?-14.36:14.48}
    s.pitch=clamp(s.pitch,-1.38,1.38);s.yaw%=PI*2
    for(const k of ['taken','records'])if(Array.isArray(raw[k]))s[k]=[...new Set(raw[k].filter(a=>typeof a==='string'&&/^[01]-\d{1,2}$/.test(a)))]
+   if(Array.isArray(raw.opened))s.opened=[...new Set(raw.opened.filter(id=>typeof id==='string'&&/^[01]d(1[0-3]|[0-9])$/.test(id)))]
    if(raw.moved&&typeof raw.moved==='object')s.moved=raw.moved
  }
  return s
@@ -58,24 +59,53 @@ export class Run{
  get safe(){return !this.danger&&this.s.hp>0&&!this.s.won}
  sound(...args){this.emit('sound',...args)}
  tell(...args){this.emit('message',...args)}
- say(name,text,source){this.sound(name,.69,source);this.emit('caption',text)}
  load(n){
    const s=this.s,l=this.l=plan(n)
    this.flare=0
+   for(const o of l.doors){
+     if(s.opened.includes(o.id)&&!(o.type==='stairs'&&!s.card||o.type==='exit'&&!s.power)){
+       o.open=true;slide(o,1)
+     }
+   }
    for(const o of l.props)if(o.push){
      const v=s.moved[n+o.id]
      if(v&&Number.isFinite(v.x)&&Number.isFinite(v.z))this.moveProp(o,v.x,v.z,false)
+   }
+   // A save made in a doorway before doors existed stays playable.
+   for(const o of l.doors)if(!o.type&&overlaps(o,{...s,w:.58,d:.58})&&!o.open){
+     o.open=true;slide(o,1);s.opened.push(o.id)
    }
    if(blocked(l,s.x,s.z)){s.x=0;s.z=n?-14.36:14.48}
    this.hidden=null;this.hold=false;this.breath=100;this.grace=6
    this.exhausted=false;this.dx=this.dz=0;this.eye=1.59;this.crouch=false
    this.step=0;this.speed=0;this.sway=0;this.bottle=null
-   this.ghost=null;this.haunt=n?5.5:4.8;this.threat=0
-   const fallback=n?[[5.2,10.52],[4.8,-4.89],[-4.45,4.34],[-4.7,13.79]]:[[-4.7,-11.97],[4.17,3.22],[-5.4,-4.03],[4.87,12.08]]
-   const [x,z]=fallback[s.captures%fallback.length]
+   this.ghost=null;this.haunt=n?4.4:3.2;this.threat=0
+   this.lookYaw=s.yaw;this.lookPitch=s.pitch;this.turn=0;this.stride=0;this.halfView=.81
+   // Fixed places beside jambs, near room corners and at the ends of halls.
+   this.corners=[]
+   for(const side of [-1,1]){
+     for(const z of [-15.79,15.79])this.corners.push(point(side*1.54,z))
+     for(const room of l.spaces.filter(r=>r.side===side)){
+       for(const a of [-1,1]){
+         for(const x of [2.92,9.21])this.corners.push(point(side*x,room.z+a*3.39))
+         for(const x of [1.55,2.96])this.corners.push(point(side*x,room.entry+a*1.48))
+       }
+     }
+   }
+   // An initial patrol in the hall leaves every room shut at spawn.
+   let x=0,z=s.z<0?12.9:-12.9
+   // After capture let the player leave the previous ambush. The hunter
+   // returns via a side room and has to get through its actual door.
+   if(s.captures){
+     const wing=l.spaces.filter(r=>(r.z<0)===(s.z<0)&&abs(r.z)>10)
+     const room=wing[s.captures%2]
+     const origin=[6.75,7.78,4.82,8.76].map(a=>point(a*room.side,room.entry))
+       .find(q=>!blocked(l,q.x,q.z,.29)&&dist(s,q)>5.5)
+     if(origin){x=origin.x;z=origin.z}
+   }
    this.hunter={x,z,angle:n?-1.3:1.23,state:'patrol',target:null,
      time:0,cool:0,wait:1.5,route:[],repath:0,phase:0,speed:0,nextStep:.5,suspicion:0,look:0,patrol:(s.captures*2)%7}
-   if(dist(s,this.hunter)<6)Object.assign(this.hunter,{x:0,z:s.z<0?12.9:-12.9})
+   this.startleCooldown=0
    this.beamYaw=s.yaw;this.beamPitch=s.pitch;this.torch=+s.light
    this.emit('level',l)
  }
@@ -84,11 +114,27 @@ export class Run{
    if(this.hidden)return {name:'Leave hiding place',kind:'show'}
    let target=null,best=Infinity
    for(const o of this.l.items){
-     if(s.taken.includes(o.id)||(['memory','map','card','fuse','power'].includes(o.kind)&&s[o.kind]))continue
+     if(o.kind==='stairs'||o.kind==='exit'||s.taken.includes(o.id)||(['memory','map','card','fuse','power'].includes(o.kind)&&s[o.kind]))continue
      const d=dist(s,o),f=facing(s,o)
      if(d>2.23||f<.36&&d>.65||!clear(this.l,s,o,0,o.kind==='power'?this.l.props.find(b=>b.type==='generator'):null))continue
      const score=d+(1-f)*1.1
      if(score<best){best=score;target=o}
+   }
+   for(const o of this.l.doors){
+     // Intersect the look direction with the opening, so either leaf works.
+     const axis=o.side?'x':'z',cross=o.side?'z':'x'
+     const nx=-sin(s.yaw),nz=-cos(s.yaw),normal=o.side?nx:nz
+     const gap=o[axis]-s[axis],travel=gap/normal
+     if(abs(gap)>2.38||abs(normal)<.22||travel<0||travel>2.65)continue
+     const along=clamp(s[cross]+(o.side?nz:nx)*travel-o[cross],-o.half+.04,o.half-.04)
+     const q=point(o.x,o.z);q[cross]+=along
+     const f=facing(s,q),d=dist(s,q)
+     if(f<.78||d>2.48||!clear(this.l,s,q,0,o))continue
+     const score=d+(1-f)*2.2+.08
+     if(score>=best)continue
+     const label=o.shutter?'shutter':o.type?'stair door':'door'
+     target={kind:'door',door:o,name:(o.open?'Close ':'Open ')+label}
+     best=score
    }
    if(target)return target
    for(const o of this.l.props){
@@ -101,12 +147,58 @@ export class Run{
  }
  moveProp(o,x,z,check=true){
    const trial={...o,x,z}
-   if(abs(x)+o.w/2>9.93||abs(z)+o.d/2>16.41||this.l.solids.some(b=>b!==o&&overlaps(b,trial,.025)))return false
+   if(abs(x)+o.w/2>9.93||abs(z)+o.d/2>16.41||this.l.solids.some(b=>!b.retracted&&b!==o&&overlaps(b,trial,.025)))return false
    if(check&&overlaps({...this.hunter,w:.48,d:.48},trial))return false
    for(const i of this.l.items)if(abs(i.x-o.x)<o.w*.54&&abs(i.z-o.z)<o.d*.58&&i.y>1&&i.y<1.1){i.x+=x-o.x;i.z+=z-o.z}
-   o.x=x;o.z=z;this.l.walk=null
+   o.x=x;o.z=z;this.l.walk=this.l.nav.walk=null
    if(check)this.s.moved[this.s.floor+o.id]={x,z}
    return true
+ }
+ occupied(o){
+   return overlaps(o,{...this.s,w:.61,d:.61})||overlaps(o,{...this.hunter,w:.49,d:.49})||
+     this.l.props.some(b=>b.push&&overlaps(b,o,.017))
+ }
+ toggle(o,byHunter=false){
+   const s=this.s
+   if(o.open&&this.occupied(o)){this.tell('Clear the doorway first.');return}
+   if(!o.open&&(o.type==='stairs'&&!s.card||o.type==='exit'&&!s.power)){
+     this.sound('latch',.5);this.tell(o.type==='stairs'?'Locked. The card is in Security.':'Shutters offline. Restore basement power.');return
+   }
+   o.open=!o.open
+   s.opened=s.opened.filter(id=>id!==o.id)
+   if(o.open)s.opened.push(o.id)
+   const soundAt=point(o.x,o.z)
+   // Put the sound source on this side of the panel to avoid self-muffling.
+   const axis=o.side?'x':'z'
+   soundAt[axis]+=.11*Math.sign(s[axis]-o[axis])
+   this.sound(o.shutter?'shutter':o.open?'open':'close',.64,soundAt,.96+Math.random()*.08)
+   if(!byHunter)this.noise(soundAt,o.shutter?10:6)
+   if(o.open&&(o.type==='stairs'||o.type==='exit'))this.tell(o.type==='exit'?'Walk through the shutter to escape.':'Walk through to '+(s.floor?'return upstairs.':'go downstairs.'))
+ }
+ doors(dt){
+   for(const o of this.l.doors){
+     if(o.amount===Number(o.open))continue
+     // Reopen during a close if someone steps into the aperture.
+     if(!o.open&&this.occupied(o))this.toggle(o,true)
+     slide(o,o.amount+(o.open?dt:-dt)/(o.shutter?1.26:.57))
+     this.l.walk=null
+   }
+ }
+ cross(){
+   const s=this.s
+   if(abs(s.x)>1.04||abs(s.z)<16.025||s.z*this.dz<=0)return false
+   const o=this.l.doors.find(o=>o.type===(s.z<0?'stairs':'exit'))
+   if(!o?.open||o.amount<1)return false
+   if(o.type==='exit'){
+     if(!s.power)return false
+     s.won=true;this.emit('won');return true
+   }
+   if(!s.card)return false
+   s.opened=s.opened.filter(id=>id!==o.id)
+   s.floor=1-s.floor;s.x=0;s.z=-14.52;s.yaw=PI;s.pitch=-.087
+   this.sound('close',.46);this.load(s.floor);this.arrival=.83
+   this.tell(s.floor?'B1   /   Service hall':'G   /   Central hall')
+   this.emit('save');return true
  }
  interact(){
    if(this.caught)return
@@ -123,20 +215,10 @@ export class Run{
      }else this.tell('The wheels are jammed.')
      return
    }
-   if(k==='stairs'){
-     if(!s.card){this.sound('latch');this.tell('Locked. The card is in Security.');return}
-     s.floor=1-s.floor;s.x=0;s.z=-14.52;s.yaw=PI;s.pitch=-.087
-     this.sound('slam',.55);this.load(s.floor);this.arrival=.83
-     this.tell(s.floor?'B1   /   Service hall':'G   /   Central hall')
-     this.emit('save');return
-   }
+   if(k==='door'){this.toggle(o.door);return}
    if(k==='power'){
      if(!s.fuse){this.tell('The fuse holder is empty. Check Records.');return}
      this.emit('breaker');return
-   }
-   if(k==='exit'){
-     if(!s.power){this.sound('latch');this.tell('Shutters offline. Restore basement power.');return}
-     s.won=true;this.sound('slam',.65);this.emit('won');return
    }
    if(k==='note'){
      if(!s.records.includes(o.id))s.records.push(o.id)
@@ -230,7 +312,7 @@ export class Run{
    this.eye=damp(this.eye,h,9.23,dt)
    this.hold=!!this.hidden&&!!i.hold&&this.breath>0&&!this.wind
    this.breath=clamp(this.breath+dt*(this.hold?-15.6:11),0,100)
-   if(this.breath===0&&!this.wind){this.wind=true;this.sound('gasp');this.noise(s,6)}
+   if(this.breath===0&&!this.wind){this.wind=true;this.noise(s,6)}
    if(this.breath>45)this.wind=false
    if(s.light&&!this.hidden){
      s.battery=Math.max(0,s.battery-dt*this.tuning.charge)
@@ -249,8 +331,15 @@ export class Run{
  }
  hunt(dt){
    const s=this.s,e=this.hunter,d=dist(e,s),dif=this.tuning
+   this.startleCooldown-=dt
    const angle=Math.atan2(s.x-e.x,s.z-e.z),delta=Math.atan2(sin(angle-e.angle),cos(angle-e.angle))
    const lit=this.torch>.5,visible=clear(this.l,s,e)
+   if(!visible||d>7.2)e.close=false
+   if(!e.close&&visible&&d<4.85&&e.cool<=0&&this.startleCooldown<=0&&this.grace<=0&&!this.flare){
+     e.close=true;e.cool=9;this.startleCooldown=2.3
+     this.sound('approach',.81,e,s.floor?.83:.98)
+     this.emit('caption','[A low wail draws close]')
+   }
    let sight=dif.range*(lit?1.2:.78)*(this.crouch?.65:1)
    const hiding=!!this.hidden&&(d>(this.hold?.42:1.46)||!visible)
    const sees=this.grace<=0&&visible&&!hiding&&d<sight&&(abs(delta)<1.29||d<2.29||e.state==='chase'||lit&&facing(s,e)>.87)
@@ -266,7 +355,6 @@ export class Run{
      e.state='flee';e.time=1.5;e.wait=0
    }else if(sees&&e.suspicion>.66){
      if(e.state!=='chase'){
-       if(e.cool<0){this.sound('sight',.83,e);this.emit('caption',s.floor?'[Bare feet scrape the floor]':'[Footsteps quicken]');e.cool=8}
        e.repath=0
      }
      e.state='chase';e.time=3.4;e.target=point(s.x,s.z);e.wait=0
@@ -275,11 +363,11 @@ export class Run{
      else {e.target=null;e.state='patrol';e.repath=0}
    }
    if(e.state==='patrol'&&(!e.target||dist(e,e.target)<.52)){
-     const route=s.floor?[[0,11],[-4,4.2],[-4,-3.51],[0,-12.65],[4.7,-4.78],[0,4],[4.3,11.8]]:[[0,-12],[4,-4.8],[0,.1],[-4.8,3.74],[0,8],[4,11.9],[0,2],[0,-7.2]]
+     const route=s.floor?[[0,11],[0,4.2],[0,-12.65],[0,1],[0,13]]:[[0,-12],[0,4],[0,.1],[0,12.9],[0,2],[0,-7.2]]
      e.target=point(...route[e.patrol++%route.length]);e.repath=0;e.wait=Math.max(e.wait,.69)
    }
    if(e.repath<=0){
-     e.route=path(this.l,e,e.target);e.repath=e.state==='chase'?.23:1.14
+     e.route=path(this.l.nav,e,e.target);e.repath=e.state==='chase'?.23:1.14
      if(!e.route.length&&e.state==='patrol')e.target=null
    }
    while(e.route.length&&dist(e,e.route[0])<.099)e.route.shift()
@@ -290,13 +378,23 @@ export class Run{
      e.angle+=Math.atan2(sin(aim-e.angle),cos(aim-e.angle))*(1-Math.exp(-dt*8.4))
      const step=Math.min(rate*dt,dist(e,p))
      const x=e.x+sin(aim)*step,z=e.z+cos(aim)*step
-     if(!blocked(this.l,x,z,.212)){e.x=x;e.z=z;travelled=step}
-     else {e.repath=0;if(e.state==='patrol')e.target=null}
+     if(!blocked(this.l,x,z,.212)){e.atDoor=null;e.x=x;e.z=z;travelled=step}
+     else {
+       const door=this.l.doors.find(o=>!o.type&&overlaps(o,{x,z,w:.43,d:.43}))
+       if(door){
+         // Hunters must stop and unlatch the actual door. No phasing through.
+         if(!door.open){
+           if(e.atDoor!==door){e.atDoor=door;e.unlatch=1.28}
+           e.unlatch-=dt
+           if(e.unlatch<=0){this.toggle(door,true);e.atDoor=null}
+         }
+       }else {e.repath=0;if(e.state==='patrol')e.target=null}
+     }
    }else if(e.state==='search')e.angle+=dt*1.69
    e.speed=damp(e.speed,travelled/dt,9,dt)
    e.phase+=travelled*PI/.684;e.nextStep-=travelled
    if(e.nextStep<0){
-     this.sound('step'+(2+Math.abs(Math.floor(e.phase/PI)%2)),.89,e,s.floor?.726:.924)
+     if(d<7.8&&visible)this.sound('step'+(2+Math.abs(Math.floor(e.phase/PI)%2)),.89,e,s.floor?.726:.924)
      e.nextStep=.684
    }
    const danger=clamp((1-d/12)*(visible?1:.36)+(e.state==='chase'?.26:0))
@@ -306,34 +404,43 @@ export class Run{
    }
  }
  haunted(dt){
-   const s=this.s
+   const s=this.s,dy=s.yaw-this.lookYaw,dp=s.pitch-this.lookPitch
+   this.lookYaw=s.yaw;this.lookPitch=s.pitch
    this.haunt-=dt;this.storm-=dt;this.flash=Math.max(0,this.flash-dt*2.85)
-   if(this.storm<0){
-     this.flash=s.floor?0:.91;this.thunder=.61+Math.random()*1.1;this.storm=13+Math.random()*21
-   }
-   if(this.thunder>0){this.thunder-=dt;if(this.thunder<=0)this.sound('storm',s.floor?.28:.62,null,.95,Math.random()-.5)}
+   if(this.storm<0){this.flash=s.floor?0:.91;this.storm=13+Math.random()*21}
    this.flick=sin(s.seconds*3.24)>.87?.14+.84*abs(sin(s.seconds*27)):.99
    if(this.ghost){
      const g=this.ghost
      g.age+=dt
-     g.opacity=clamp(Math.min(g.age*1.91,(g.duration-g.age)*1.57))*.89
-     const move=dt*(g.age>1.74?1.42:.14)
-     const nx=g.x+sin(g.angle)*move,nz=g.z+cos(g.angle)*move
-     if(!blocked(this.l,nx,nz,.23)){g.x=nx;g.z=nz}
-     if(g.age>g.duration||this.danger||dist(s,g)<1.21){this.ghost=null;this.sound('gasp',.42,g,.76)}
-   }else if(this.haunt<=0&&!this.danger&&!this.flare&&!this.hidden){
-     let place
-     for(const angle of [.062,-.22,.36,-.56])for(const d of [6.76,4.8,3.4]){
-       const p=forward(s,d,angle)
-       if(!place&&!blocked(this.l,p.x,p.z,.35)&&clear(this.l,s,p)&&dist(p,this.hunter)>1.89)place=p
-     }
-     if(place){
-       this.ghost={...place,angle:Math.atan2(s.x-place.x,s.z-place.z),age:0,opacity:0,duration:3.91,kind:this.hauntCount%3}
-       const [name,text]=[['page','Patient… zero one three.'],['hush','Please… do not look at her.'],['found','I can hear you breathing.']][this.hauntCount++%3]
-       this.say(name,text,place);this.sound('sight',.69,place,.84)
-       this.haunt=17+Math.random()*17
-     }else{this.sound('cart',.4,forward(s,-4));this.haunt=5.4}
+     if(g.age>=g.duration||this.danger||this.hidden||dist(s,g)<.98||!clear(this.l,s,g))this.ghost=null
+     return
    }
+   if(this.haunt>0||this.danger||this.flare||this.hidden||this.startleCooldown>0||dist(s,this.hunter)<5.75)return
+   // A cooldown only arms the scare. Standing still can never trigger one.
+   this.turn+=Math.hypot(dy,dp*.66);this.stride+=this.speed*dt
+   if(this.turn<.125&&this.stride<1.26)return
+   const turning=this.turn>=.125
+   this.turn=this.stride=0
+   if(s.pitch>.38||s.pitch<-.85)return
+   let place,best=Infinity
+   const consider=(q,penalty)=>{
+     const d=dist(s,q)
+     if(d<1.84||d>5.6||dist(q,this.hunter)<2.6)return
+     const rel=Math.atan2(s.x-q.x,s.z-q.z)-s.yaw
+     const offset=Math.atan2(sin(rel),cos(rel))/this.halfView
+     if(abs(offset)>.86||blocked(this.l,q.x,q.z,.322)||!clear(this.l,s,q,.08))return
+     const score=penalty+abs(abs(offset)-.59)+abs(d-3.47)*.17+(turning&&offset*dy<0?.42:0)+Math.random()*.19
+     if(score<best){place=q;best=score}
+   }
+   for(const q of this.corners)consider(q,0)
+   // Narrow phone views may miss every architectural corner.
+   if(!place)for(const a of [-.68,.68,-.32,.32])for(const d of [3.45,2.42,4.45])consider(forward(s,d,a*this.halfView),.5)
+   if(!place)return
+   this.ghost={...place,angle:Math.atan2(s.x-place.x,s.z-place.z),age:0,opacity:1,
+     duration:.62+Math.random()*.24,kind:this.hauntCount++%3}
+   this.sound('startle',.76,place,.9+Math.random()*.17)
+   this.emit('caption','[A sharp cry nearby]')
+   this.startleCooldown=1.25;this.haunt=13+Math.random()*17
  }
  update(dt,input){
    const s=this.s
@@ -351,7 +458,9 @@ export class Run{
    this.arrival=Math.max(0,this.arrival-dt)
    this.flare=Math.max(0,this.flare-dt);this.grace=Math.max(0,this.grace-dt)
    s.seconds+=dt;this.sinceSave+=dt
-   this.move(dt,input);this.hunt(dt);this.haunted(dt)
+   this.doors(dt);this.move(dt,input)
+   if(this.cross())return
+   this.hunt(dt);this.haunted(dt)
    if(this.sinceSave>52&&this.safe&&!this.hidden){this.emit('save');this.sinceSave=0}
  }
 }

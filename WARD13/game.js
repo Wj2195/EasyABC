@@ -1,9 +1,9 @@
-import {assets,Lens} from './film.js?v=4.3'
-import {dress} from './ward.js?v=4.3'
-import {figure} from './monsters.js?v=4.3'
-import {Run,fresh,goal,restore,modes} from './hauntings.js'
-import {zone,clamp,dist,damp,clear} from './plan.js'
-import {Sound} from './audio.js'
+import {assets,Lens} from './film.js?v=4.5'
+import {dress} from './ward.js?v=4.5'
+import {figure} from './monsters.js?v=4.5'
+import {Run,fresh,goal,restore,modes} from './hauntings.js?v=4.5'
+import {zone,clamp,dist,damp,clear} from './plan.js?v=4.5'
+import {Sound} from './audio.js?v=4.5'
 
 const $=id=>document.getElementById(id)
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
@@ -114,13 +114,13 @@ function newGame(){
 }
 function instructions(parent='title'){
  const lines=touch?[
- ['Walk / look','Left stick / swipe the scene'],['Sprint / crouch','Tap the running or crouching figure'],['Use / push','Tap the hand'],['Light / throw','Tap the torch or bottle'],['Hide / emerge','Tap the crossed eye near cover'],['Hold breath','Hold the breath button while hidden'],['Map / bag / pause','Top right buttons']
+ ['Walk / look','Left stick / swipe the scene'],['Sprint / crouch','Tap the running or crouching figure'],['Use / push / door','Tap the hand'],['Light / throw','Tap the torch or bottle'],['Hide / emerge','Tap the crossed eye near cover'],['Hold breath','Hold the breath button while hidden'],['Map / bag / pause','Top right buttons']
  ]:[
- ['Move / look','W A S D  ·  Mouse or drag'],['Sprint / crouch','Shift  /  Ctrl or C'],['Interact / push','E'],['Flashlight / bottle','F  /  G'],['Hide / emerge','H near a bed, cart or locker'],['Hold breath','Space while hidden'],['Map / inventory','M  /  I'],['Pause','P or Esc']
+ ['Move / look','W A S D  ·  Mouse or drag'],['Sprint / crouch','Shift  /  Ctrl or C'],['Interact / push / door','E'],['Flashlight / bottle','F  /  G'],['Hide / emerge','H near a bed, cart or locker'],['Hold breath','Space while hidden'],['Map / inventory','M  /  I'],['Pause','P or Esc']
  ]
- modal('help','Patient guide','How to play','<p>Face the wristband on the cart and interact. Recover the plan in Reception to see both floors. Follow your objective to escape.</p>'+
+ modal('help','Patient guide','How to play','<p>Face the wristband on the cart and interact. Recover the plan in Reception to see both floors. Face a door to open or close it. Walk through the open stair doors or ambulance shutter to continue.</p>'+
    lines.map(([a,b])=>'<div class="line"><span>'+a+'</span><kbd>'+b+'</kbd></div>').join('')+
-   '<p class="aside">Crouch to quiet your steps. Throw a bottle to draw a hunter away, or use a flare from the bag to buy nine seconds. An apparition fades on its own. A hunter can follow you.</p><p class="aside">Contains sudden sounds, disturbing imagery and flickering lights. Steady lighting is available in Settings.</p>',parent)
+   '<p class="aside">Crouch to quiet your steps. Throw a bottle to draw a hunter away, or use a flare from the bag to buy nine seconds. Still shadows vanish harmlessly. The hunter can follow you, but a closed door blocks its view and slows it down.</p><p class="aside">Contains sudden sounds, disturbing imagery and flickering lights. Steady lighting is available in Settings.</p>',parent)
 }
 function settings(parent='title'){
  const slider=(id,label,min=0)=>'<div class="line"><label for="'+id+'">'+label+' · <span id="'+id+'Val">'+pref[id]+'</span></label><input id="'+id+'" type="range" min="'+min+'" max="100" value="'+pref[id]+'"></div>'
@@ -190,6 +190,7 @@ function map(parent=null){
  const z=run.l,t=goal(s),q=z.items.find(o=>o.kind===t.kind)
  let svg='<svg id="plan" viewBox="-11.2 -18 22.4 36" role="img" aria-label="Hospital map, north up"><rect x="-10" y="-16.5" width="20" height="33" fill="#253536" stroke="none"/>'
  for(const o of z.walls)svg+='<rect x="'+(o.x-o.w/2)+'" y="'+(o.z-o.d/2)+'" width="'+o.w+'" height="'+o.d+'" fill="#98aba7" stroke="none"/>'
+ for(const d of z.doors)for(const b of d.parts)if(!b.retracted)svg+='<rect x="'+(b.x-b.w/2)+'" y="'+(b.z-b.d/2)+'" width="'+b.w+'" height="'+b.d+'" fill="#cf805b" stroke="#cf805b" stroke-width=".095"/>'
  for(const o of z.props)svg+='<rect x="'+(o.x-o.w/2)+'" y="'+(o.z-o.d/2)+'" width="'+o.w+'" height="'+o.d+'" fill="#3f5251" stroke="none"/>'
  for(const r of [...z.spaces,{x:0,z:-16.97,name:s.floor?'UP TO G':'DOWN TO B1'},{x:0,z:17.46,name:s.floor?'SERVICE HALL':'AMBULANCE BAY'}]){
    svg+='<text x="'+r.x+'" y="'+r.z+'" fill="#dae3d8" font-family="Ward" font-size=".96" text-anchor="middle" stroke="none">'+r.name+'</text>'
@@ -221,10 +222,9 @@ function breaker(){
 function ending(won){
  const s=run.s,found=s.records.length===3,t=Math.floor(s.seconds)
  modal(won?'won':'lost','Saint Mercy   /   '+s.difficulty,won?'You escaped':'You were taken',
-   '<p>'+(won?(found?'The shutters rise. In the ambulance mirror, you see your old uniform. Your name badge says “Night Nurse · 013”.':'The shutters rise. Cold rain falls across your face. The hospital intercom calls after you. “You were always meant to come back.”'):'The last thing you hear is the rattle of a trolley. Your last safe checkpoint is intact.')+'</p><p class="caps">'+Math.floor(t/60)+' min '+t%60+' sec   ·   '+s.captures+' captures   ·   '+s.records.length+'/3 files</p><div class="row">'+button('again',won?'New game':'Retry checkpoint',true)+button('home','Main menu')+'</div>',null,true)
+   '<p>'+(won?(found?'The shutters rise. In the ambulance mirror, you see your old uniform. Your name badge says “Night Nurse · 013”.':'The shutters rise. Cold rain falls across your face. Behind you, the ward falls silent.'):'The last thing you hear is the rattle of a trolley. Your last safe checkpoint is intact.')+'</p><p class="caps">'+Math.floor(t/60)+' min '+t%60+' sec   ·   '+s.captures+' captures   ·   '+s.records.length+'/3 files</p><div class="row">'+button('again',won?'New game':'Retry checkpoint',true)+button('home','Main menu')+'</div>',null,true)
  sound.enable(true)
- if(won){sound.play('back',.74);put(saveKey,{won:true});saved=null}
- else sound.play('slam',.41)
+ if(won){put(saveKey,{won:true});saved=null}
  $('again').onclick=()=>{if(won){title();newGame()}else start(restore(saved)||fresh(s.difficulty,s.sex),true)}
  $('home').onclick=title
 }
@@ -241,7 +241,7 @@ function emit(event,...a){
  case 'lost':ending(false);break
  case 'won':
    escapeTime=0;status='escaping';$('hud').hidden=true;resetInput();release()
-   sound.play('storm',.57);sound.play('cart',.62,null,.69)
+   world.sync(run.s,run.l);phantom.g.visible=false
    break
  }
 }
@@ -267,7 +267,7 @@ async function start(s,continuing){
    pendingCheckpoint=false;run=new Run(s,emit);setupWorld();run.arrival=.72
    render(.016);$('loading').hidden=true
    status='active';$('hud').hidden=false
-   resetInput();canvas.focus();sound.enable(true);sound.play('gasp',.27,null,s.sex==='male'?.83:.99)
+   resetInput();canvas.focus();sound.enable(true)
    if(!continuing)save()
    setText('message','');setText('subtitles','')
    if(sound.failed)delayedText('message','Sound unavailable on this device.',4)
@@ -328,8 +328,8 @@ function render(dt){
  }
  phantom.g.visible=!!g&&g.opacity>.01
  if(g){
-   phantom.g.position.set(g.x,.026+sin(t*3)*.027,g.z);phantom.g.rotation.y=g.angle
-   phantom.pose(t,g.age*2.31,.22,false,sin(g.age*2.6)*.4,dt)
+   phantom.g.position.set(g.x,.002,g.z);phantom.g.rotation.y=g.angle
+   phantom.pose(1.46,0,0,false,0,0)
    phantom.head.rotation.z+=g.kind===0?-.32:g.kind===1?.21:.44
    phantom.head.rotation.x+=g.kind===1?.42:0
    phantom.g.scale.y=g.kind===2?1.109:1
@@ -349,9 +349,9 @@ function render(dt){
 function escapeScene(dt){
  const s=run.s;escapeTime+=dt;s.seconds+=dt
  const x=clamp(escapeTime/2.85),t=x*x*(3-2*x)
- world.gate.position.y=2.75*t
+ world.sync(s,run.l)
  const c=lens.camera
- c.position.set(s.x*(1-t),run.eye+(.07*sin(t*PI)),s.z+(16.1-s.z)*t)
+ c.position.set(s.x*(1-t),run.eye+(.07*sin(t*PI)),s.z+(19.24-s.z)*t)
  const turn=Math.atan2(sin(PI-s.yaw),cos(PI-s.yaw))
  c.rotation.set(s.pitch*(1-t),s.yaw+turn*clamp(escapeTime*1.9),0,'YXZ')
  lens.draw(world.scene,world.floor,s,dt,{pitch:0,yaw:PI,light:0,flick:1,flash:0,flare:0,gait:0,ghost:0,stress:0,black:clamp((escapeTime-2.56)*1.28),focus:t*.26})
@@ -381,11 +381,12 @@ function frame(now){
  if(keys.KeyQ)run.s.yaw+=dt*1.8
  if(keys.KeyR)run.s.yaw-=dt*1.8
  // Substeps keep movement, pursuit and collision in sync if a frame is late.
+ run.halfView=Math.atan(Math.tan(lens.camera.fov*PI/360)*lens.camera.aspect)
  const steps=Math.ceil(dt*45)
  for(let n=0;n<steps&&status==='active';n++)run.update(dt/steps,move)
  if(status!=='active')return
  if(pendingCheckpoint&&run.safe&&!run.arrival){pendingCheckpoint=false;save()}
- sound.mix(dt,run.threat,!!run.hidden,run.hold);render(dt)
+ sound.mix(dt,run.danger||!!run.ghost||run.startleCooldown>0);render(dt)
  // Measure real frame intervals, separately from simulation time. Resolve
  // a substantial stall quickly, then use hysteresis to avoid oscillation.
  if(elapsed>0&&!document.hidden){

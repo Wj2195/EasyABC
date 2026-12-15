@@ -1,10 +1,10 @@
 import * as T from './vendor/three.module.min.js'
-import {clear,clamp,damp} from './plan.js'
+import {clear,clamp,damp} from './plan.js?v=4.5'
 
 // RGB stores diffuse irradiance in the ward plane. Alpha holds the contact
 // term. Compute once at load time. All effects share these same lamp positions.
 export function field(level){
- const w=240,h=396,data=new Uint8Array(w*h*4),shadowers=level.solids.filter(o=>!o.push)
+ const w=240,h=396,data=new Uint8Array(w*h*4),shadowers=level.solids.filter(o=>!o.push&&!o.door)
  const lights=level.lights.map(o=>({...o,hue:({gold:[1,.74,.45],red:[1,.145,.08],blue:[.59,.89,.97],rain:[.31,.63,.89],bad:[.54,.81,.78]})[o.type]}))
  const panel={solids:level.walls}
  for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++){
@@ -241,7 +241,7 @@ void main(){
   vec3 air=vec3(.078,.131,.15)*(.86+backup*.4+.25*lightning);
   float heightMist=exp(-P.y*2.6);
   col=mix(col,air+vec3(.031,.052,.06)*heightMist,mist);
-  if(spectral)col=mix(col,vec3(.44,.57,.56),.15)+.12*pow(1.-abs(dot(n,v)),2.);
+  if(spectral)col=vec3(.004,.006,.008)+vec3(.038,.062,.07)*pow(1.-abs(dot(n,v)),3.)+(k==7?vec3(.42,.48,.42):vec3(0.));
   // Integrate a smooth approximation of the haze around the fluorescent tubes.
   if(abs(cameraPosition.x)<4.8||abs(P.x)<2.25){
     for(int i=0;i<6;i++){
@@ -338,7 +338,7 @@ void main(){
   if(spirit){
     float stipple=fract(dot(floor(gl_FragCoord.xy),vec2(.75487,.56984)));
     if(stipple>ghostGlow*min(1.,pos.y*1.56))discard;
-    col+=vec3(.08,.127,.118);
+    col=k==7?vec3(.48,.51,.49):vec3(.004,.007,.009);
   }
   col=mix(col,vec3(.078,.13,.143),fog/(fog+21.));
   float vig=dot(uv,uv);

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
-import {rng,clear} from './plan.js'
-import {field} from './film.js?v=4.3'
+import {rng,clear} from './plan.js?v=4.5'
+import {field} from './film.js?v=4.5'
 const {PI:p,sin,cos}=Math, side=p/2, F=0x485457, bone=0xbcb69f, mint=0x55776f, rust=0x6d3828, steel=0x899698, iron=0x273638, black=0x141b1b, red=0x8c2921
 const cube=new T.BoxGeometry(),quad=new T.PlaneGeometry(),rod=new T.CylinderGeometry(1,1,1,10),ring=new T.TorusGeometry(1,.084,5,27)
 const xyz=(x,y,z)=>new T.Vector3(x,y,z)
@@ -199,6 +199,12 @@ function architecture(level,b,rand){
  box(0,3.333,0,20.04,.134,33.04,0x9f9e92,3)
  for(const o of level.walls){
    const {x,z,w,d}=o
+   if(o.outer&&w>20){
+     // The two end walls have real openings instead of a painted-on door.
+     for(const a of sides)box(a*5.78,1.634,z,8.84,3.271,d,low?0x939183:0xc1bba7,1)
+     box(0,2.92,z,2.75,.71,d,0x94988c,1)
+     continue
+   }
    box(x,1.634,z,w,3.271,d,low?0x939183:0xc1bba7,1)
    const along=w>d
    for(const [y,h,thick,c] of [[.092,.179,.074,iron],[.919,.118,.132,0x574b3e],[1.347,.039,.044,0x35473e],[3.195,.108,.081,F]]){
@@ -208,7 +214,8 @@ function architecture(level,b,rand){
    if(length>2&&!o.outer&&Math.abs(x)<3)for(let t=-length*.5+.45;t<length*.5;t+=1.21)
      box(x,.876,z+t,.347,.059,.047,iron,4)
  }
- for(const {x,z,side:s,name,index} of level.doors){
+ for(const {x,z,side:s,name,index,type} of level.doors){
+   if(type)continue
    b.place(x,0,z,s?-s*side:0,()=>{
      box(0,2.873,0,2.154,.795,.185,0xb8b4a5,1)
      for(const a of sides){
@@ -219,12 +226,6 @@ function architecture(level,b,rand){
      if(name){
        const id=8*low+index
        box(0,2.722,.151,1.81,.387,.108,F,4);b.sign(id,0,2.722,.21,1.79,.373,0,true)
-       // Door leaf parked against interior wall, wire-glass and kick plate.
-       b.place(.942,0,-.59,side,()=>{
-         box(0,1.205,0,1.015,2.364,.071,0x42534d,4)
-         box(0,1.646,0,.49,.63,.086,black,4);box(0,1.642,0,.394,.534,.089,0x566465,4)
-         box(0,.286,0,.93,.41,.087,steel,4);box(.322,1.048,0,.171,.048,.214,steel,4)
-       })
        for(let i=0;i<3;i++)b.sheet(1.33+i*.07,1.397+.176*i,.109+i*.003,.22,.31,0xd3cbb4,5,0,0,(rand()-.5)*.35,24)
      }
    })
@@ -281,21 +282,45 @@ function architecture(level,b,rand){
    b.place(0,0,s*16.384,s===1?p:0,()=>{
      for(const t of sides){
        box(t*1.42,1.302,0,.127,2.651,.306,iron,4)
-       if(s<0){
-         box(t*.67,1.267,0,1.313,2.522,.109,mint,4)
-         box(t*.66,1.77,.065,.391,.675,.057,iron,4)
-         box(t*.66,1.77,.097,.321,.62,.019,0x172429)
-         box(t*.66,1.05,.14,1.09,.099,.119,steel,4)
-         box(t*.66,.25,.07,1.193,.396,.056,F,4)
-       }
+       // Short returns conceal the sliding fire doors inside their pockets.
+       box(t*2.122,1.277,0,1.34,2.555,.258,F,4)
      }
      box(0,2.615,0,2.931,.187,.46,F,4)
      b.sign(s>0?(low?21:18):(low?17:16),0,2.659,.233,2.512,.382,0,true)
      box(1.571,1.358,.178,.171,.269,.127,iron,4)
      box(1.571,1.422,.245,.105,.045,.012,0xff4513,7)
-     if(s>0){
-       for(let i=0;i<28;i++)box(0,.049+i*.091,0,2.71,.088,.109,i%2?F:0x414d4b,4)
-       b.sign(low?20:19,0,1.531,.062,1.324,.321,0,true)
+     // Short recesses give the open doors a real depth cue.
+     box(0,-.062,-.393,2.8,.119,.85,F,4)
+     box(0,3.11,-2,2.91,.14,4,F,3)
+     for(const t of sides)box(t*1.467,1,-2,.18,5.43,4.2,0x69817d,1)
+     box(0,1,-4,3,5.52,.22,0x465658,1)
+     if(s<0){
+       const rise=low?.17:-.17
+       for(let j=0;j<11;j++){
+         box(0,rise*j-.102,-.94-.281*j,2.82,.2,.286,F,4)
+         box(0,rise*j,-.811-.281*j,2.78,.014,.031,bone,4)
+       }
+       for(const t of sides){
+         line([1.252*t,.95,-.7],[1.252*t,.95+rise*10,-3.54],.038,steel)
+         for(const j of [0,5,10])line([1.252*t,j*rise,-.79-.28*j],[1.252*t,.95+j*rise,-.79-.28*j],.021,steel)
+       }
+       box(0,2.745,-2.1,1.17,.075,.08,0xe0f8f4,7)
+       b.sign(low?34:35,0,low?2.37:.36,-3.88,1.69,.51,0,true)
+     }else if(low){
+       box(0,.5,-.54,2.53,.97,.89,iron,4)
+       box(0,1,-.523,2.64,.076,1.02,steel,4)
+       for(const y of [1.32,1.81,2.3]){
+         box(0,y,-1.17,2.6,.065,.81,F,4)
+         for(let i=-3;i<4;i++)box(i*.34,y+.18,-1.14,.303,.264,.46,i%2?bone:mint,0)
+       }
+       box(0,2.57,-.36,1.46,.05,.053,0xd1ede2,7)
+     }else{
+       box(0,-.057,-2,2.79,.1,3.92,0x435556,2)
+       b.sheet(0,1.47,-3.74,2.83,3.08,0x6c96ae,8)
+       for(const t of sides){
+         box(1.02*t,.55,-2.34,.12,1.1,.12,iron,4)
+         box(1.02*t,.86,-2.34,.129,.137,.129,0xecaa52,7)
+       }
      }
    })
  }
@@ -360,10 +385,43 @@ export function dress(level,lens){
  const tiles=new Batch();tiles.sheet(0,0,0,20.4,33.42,bone,2,0,-side)
  const floor=tiles.mesh(mat);scene.add(floor)
  const statics=new Batch();architecture(level,statics,rand);scene.add(statics.mesh(mat))
- const shutter=new Batch()
- for(let i=0;i<28;i++)shutter.box(0,.049+i*.091,0,2.71,.088,.109,i%2?F:0x414d4b,4)
- shutter.sign(level.level?20:19,0,1.531,.062,1.324,.321,0,true)
- const gate=shutter.mesh(mat);gate.position.set(0,0,16.384);gate.rotation.y=p;scene.add(gate)
+ const panels=[]
+ for(const o of level.doors){
+   const rot=o.side?-o.side*side:0
+   for(const part of o.parts){
+     const leaf=new Batch(),a=part.sign*(o.side||1),w=o.half
+     if(o.shutter){
+       for(let i=0;i<28;i++)leaf.box(0,.049+i*.091,0,2.71,.088,.109,i%2?F:0x414d4b,4)
+       leaf.sign(level.level?20:19,0,1.531,-.062,1.324,.321,p,true)
+     }else{
+       const h=o.type?2.519:2.367
+       leaf.box(0,h/2+.006,0,w-.004,h,.069,o.type?mint:level.level?0x415154:0x42615b,4)
+       leaf.box(-a*(w/2-.015),h/2,0,.03,h,.078,iron,4)
+       // Frosted observation windows, riveted kick plates and recessed pulls.
+       leaf.box(0,1.724,0,.456,.688,.084,black,4)
+       leaf.box(0,1.724,0,.388,.618,.087,0x657b7c,4)
+       for(let j=-2;j<=2;j++)leaf.box(.066*j,1.724,0,.006,.613,.09,F,4)
+       leaf.box(0,.267,0,w-.07,.397,.084,steel,4)
+       leaf.box(0,1.053,0,w-.065,.151,.081,F,4)
+       for(const t of [-1,1]){
+         const x=-a*(w*.5-.129)
+         leaf.box(x,1.089,t*.047,.124,.327,.017,iron,4)
+         leaf.box(x,1.089,t*.071,.026,.275,.025,steel,4)
+         for(const y of [.961,1.217])leaf.box(x,y,t*.061,.041,.033,.038,steel,4)
+         if(o.type)leaf.box(0,1.052,t*.057,w-.14,.066,.034,steel,4)
+       }
+     }
+     const m=leaf.mesh(mat);m.rotation.y=rot;scene.add(m);panels.push({m,o,part})
+   }
+ }
+ function syncPanels(){
+   for(const {m,o,part} of panels){
+     const off=part.sign*o.half*(.5+o.gap)
+     m.visible=o.gap<1
+     m.position.set(o.x+(o.side?0:off),o.shutter?2.63*o.gap:0,o.z+(o.side?off:0))
+   }
+ }
+ syncPanels()
  const moving=new Map(),objects=new Map(),shade=new Batch(),roomProps=[]
  const partitions={solids:level.walls},beds=[],simpler={...art.shapes,...linenLOD()}
  const inSight=(s,o)=>{
@@ -399,8 +457,9 @@ export function dress(level,lens){
  grit.setAttribute('position',new T.Float32BufferAttribute(dust,3))
  const motes=new T.Points(grit,new T.PointsMaterial({color:0xc9ddda,size:.012,transparent:true,opacity:.24,depthWrite:false}))
  scene.add(motes)
- return {scene,floor,foot,projectile,gate,
+ return {scene,floor,foot,projectile,panels,
    sync(s,level){
+     syncPanels()
      // Test the centre, edge midpoints and corners against masonry only.
      // Both planar reflection and direct view share the camera's XZ position.
      for(const [m,o] of roomProps)m.visible=inSight(s,o)

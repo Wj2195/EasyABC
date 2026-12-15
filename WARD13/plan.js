@@ -102,7 +102,36 @@ export function plan(level){
    item('power','Open generator panel',6.39,1.42,12.02,-p/2)
  }
  item('stairs',low?'Return to ground floor':'Enter basement',0,1.3,-16.24)
- return {level,walls,doors,solids,props,items,lights,spaces}
+ // End portals use the same interaction as the room doors. Preserve the
+ // original pickup IDs, including stairs, for previously saved games.
+ if(low)item('battery','Take spare battery',.67,1.039,16.48)
+ doors.push({x:0,z:-16.384,type:'stairs',name:'Stairwell'},
+   {x:0,z:16.384,type:low?'store':'exit',name:low?'Staff supplies':'Ambulance bay',shutter:true})
+ // Navigation planning may include a closed door. Physical movement and
+ // line of sight always use the real panels, including during the slide.
+ const nav={solids:solids.slice()}
+ for(const [i,o] of doors.entries()){
+   o.id=level+'d'+i;o.half=o.type?1.36:o.side?.975:.95
+   o.w=o.side?.126:o.half*2;o.d=o.side?o.half*2:.126
+   o.parts=(o.shutter?[0]:[-1,1]).map(sign=>{
+     const b=solid(o.x,o.z,o.w,o.d)
+     b.door=o.id;b.sign=sign;return b
+   })
+   o.open=false;slide(o,0)
+ }
+ return {level,walls,doors,solids,props,items,lights,spaces,nav}
+}
+// Both rendering and collision consume the same eased opening fraction.
+export function slide(o,amount){
+ o.amount=clamp(amount)
+ const t=o.gap=o.amount*o.amount*(3-2*o.amount)
+ for(const b of o.parts){
+   if(o.shutter){b.retracted=t>.77;continue}
+   const len=o.half*(1-t),delta=b.sign*(o.half-len*.5)
+   b.retracted=t===1
+   if(o.side){b.z=o.z+delta;b.d=len+.003}
+   else {b.x=o.x+delta;b.w=len+.003}
+ }
 }
 export function overlaps(a,b,r=0){
  return Math.abs(a.x-b.x)<(a.w+b.w)*.5+r && Math.abs(a.z-b.z)<(a.d+b.d)*.5+r
@@ -110,7 +139,7 @@ export function overlaps(a,b,r=0){
 export function blocked(level,x,z,r=.285,ignore){
  if(Math.abs(x)>10-r||Math.abs(z)>16.5-r)return true
  for(const b of level.solids){
-   if(b===ignore)continue
+   if(b===ignore||b.retracted||(b.door&&b.door===ignore?.id))continue
    const dx=Math.max(0,Math.abs(x-b.x)-b.w*.5)
    if(dx>=r)continue
    const dz=Math.max(0,Math.abs(z-b.z)-b.d*.5)
@@ -122,7 +151,7 @@ export function blocked(level,x,z,r=.285,ignore){
 export function clear(level,a,b,r=0,ignore=null){
  const dx=b.x-a.x,dz=b.z-a.z
  for(const o of level.solids){
-   if(o===ignore||(!o.high&&!r))continue
+   if(o===ignore||o.retracted||(o.door&&o.door===ignore?.id)||(!o.high&&!r))continue
    let x=o.x-a.x,z=o.z-a.z,w=o.w*.5+r,h=o.d*.5+r
    if(Math.abs(x-dx*.5)>w+Math.abs(dx)*.5||Math.abs(z-dz*.5)>h+Math.abs(dz)*.5)continue
    const u=x/(dx||1e-9),v=z/(dz||1e-9),du=w/Math.abs(dx||1e-9),dv=h/Math.abs(dz||1e-9)

@@ -1,11 +1,11 @@
-import cues from './cues.js'
-import {dist,clamp,clear} from './plan.js'
-const archive=fetch('./media/echo.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
+import cues from './cues.js?v=4.5'
+import {dist,clamp,clear} from './plan.js?v=4.5'
+const archive=fetch('./media/echo.mp3?v=4.5').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
 const set=(param,value,ctx,delay=.08)=>param.setTargetAtTime(value,ctx.currentTime,delay)
 export class Sound{
  constructor(settings){
-   this.settings=settings;this.loops={};this.alive=new Set();this.audible=false
-   this.beat=0;this.drip=4
+   this.settings=settings;this.alive=new Set();this.audible=false
+   this.drip=2.6
  }
  unlock(){
    try{
@@ -25,10 +25,9 @@ export class Sound{
        for(const [n,g] of [[.038,.89],[.072,.51],[.136,.34]])a[Math.floor((n+j*.002)*c.sampleRate)]=g
      }
      this.reverb=c.createConvolver();this.reverb.buffer=impulse
-     const tail=c.createGain();tail.gain.value=.53;this.reverb.connect(tail).connect(main)
+     const tail=c.createGain();tail.gain.value=.31;this.reverb.connect(tail).connect(main)
      archive.then(data=>{if(!data)throw Error('sound bank');return c.decodeAudioData(data)}).then(buffer=>{
        this.buffer=buffer
-       for(const [name,pan] of [['rain',-.56],['rain2',.56],['fan',.18],['dread',0],['motor',0]])this.loops[name]=this.play(name==='rain2'?'rain':name,0,null,name==='rain2'?.957:1,pan,true)
        for(const [name,args] of this.pending||[])this.play(name,...args)
        this.pending=[]
      }).catch(()=>{this.failed=true})
@@ -43,7 +42,7 @@ export class Sound{
    for(const n of this.alive)try{n.stop()}catch{}
    this.alive.clear();this.pending=[]
  }
- bind(s,l){this.s=s;this.level=l}
+ bind(s,l){this.s=s;this.level=l;this.drip=2.6}
  space(o){
    if(!o||!this.s)return [1,0,false]
    const s=this.s,d=dist(s,o)
@@ -51,9 +50,10 @@ export class Sound{
    const muffled=!clear(this.level,s,o)
    return [(muffled?.32:1)/(1+Math.max(0,d-1)*.176),clamp(pan,-.94,.94),muffled]
  }
- play(name,gain=.55,o=null,rate=1,manualPan=0,loop=false){
+ play(name,gain=.55,o=null,rate=1,manualPan=0){
+   if(!cues[name]||!this.audible)return
    if(!this.buffer){
-     if(this.ctx&&!this.failed&&this.audible){this.pending??=[];if(this.pending.length<5)this.pending.push([name,[gain,o,rate,manualPan]])}
+     if(this.ctx&&!this.failed){this.pending??=[];if(this.pending.length<5)this.pending.push([name,[gain,o,rate,manualPan]])}
      return
    }
    const c=this.ctx,[offset,length]=cues[name],src=c.createBufferSource(),f=c.createBiquadFilter(),bus=c.createGain(),pan=c.createStereoPanner()
@@ -63,30 +63,18 @@ export class Sound{
    bus.gain.value=vol*gain;pan.pan.value=o?dir:manualPan
    src.connect(f).connect(bus).connect(pan);pan.connect(this.main);pan.connect(this.reverb)
    src.onended=()=>{this.alive.delete(src);src.disconnect();f.disconnect();bus.disconnect();pan.disconnect()}
-   if(loop){src.loopStart=offset;src.loopEnd=offset+length;src.loop=true;src.start(0,offset)}
-   else{src.start(0,offset,length);this.alive.add(src)}
-   return {bus,pan,f,src}
+   src.start(0,offset,length);this.alive.add(src)
  }
- mix(dt,tension,hidden,hold,run,step){
-   const c=this.ctx,s=this.s
-   if(!c||!this.buffer)return
-   const {rain,rain2,fan,dread,motor}=this.loops
-   const storm=s.floor?.02:.124+Math.abs(s.x)*.013
-   set(rain.bus.gain,storm,c);set(rain2.bus.gain,storm,c)
-   set(fan.bus.gain,s.floor?.143:.079,c)
-   set(fan.f.frequency,hidden?311:6800,c)
-   set(dread.bus.gain,.027+tension*.244,c)
-   set(dread.src.playbackRate,.81+tension*.37,c)
-   const [gain,pan,wall]=this.space({x:6.3,z:12})
-   set(motor.bus.gain,s.power?(s.floor?.52*gain:.061):0,c)
-   set(motor.pan.pan,s.floor?pan:0,c);set(motor.f.frequency,wall?326:7000,c)
-   this.beat-=dt;this.drip-=dt;this.breath=(this.breath||0)-dt
-   const stress=Math.max(tension,(100-s.stamina)/100)
-   if(this.beat<=0&&stress>.18){this.play('heart',.16+.45*stress,null,1+.17*stress);this.beat=1.135-.69*stress}
-   if(this.breath<=0&&!hold){
-     this.play('air',.08+.23*stress+.13*hidden,null,(s.sex==='male'?.81:1.03)*(1+.63*stress),.06)
-     this.breath=3.77-stress*2.14
-   }
-   if(this.drip<=0){this.play('drip',.31,{x:s.x+(Math.random()-.5)*9,z:s.z-4});this.drip=4+Math.random()*9}
+ mix(dt,scare){
+   const s=this.s
+   if(!this.audible||!this.buffer||!s||scare)return
+   this.drip-=dt
+   if(this.drip>0)return
+   // Drips come from fixed pipe runs. No continuous ambience or voice loops.
+   const side=Math.abs(s.x)<2.3?(Math.random()<.5?-1:1):Math.sign(s.x)
+   const x=(Math.abs(s.x)<2.3?1.72:7.14)*side
+   const z=clamp(Math.round(s.z/5.5)*5.5+side*.98,-15.6,15.6)
+   this.play('drip',.19+Math.random()*.08,{x,z},.81+Math.random()*.39)
+   this.drip=5.8+Math.random()*9.4
  }
 }

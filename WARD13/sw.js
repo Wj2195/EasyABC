@@ -1,6 +1,6 @@
 // Only handle the WARD13 scope. Network first keeps bookmarked v3 URLs current.
-const CACHE='ward13-mercy-1.0.4'
-const SHELL=['./','./index.html','./play.html','./style.css?v=4.1','./game.js?v=4.4','./audio.js','./cues.js','./film.js?v=4.3','./hauntings.js','./monsters.js?v=4.3','./plan.js','./ward.js?v=4.3','./vendor/three.core.min.js','./vendor/three.module.min.js','./media/bebas-neue.ttf','./media/dm-mono.ttf','./media/mercy.webp','./media/decay.webp','./media/iris.webp','./media/signs.png','./media/echo.mp3','./media/figures.bin']
+const CACHE='ward13-mercy-1.1.0'
+const SHELL=['./','./index.html','./play.html','./style.css?v=4.1','./game.js?v=4.5','./audio.js?v=4.5','./cues.js?v=4.5','./film.js?v=4.5','./hauntings.js?v=4.5','./monsters.js?v=4.5','./plan.js?v=4.5','./ward.js?v=4.5','./vendor/three.core.min.js','./vendor/three.module.min.js','./media/bebas-neue.ttf','./media/dm-mono.ttf','./media/mercy.webp','./media/decay.webp','./media/iris.webp','./media/signs.png','./media/echo.mp3?v=4.5','./media/figures.bin']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const c=await caches.open(CACHE)
  await Promise.allSettled(SHELL.map(async url=>{
