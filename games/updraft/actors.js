@@ -28,11 +28,11 @@ export async function makeBoy(){
  return {root,hands,update(p,dt,t){
    const fly=p.fly||!p.grounded,speed=Math.hypot(p.vel.x,p.vel.z)
    let run=clamp(speed/6.5),stride=clamp(speed/2.5),fast=fly?clamp(speed/32):0
-   let guard=p.guard,held=p.held,kind=p.action,attack=p.swing>0?sin(Math.PI*clamp(1-p.swing/p.duration)**.72):0
+   let charge=p.charge||0,guard=p.guard,held=p.held,kind=p.action,attack=p.swing>0?sin(Math.PI*clamp(1-p.swing/p.duration)**.72):0
    phase+=dt*(3.8+speed*1.35);if(!fly&&speed<.08)stride=0
    root.position.copy(p.pos)
    root.position.y+=fly?.057*sin(t*2.4):-.025+.04*abs(sin(phase))*stride+.004*sin(t*3)
-   let aim=guard||held||attack>.12||fly
+   let aim=guard||held||charge>0||attack>.12||fly
    root.rotation.y=turn(root.rotation.y,aim?-p.yaw:-p.face,14,dt)
    bank=damp(bank,clamp(p.strafe,-1,1)*fast,4,dt)
    const tilt=fly?-.11-fast*(1.04+clamp(p.pitch*.6,-.6,.49)):-.17*run
@@ -44,6 +44,7 @@ export async function makeBoy(){
     let arm=fly?-.14-.23*fast+sin(t*2.7+j)*.09:-sw*.63-.14
     let spread=fly?.49-.13*fast+.079*sin(2.8*t+j):.137
     let elbow=fly?.21:.23+run*.86
+    if(charge>0){arm=mix(arm,.63-tilt,charge);elbow=mix(elbow,1.18,charge);spread=mix(spread,.12,charge)}
     if(guard){arm=1.-tilt;spread=.24;elbow=1.06}
     if(held&&j==0){arm=1.31-tilt-p.pitch;elbow=.24;spread=.16}
     if(kind==='uppercut')arm-=attack*.34
@@ -54,9 +55,9 @@ export async function makeBoy(){
     bones[s+'t'].rotation.set(fly?tilt*.75+(j?.13:-.11)+.09*sin(t*2.3+j):sw*(.53+.32*run)+.1*stride,0,signe*(fly?.14:.028))
     bones[s+'k'].rotation.x=fly?-.18-fast*.21-(j?.27:.01):-.09*stride-max(0,cos(phase)*signe)*stride*(.58+run*.63)
     bones[s+'f'].rotation.x=fly?-.57-.37*fast:-.15*sw-.37*max(0,cos(phase)*signe)*stride
-    aura[j].visible=!!(fly||held||guard||punch)
+    aura[j].visible=!!(fly||held||guard||punch||charge)
     aura[j].material.opacity=.59+.14*sin(8*t+2*j)+punch*.5
-    aura[j].scale.setScalar(.53+.19*fast+punch*.61+(held?.36:0))
+    aura[j].scale.setScalar(.53+.19*fast+punch*.61+(held?.36:0)+charge*(1.04+.087*sin(t*22)))
    }
    root.updateMatrixWorld()
  }}

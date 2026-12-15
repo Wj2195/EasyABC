@@ -46,6 +46,9 @@ export function sfx(key,k=1){
  switch(key){
   case 'click':tone(570,820,.095,.053);tone(1290,1070,.18,.016,'sine',.045);break
   case 'lift':noise(340,2410,.8,.41);tone(84,730,.73,.14);tone(231,947,.81,.04,'triangle',.05);break
+  case 'charge':tone(132,475,.8,.059,'sine',0,.26);tone(265,952,.78,.028,'sine',0,.24);break
+  case 'ready':tone(741,992,.16,.066);tone(1100,1322,.28,.044,'sine',.05);break
+  case 'surge':tone(134,28,1.09,.58);tone(640,70,.59,.16,'triangle');noise(2212,56,.97,.83);noise(290,58,1.2,.7,.16);break
   case 'air':noise(2300,98,.51,.64);tone(182,41,.38,.39);tone(629,124,.24,.069,'triangle');noise(790,61,.61,.18,.12);break
   case 'jab':noise(760,126,.2,.32);tone(138,69,.19,.19);break
   case 'thud':tone(154,48,.26,.28*k);noise(1533,200,.246,.23*k);break

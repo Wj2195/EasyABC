@@ -6,7 +6,7 @@ An original single-player 3D browser game set in Utropolis, from EasyABC Games.
 
 ## Start
 
-Serve this folder with a static HTTP server and open its index. Use a current browser with DecompressionStream, Web Audio and ES modules. WebGL 2 gives the best results. If it is unavailable, the game switches to a lower-resolution software renderer with reduced visual effects. The game includes Three.js r180 and both typefaces locally. Audio is generated during play. Auto quality adapts to frame rate. On a phone, landscape mode gives the widest view.
+Serve this folder with a static HTTP server and open its index. Use a current browser with DecompressionStream, Web Audio and ES modules. WebGL 2 gives the best results. If it is unavailable, the game switches to a lower-resolution software renderer with reduced visual effects. The game includes Three.js r180 and both typefaces locally. Audio is generated during play. Auto quality adapts to frame rate. Phones open in landscape. The game requests fullscreen and orientation lock when you enter the city. It rotates the game view itself if your browser keeps the display in portrait.
 
 ## Controls
 
@@ -18,7 +18,8 @@ Serve this folder with a static HTTP server and open its index. Use a current br
 |Ascend and descend|Space and C|
 |Boost along the camera direction|Shift + W|
 |Face current marker|T|
-|Air burst|Click or J|
+|Quick blast|Click or tap J|
+|Charged blast|Hold the left mouse button or J and release|
 |Protective field|Hold Q or right click|
 |Pick up or throw a street crate or moving vehicle|G|
 |Hand combat and heavy impact|K and R|
@@ -28,7 +29,7 @@ Serve this folder with a static HTTP server and open its index. Use a current br
 |Map, controls and pause|M, H and P|
 |Cursor capture|V|
 
-On touch screens, move with the stick and drag the scene to turn. Tap the mission panel to face your destination. Tap the map to select a destination. Travel now jumps to the selected location. The map also lets you try a rare event immediately.
+On touch screens, move with the stick and drag the scene to turn. Tap Boost once to turn it on or off. Tap Blast for a quick shot, or hold it and slide your thumb to aim. Release at 1.25 seconds for a full shockwave using 30 focus. The wave hits opponents and pushes loose objects in front of you. Tap the mission panel to face your destination. Tap the map to select a destination. Travel now jumps to the selected location. The map also lets you try a rare event immediately.
 
 ## World
 

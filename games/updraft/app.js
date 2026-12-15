@@ -1,3 +1,4 @@
+import {layout,pointAt,movement,landscape,beginCharge,cancelCharge,chargeAt,finishCharge,padIcon} from './controls.js'
 import {software} from './software.js'
 import {T,V,renderer,scene,camera,screen,setup,makeSky,lighting,U,clamp,abs,min,max,sin,cos,hypot} from './engine.js'
 import {makeCity,places,visibility,solidAt,district} from './city.js'
@@ -13,7 +14,23 @@ import {$,icon,drawMap,makeMap,initHUD,paint,sizeHUD,notify} from './hud.js'
 const defaults={volume:.6,music:true,look:1,graphics:'Auto',shake:true,flashes:!matchMedia('(prefers-reduced-motion: reduce)').matches}
 let prefs='easyabc.updraft.prefs',cfg={...defaults}
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(prefs)||'{}'))}catch{}
-let g,boy,running=false,busy=false,started=false,paused=false,screenName='',touch=matchMedia('(pointer:coarse)').matches
+let g,boy,running=false,busy=false,started=false,paused=false,screenName='',touch=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches)||new URLSearchParams(location.search).get('touch')==='1'
+let view=layout(innerWidth,innerHeight,touch),boosting=false,barMode='',fingerButtons=new Map(),buttonElements={}
+const root=$('stage')
+function syncView(){
+ const width=Math.round(window.visualViewport?.width||innerWidth),height=Math.round(window.visualViewport?.height||innerHeight)
+ const next=layout(width,height,touch)
+ if(next.rotated!==view.rotated&&running)clear()
+ view=next
+ root.classList.toggle('sideways',view.rotated)
+ root.classList.toggle('phone',touch)
+ root.classList.toggle('short',view.height<=335)
+ root.classList.toggle('narrow',view.width<685)
+ root.style.width=view.width+'px';root.style.height=view.height+'px'
+ root.style.setProperty('--unit',view.height/100+'px')
+ root.style.setProperty('--wide',view.width/100+'px')
+}
+syncView()
 let held=new Set(),drag=null,stick=null,joystick={x:0,z:0},last=0,stamp=0,lastCheck=0,frames=0,ratio=1,selection,lockWasActive=false,lockWanted=true
 const reduced=()=>cfg.graphics==='Low'||cfg.graphics==='Auto'&&ratio<=.76
 function persist(){try{localStorage.setItem(prefs,JSON.stringify(cfg))}catch{}}
@@ -24,11 +41,12 @@ function updateCover(){
  $('sound').innerHTML=icon(cfg.volume?'sound':'silent')
 }
 function resize(manual=false){
+ syncView()
  if(!renderer)return
  if(manual===true)ratio=cfg.graphics==='Ultra'?min(devicePixelRatio,1.8):cfg.graphics==='Low'?.69:cfg.graphics==='High'?1:touch?.86:1
- let cap=Math.sqrt((cfg.graphics==='Ultra'?4600000:cfg.graphics==='Low'?990000:2400000)/(innerWidth*innerHeight))
- renderer.setPixelRatio(min(cap,ratio));renderer.setSize(innerWidth,innerHeight,false)
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();sizeHUD()
+ let cap=Math.sqrt((cfg.graphics==='Ultra'?4600000:cfg.graphics==='Low'?990000:2400000)/(view.width*view.height))
+ renderer.setPixelRatio(min(cap,ratio));renderer.setSize(view.width,view.height,false)
+ camera.aspect=view.width/view.height;camera.updateProjectionMatrix();sizeHUD(view.width,view.height)
 }
 function lock(){
  if(touch||!lockWanted||!screen.requestPointerLock)return
@@ -37,10 +55,27 @@ function lock(){
 function unlock(){
  if(document.pointerLockElement===screen)document.exitPointerLock?.()
 }
+function startBlast(owner,time=performance.now()){
+ if(!running||paused||g.drive||g.room)return
+ if(g.p.held){action(g,'lift');return}
+ beginCharge(g,owner,time)
+}
+function fire(owner,time=performance.now()){
+ if(!running||paused){cancelCharge(g);return}
+ finishCharge(g,owner,time,action)
+}
+function charging(){
+ if(!g.charge)return
+ const prev=g.p.charge||0
+ g.p.charge=chargeAt(g,performance.now())
+ if(g.p.charge>0&&!prev)sfx('charge')
+ if(g.p.charge===1&&prev<1&&g.p.power>=30)sfx('ready')
+}
 function clear(){
+ cancelCharge(g);boosting=false;fingerButtons.clear()
  held.clear();drag=stick=null;joystick.x=joystick.z=0
  $('stick').firstElementChild.style.transform='none'
- document.querySelectorAll('#touchKeys button').forEach(b=>b.classList.remove('down'))
+ document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('down'))
 }
 function resume(doLock=true){
  if(!running)return
@@ -65,6 +100,7 @@ const waitFrame=()=>new Promise(r=>requestAnimationFrame(r))
 async function launch(fresh=false){
  if(busy)return
  busy=true;paused=false;screenName='';$('menu').hidden=true;$('loading').hidden=false
+ if(touch)landscape(document,window.screen).then(()=>resize())
  soundOn(cfg.volume);sfx('lift');lock()
  try{
   if(!started){
@@ -89,7 +125,7 @@ async function launch(fresh=false){
   running=true;busy=false;last=lastCheck=performance.now();frames=0
   if(renderer.software)notify('Compatibility graphics   /   Enable WebGL 2 for full detail',4)
   else if(!touch&&!document.pointerLockElement)notify('Click to capture the mouse or drag to look around',4)
-  else if(touch)notify('Drag to look. Tap the mission to face it.',5)
+  else if(touch)notify('Drag to look. Hold Blast, then release.',4)
   else notify('T to face your objective   /   M for the map   /   P to pause',4)
   requestAnimationFrame(loop)
  }catch(e){fail(e)}
@@ -97,9 +133,11 @@ async function launch(fresh=false){
 function keys(){
  let h=(...k)=>k.some(a=>held.has(a))
  return {x:clamp(joystick.x+h('KeyD','ArrowRight')-h('KeyA','ArrowLeft'),-1,1),z:clamp(joystick.z+h('KeyW','ArrowUp')-h('KeyS','ArrowDown'),-1,1),
-  boost:h('ShiftLeft','ShiftRight'),rise:h('Space'),down:h('KeyC','ControlLeft','ControlRight'),air:h('mouse0','KeyJ'),shield:h('mouse2','KeyQ'),jab:h('KeyK')}
+  boost:boosting||h('ShiftLeft','ShiftRight'),rise:h('Space'),down:h('KeyC','ControlLeft','ControlRight'),shield:h('mouse2','KeyQ'),jab:h('KeyK')}
 }
 function render(dt){
+ charging()
+ if(touch)refreshPad()
  follow(g,dt);lighting(g.hour,g.weather,dt,!!g.room)
  visibility(g.p.pos,reduced()?485:cfg.graphics==='Ultra'?1150:806,!!g.room)
  beginActors()
@@ -122,7 +160,7 @@ function loop(now){
   let k=keys(),steps=Math.ceil(dt/.029)
   for(let i=0;i<steps;i++)tick(g,dt/steps,k)
   render(dt)
-  if(touch&&(Boolean(g.drive)!==driveBar))touchBar()
+
   frames++
   if(now-lastCheck>3400&&cfg.graphics==='Auto'){
     let fps=frames*1000/(now-lastCheck),v=ratio
@@ -152,7 +190,7 @@ function press(code){
   case 'KeyG':action(g,'lift');break
   case 'KeyR':action(g,'uppercut');break
   case 'KeyK':action(g,'jab');break
-  case 'KeyJ':action(g,'air');break
+  case 'KeyJ':startBlast('keyboard');break
   case 'KeyT':align(g);break
   case 'Digit1':join(g,'police');break
   case 'Digit2':join(g,'criminal');break
@@ -174,11 +212,14 @@ addEventListener('keydown',e=>{
  if(!e.repeat)press(e.code)
  if(running&&!paused)held.add(e.code)
 })
-addEventListener('keyup',e=>held.delete(e.code))
+addEventListener('keyup',e=>{held.delete(e.code);if(e.code==='KeyJ')fire('keyboard')})
 addEventListener('blur',()=>{clear();if(running&&!paused)open('pause')})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){g.save();open('pause')}})
 addEventListener('pagehide',()=>{if(running)g.save()})
 addEventListener('resize',resize)
+window.visualViewport?.addEventListener('resize',resize)
+document.addEventListener('fullscreenchange',()=>requestAnimationFrame(()=>resize()))
+window.screen?.orientation?.addEventListener?.('change',()=>requestAnimationFrame(()=>resize()))
 document.addEventListener('pointerlockchange',()=>{
  let has=document.pointerLockElement===screen
  if(!has&&lockWasActive&&running&&!paused&&!busy)open('pause')
@@ -188,13 +229,14 @@ screen.addEventListener('webglcontextlost',e=>{e.preventDefault();if(running)g.s
 screen.addEventListener('contextmenu',e=>e.preventDefault())
 screen.addEventListener('pointerdown',e=>{
  if(!running||paused)return
- if(e.pointerType==='touch'&&!touch){touch=g.touch=true;$('hud').classList.add('touch');$('touch').hidden=false;touchBar()}
- if(document.pointerLockElement===screen||e.button===2){
-   held.add('mouse'+e.button)
-   if(e.button===0)action(g,'air')
- }else{
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
-   if(!touch&&lockWanted)lock()
+ if(e.pointerType==='touch'&&!touch){touch=g.touch=true;$('hud').classList.add('touch');$('touch').hidden=false;resize(true);touchBar()}
+ const mouse=e.pointerType!=='touch'
+ if(mouse&&e.button===2){held.add('mouse2');return}
+ if(mouse&&e.button===0)startBlast('mouse'+e.pointerId,e.timeStamp)
+ if(document.pointerLockElement!==screen){
+   if(drag)return
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,travel:0}
+   if(mouse&&!touch&&lockWanted)lock()
    try{screen.setPointerCapture(e.pointerId)}catch{}
  }
 })
@@ -203,39 +245,105 @@ document.addEventListener('mousemove',e=>{
 })
 screen.addEventListener('pointermove',e=>{
  if(running&&!paused&&drag?.id===e.pointerId&&!document.pointerLockElement){
-   let dx=e.clientX-drag.x,dy=e.clientY-drag.y
-   if(abs(dx)+abs(dy)>1)drag.moved=true
-   look(dx,dy,touch?.0066:.0044);drag.x=e.clientX;drag.y=e.clientY
+   const [dx,dy]=movement(view,e.clientX-drag.x,e.clientY-drag.y)
+   drag.travel+=hypot(dx,dy)
+   if(drag.travel>6&&g.charge?.owner==='mouse'+e.pointerId)cancelCharge(g)
+   look(dx,dy,touch?.0054:.0044);drag.x=e.clientX;drag.y=e.clientY
  }
 })
 addEventListener('pointerup',e=>{
  held.delete('mouse'+e.button)
- if(drag?.id===e.pointerId){
-  if(!drag.moved&&running&&!paused&&!touch&&!document.pointerLockElement)action(g,'air')
-  drag=null
- }
+ if(e.pointerType!=='touch'&&e.button===0)fire('mouse'+e.pointerId,e.timeStamp)
+ if(drag?.id===e.pointerId)drag=null
+})
+addEventListener('pointercancel',e=>{
+ if(drag?.id===e.pointerId)drag=null
+ if(g?.charge?.owner==='mouse'+e.pointerId)cancelCharge(g)
+ if(e.pointerType!=='touch')held.delete('mouse2')
+})
+document.addEventListener('mouseup',e=>{
+ if(e.button===0&&String(g?.charge?.owner).startsWith('mouse'))fire(g.charge.owner,e.timeStamp)
+ if(e.button===2)held.delete('mouse2')
 })
 screen.addEventListener('wheel',e=>{if(running&&!paused)g.p.zoom=clamp(g.p.zoom*Math.exp(.001*e.deltaY),.67,1.95)},{passive:true})
-let driveBar=false
+const mode=()=>g.drive?'taxi':g.room?'inside':'city'
 function touchBar(){
- driveBar=!!g.drive
- let actions=g.drive?[['ShiftLeft','Boost'],['Space','Brake'],['KeyT','Face']]:[['KeyF','Fly'],['Space','Up'],['KeyC','Down'],['KeyG','Lift'],['KeyJ','Blast'],['KeyQ','Shield'],['KeyK','Fight'],['KeyR','Punch'],['ShiftLeft','Boost']]
- let container=$('touchKeys');container.innerHTML=''
- for(let [code,name] of actions){
-  let b=document.createElement('button');b.textContent=name;container.appendChild(b)
-  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('down');press(code);held.add(code)}
-  b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{held.delete(code);b.classList.remove('down')}
+ clear();barMode=mode()
+ let left=barMode==='city'?[['ShiftLeft','Boost'],['KeyF','Fly']]:barMode==='taxi'?[['ShiftLeft','Boost']]:[]
+ let right=barMode==='city'?[['Space','Up'],['KeyC','Down'],['KeyG','Lift'],['KeyK','Fight'],['KeyQ','Shield'],['KeyR','Punch'],['KeyJ','Blast']]:
+  barMode==='taxi'?[['KeyT','Face'],['Brake','Brake']]:[['Exit','Exit']]
+ $('touch').dataset.mode=barMode
+ $('touchKeys').innerHTML=$('travelKeys').innerHTML=''
+ buttonElements={}
+ for(let [code,name] of [...left,...right]){
+  const b=document.createElement('button'),key=code==='Brake'?'Space':code
+  const cont=left.some(a=>a[0]===code)?$('travelKeys'):$('touchKeys')
+  b.dataset.key=code;b.innerHTML=padIcon(code)+'<span>'+name+'</span>';b.setAttribute('aria-label',name)
+  buttonElements[code]=b;cont.appendChild(b)
+  if(code==='ShiftLeft')b.setAttribute('aria-pressed','false')
+  let owner=null,px,py
+  b.onpointerdown=e=>{
+   e.preventDefault()
+   if(!running||paused||owner!==null&&fingerButtons.has(owner))return
+   if(code==='Exit'){service(g,'exit');return}
+   owner=e.pointerId;px=e.clientX;py=e.clientY
+   fingerButtons.set(owner,key)
+   try{b.setPointerCapture(owner)}catch{}
+   if(code==='ShiftLeft'){boosting=!boosting;return}
+   b.classList.add('down')
+   if(code==='KeyJ')startBlast(owner,e.timeStamp)
+   else{press(key);held.add(key)}
+  }
+  b.onpointermove=e=>{
+   if(!paused&&code==='KeyJ'&&e.pointerId===owner&&g.charge?.owner===owner){
+     const [dx,dy]=movement(view,e.clientX-px,e.clientY-py)
+     look(dx,dy,.0041);px=e.clientX;py=e.clientY
+   }
+  }
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+   if(e.pointerId!==owner)return
+   const id=owner;owner=null
+   if(!fingerButtons.delete(id))return
+   if(code==='KeyJ'&&g.charge?.owner===id){
+    if(e.type==='pointerup')fire(id,e.timeStamp)
+    else cancelCharge(g)
+   }
+   held.delete(key);b.classList.remove('down')
+  }
+ }
+}
+function refreshPad(){
+ if(mode()!==barMode)touchBar()
+ const boost=buttonElements.ShiftLeft
+ if(boost){
+   boost.classList.toggle('latched',boosting)
+   if(boost.getAttribute('aria-pressed')!==String(boosting))boost.setAttribute('aria-pressed',String(boosting))
+ }
+ const label=(id,text)=>{
+   const b=buttonElements[id]
+   if(b&&b.lastElementChild.textContent!==text){b.lastElementChild.textContent=text;b.setAttribute('aria-label',text)}
+ }
+ label('KeyF',g.p.fly?'Land':'Fly')
+ label('KeyG',g.p.held?'Throw':'Lift')
+ const blast=buttonElements.KeyJ
+ if(blast){
+  const fraction=g.p.charge||0
+  const arc=Math.round(fraction*360)+'deg'
+  if(blast.style.getPropertyValue('--charge')!==arc)blast.style.setProperty('--charge',arc)
+  blast.classList.toggle('ready',fraction===1&&g.p.power>=30)
+  label('KeyJ',g.p.held?'Throw':fraction===1?(g.p.power>=30?'Fire!':'Low'):fraction>0?Math.floor(fraction*100)+'%':'Blast')
  }
 }
 const stickMove=e=>{
  if(e.pointerId!==stick)return
- let b=$('stick').getBoundingClientRect(),x=(e.clientX-b.x)/b.width-.5,z=.5-(e.clientY-b.y)/b.height,f=max(.34,hypot(x,z))
+ const [u,v]=pointAt(view,$('stick').getBoundingClientRect(),e)
+ let x=u-.5,z=.5-v,f=max(.34,hypot(x,z))
  joystick.x=x/f;joystick.z=z/f
- $('stick').firstElementChild.style.transform='translate('+x/f*31+'px,'+(-z/f*31)+'px)'
+ $('stick').firstElementChild.style.transform='translate('+x/f*$('stick').offsetWidth*.29+'px,'+(-z/f*$('stick').offsetHeight*.29)+'px)'
 }
-$('stick').onpointerdown=e=>{stick=e.pointerId;$('stick').setPointerCapture(stick);stickMove(e)}
+$('stick').onpointerdown=e=>{if(stick!==null)return;e.preventDefault();stick=e.pointerId;$('stick').setPointerCapture(stick);stickMove(e)}
 $('stick').onpointermove=stickMove
-$('stick').onlostpointercapture=$('stick').onpointercancel=()=>{stick=null;joystick.x=joystick.z=0;$('stick').firstElementChild.style.transform='none'}
+$('stick').onpointerup=$('stick').onlostpointercapture=$('stick').onpointercancel=e=>{if(e.pointerId!==stick)return;stick=null;joystick.x=joystick.z=0;$('stick').firstElementChild.style.transform='none'}
 const button=(id,name,desc='',symbol='arrow')=>'<button class="option" data-action="'+id+'">'+icon(symbol)+name+'<span>'+desc+'</span></button>'
 const plain=(id,name,on=false)=>'<button class="opt '+(on?'on':'')+'" data-action="'+id+'">'+name+'</button>'
 const primary=(id,name)=>'<button class="primary" data-action="'+id+'">'+name+icon('arrow')+'</button>'
@@ -244,10 +352,14 @@ const info='At 16, Kai learns to move objects with his mind. In Utropolis a poli
 function controls(){
  let a=[['Move','W A S D'],['Look / zoom','Mouse / wheel'],['Fly or land','F'],['Rise / descend','Space / C'],['Boost in view direction','Shift + W'],['Face objective','T'],['Taxi, doors and counters','E'],['Taxi brake','Space']]
  let b=[['Air blast','Click / J'],['Shield (hold)','Right click / Q'],['Lift / throw','G'],['Hand combat','K'],['Wall punch','R'],['Help police / crew','1 / 2'],['Map / pause','M / P'],['Free cursor','V']]
+ if(touch){
+   a=[['Move','Left stick'],['Look around','Drag view'],['Fly or land','Fly / Land'],['Climb or descend','Up / Down'],['Toggle speed','Boost'],['Face target','Tap mission'],['Use a door or taxi','Tap prompt'],['Map','Tap radar']]
+   b=[['Quick shot','Tap Blast'],['Shockwave','Hold + release'],['Protect yourself','Hold Shield'],['Move objects','Lift / Throw'],['Close combat','Fight'],['Heavy punch','Punch'],['Choose side','Police / Crew'],['Menu','Pause']]
+ }
  let table=rows=>rows.map(([a,b])=>row(a,'<kbd>'+b+'</kbd>')).join('')
- return '<p>'+info+'</p>'+(touch?'<p>Move with the left stick. Drag the city view to turn and tap the mission panel to face your target. Hold Boost while moving. Tap the map to travel.</p>':'')+
+ return '<p>'+info+'</p>'+(touch?'<p>Move with the left stick. Drag the city view to turn and tap the mission panel to face your target. Tap Boost to toggle fast movement. Hold Blast and slide your finger to aim, then lift it to fire. Tap the radar to travel.</p>':'')+
  '<div class="cols"><div><h3>Movement</h3>'+table(a)+'</div><div><h3>Powers & choices</h3>'+table(b)+'</div></div>'+
- '<h3>First dispatch</h3><p>Face the orange marker, then boost toward it. Land nearby and pick a side. Police wear blue. The crew wears red. Hold Blast to repeat. A small ring shows which target is in range.</p>'+
+ '<h3>First dispatch</h3><p>Face the orange marker, then boost toward it. Land nearby and pick a side. Police wear blue. The crew wears red. Tap Blast for a quick shot. Hold for 1.25 seconds and release for a shockwave that costs 30 focus. On desktop, hold the left mouse button or J. A small ring shows which target is in range.</p>'+
  '<p>Look at a crate or passing car within 46 metres. Use Lift once to hold it and again to throw it. Focus recovers when you release your powers. A heavy punch near a wall leaves a crack and costs reputation.</p>'+
  '<p>Walk to a marked entrance or a parked taxi to interact. Inside, use the counter to buy food, sleep or bank your cash. Rest and hunger fall over time. If you collapse, you lose up to $30 from your wallet.</p>'+
  '<p class="muted">The game saves your location, time, money, reputation, needs and completed jobs in this browser. Unfinished trips and emergencies restart when you reload.</p>'+primary('close','Got it')
@@ -292,7 +404,8 @@ function mapPage(){
  (g.event?'<p>Emergency active. Finish it to start another.</p>':g.drive?'<p>Available after this trip.</p>':'<div class="btns">'+plain('event-meteor','Meteor')+plain('event-alien','Alien attack')+plain('event-ghost','Ghost')+'</div>')+'</div></div>'+primary('resume','Back to city')
  $('content').innerHTML=html;drawMap(g,true,g.drive?g.ride.dest:cur[2])
  $('cityMap').onclick=e=>{
-  let r=e.target.getBoundingClientRect(),x=((e.clientX-r.x)/r.width-.5)*1670,z=((e.clientY-r.y)/r.height-.5)*1670
+  const [u,v]=pointAt(view,e.target.getBoundingClientRect(),e)
+  let x=(u-.5)*1670,z=(v-.5)*1670
   let nearest=list.sort((a,b)=>hypot(a[2].x-x,a[2].z-z)-hypot(b[2].x-x,b[2].z-z))[0]
   selection=nearest[0];mapPage()
  }
@@ -326,6 +439,7 @@ $('content').onclick=e=>{
  else if(id==='title'){
   if(!g.save()){ $('overline').textContent='Save blocked by browser';return }
   if(g.room)service(g,'exit')
+  if(touch){try{window.screen?.orientation?.unlock?.()}catch{}}
   running=false;paused=false;screenName='';$('menu').hidden=true;$('hud').hidden=true;$('cover').hidden=false
   $('injury').style.opacity=0;updateCover();quiet()
  }else if(id==='fresh')launch(true)
@@ -345,7 +459,7 @@ $('content').onclick=e=>{
 }
 $('back').onclick=closePage;$('menu').onclick=e=>{if(e.target===$('menu'))closePage()}
 $('sound').onclick=()=>{cfg.volume=cfg.volume?0:.6;soundOn(cfg.volume);sfx('click');persist();updateCover()}
-$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').title='Fullscreen is unavailable in this browser'}}
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(touch)await landscape(document,window.screen);else await document.documentElement.requestFullscreen()}catch{$('full').title='Fullscreen is unavailable in this browser'}}
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('start').onclick=()=>launch()
 $('pause').onclick=()=>open('pause')
@@ -354,6 +468,19 @@ $('use').onclick=()=>interact(g)
 $('objective').onclick=e=>{if(!e.target.closest('button'))align(g)}
 $('police').onclick=()=>join(g,'police');$('crew').onclick=()=>join(g,'criminal')
 for(let b of document.querySelectorAll('[data-page]'))b.onclick=()=>open(b.dataset.page)
+$('touch').addEventListener('contextmenu',e=>e.preventDefault())
+// Scroll menus along the landscape Y axis even in portrait-only webviews.
+let pan=null
+$('panel').addEventListener('touchstart',e=>{
+ pan=view.rotated&&e.touches.length===1&&!e.target.closest('input,select,canvas')?{x:e.touches[0].clientX,top:$('panel').scrollTop}:null
+},{passive:true})
+$('panel').addEventListener('touchmove',e=>{
+ if(!pan||e.touches.length!==1||!view.rotated)return
+ let dy=e.touches[0].clientX-pan.x
+ if(Math.abs(dy)>5||pan.active){
+   pan.active=true;e.preventDefault();$('panel').scrollTop=pan.top+dy
+ }
+},{passive:false})
 initHUD();updateCover()
 let restart=document.createElement('button');restart.id='restart';restart.innerHTML=icon('arrow')+'New game';restart.onclick=()=>open('new')
 document.querySelector('.secondary').appendChild(restart)

@@ -99,20 +99,22 @@ function hitWall(g,start,end,heavy){
  }else burst(a,cyan,.5)
  return a
 }
-export function action(g,kind){
+export function action(g,kind,charge=0){
  let p=g.p
- if(g.drive||g.room||g.cool>0)return
+ if(g.drive||g.room||g.cool>0||g.charge)return
  if(kind==='lift'||kind==='air'&&p.held)return lift(g)
- let heavy=kind==='uppercut',air=kind==='air',cost=air?9:heavy?23:0
+ let heavy=kind==='uppercut',air=kind==='air'
+ let strength=air?clamp(charge,0,1):0,casesBefore=g.cases
+ let cost=air?9+Math.round(21*strength):heavy?23:0
  if(p.power<cost){if(g.t>(g.lowFocus||0)){g.note('Let your focus recover',1.25);g.lowFocus=g.t+5}return}
  p.power-=cost
- p.action=kind;p.duration=p.swing=heavy?.57:air?.35:.295;p.hand=1-p.hand;g.cool=heavy?.8:air?.33:.26
- let start=eye(p),dest=target(g,heavy?5:air?95:3.2,air?.86:.27),dir=forward(p),end
+ p.action=kind;p.duration=p.swing=heavy?.57:air?.35+.19*strength:.295;p.hand=1-p.hand;g.cool=heavy?.8:air?.31+.41*strength:.26
+ let start=eye(p),dest=target(g,heavy?5:air?95+35*strength:3.2,air?.86:.27),dir=forward(p),end
  if(dest){
   end=aimAt(dest);dir.copy(end).sub(start).normalize()
   if(!air){p.yaw=Math.atan2(dir.x,-dir.z);p.face=p.yaw}
-  damage(g,dest,heavy?109:air?38:29,dir)
- }else end=hitWall(g,start,start.clone().addScaledVector(dir,air?86:heavy?5:2.42),heavy)
+  damage(g,dest,heavy?109:air?38+Math.round(114*strength):29,dir)
+ }else end=hitWall(g,start,start.clone().addScaledVector(dir,air?86+42*strength:heavy?5:2.42),heavy)
  let palm=start.clone().add(V(cos(p.yaw)*.26,.06,sin(p.yaw)*.26)).addScaledVector(dir,.49)
  g.noise=1;g.noiseAt=start
  if(air){
@@ -120,7 +122,34 @@ export function action(g,kind){
   let len=palm.distanceTo(end)
   for(let i=0;i<5;i++)ring(palm.clone().lerp(end,Math.sqrt(i/5)),dir,min(1.94,.59+i*.36+len*.002),i==0?0xf6fffd:0x5bcbef,.19+i*.068)
   g.shake=.066
-  if(!dest){let obj=grabbable(g,32,.96);if(obj)throwItem(g,obj,dir,21)}
+  if(strength>=.35){
+   // Expand from the selected target into a forward cone. An opaque wall stops the wave.
+   let full=strength>=1,reach=23+strength*27
+   let within=(v,range,width)=>{
+     let offset=v.clone().sub(start),d=offset.length(),along=offset.dot(dir)
+     return d<=range&&along>0&&d*d-along*along<(1.6+along*width)**2&&!trace(start,v,.035).hit
+   }
+   let width=.12+.24*strength
+   for(let o of enemies(g)){
+    if(o===dest||!within(aimAt(o),reach,width))continue
+    damage(g,o,Math.round(102*strength),aimAt(o).sub(start))
+   }
+   let count=0
+   for(let o of items){
+    if(o.held||o.thrown||o.hidden||!within(o.pos,reach,width+.06))continue
+    let flingDir=o.pos.clone().sub(start).normalize().lerp(dir,.62)
+    flingDir.y=max(.098,flingDir.y)
+    throwItem(g,o,flingDir.normalize(),29+strength*32)
+    if(++count>=5)break
+   }
+   let color=full?0xf2fff3:cyan
+   burst(palm,color,.9+strength);ring(palm,dir,2.1+3.7*strength,color,.39)
+   for(let i=1;i<=4;i++)ring(palm.clone().lerp(end,i*.238),dir,(1.67+i*1.35)*strength,cyan,.36+i*.09)
+   if(dest||len<85)burst(end,color,1.5+strength)
+   if(full){ring(end,dir,9,cyan,.65);sfx('surge');if(g.cases===casesBefore)g.note('Full blast',1)}
+   else sfx('heavy',strength*.36)
+   g.shake=.12+strength*.21;g.noise=1.7
+  }else if(!dest){let obj=grabbable(g,32,.96);if(obj)throwItem(g,obj,dir,21)}
  }else if(heavy){
   g.shake=.31;ring(start.clone().addScaledVector(dir,1.2),dir,5.1,0xffefc4,.43)
   burst(palm,0xffd297,1.34);sfx('heavy',.87)

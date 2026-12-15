@@ -41,8 +41,8 @@ export function notify(msg,secs=3.7){
 const gold='#ffb572',cyan='#6ffbe4'
 const ctx=$('overlay').getContext('2d')
 let dpr=1,w=1,h=1
-export function sizeHUD(){
- w=innerWidth;h=innerHeight;dpr=min(devicePixelRatio||1,2)
+export function sizeHUD(width=innerWidth,height=innerHeight){
+ w=width;h=height;dpr=min(devicePixelRatio||1,2)
  ctx.canvas.width=w*dpr;ctx.canvas.height=h*dpr
  ctx.setTransform(dpr,0,0,dpr,0,0)
 }
@@ -120,7 +120,13 @@ function markWorld(g,m){
   ctx.shadowColor='#08151d';ctx.shadowBlur=3
   for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(x,y,8+g.reticle*20,i*tau/4-.42,i*tau/4+.42);ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke()}
   ctx.shadowBlur=0
-  if(p.guard)label(x,y+42,'SHIELD',cyan)
+  if(p.charge>0){
+    let full=p.charge>=1,ink=p.power<9+Math.round(p.charge*21)?'#ffb572':full?'#f4ffca':cyan
+    circle(ctx,x,y,22,null,'#08131fb5',6)
+    ctx.beginPath();ctx.arc(x,y,22,-Math.PI/2,tau*p.charge-Math.PI/2)
+    ctx.lineWidth=3.5;ctx.strokeStyle=ink;ctx.stroke()
+    label(x,y+41,p.power<9+Math.round(p.charge*21)?'LOW FOCUS':full?'RELEASE':Math.floor(p.charge*100)+'%',ink)
+  }else if(p.guard)label(x,y+42,'SHIELD',cyan)
   if(p.held)label(x,y+42,'THROW',cyan)
   for(let o of [...(g.incident?.team||[]),...g.pursuit,...(g.event?.targets||[])]){
    let d=o.pos.distanceTo(p.pos)

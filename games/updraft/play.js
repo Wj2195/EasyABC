@@ -1,3 +1,4 @@
+import {cancelCharge} from './controls.js'
 import {T,V,scene,camera,U,EDGE,nearest,mix,damp,turn,max,min,hypot,abs,cos,sin,floor,clamp} from './engine.js'
 import {trace,solidAt,places,district} from './city.js'
 import {sfx,mixSound} from './sound.js'
@@ -51,6 +52,7 @@ export function marker(g){
  if(g.incident)return {pos:g.incident.pos,label:g.incident.title,color:'#ffb476'}
 }
 function release(g){
+ cancelCharge(g)
  let p=g.p
  if(p.held){resetObject(p.held);p.held=null}
  p.guard=false;p.deflect=0;p.swing=0;p.vel.set(0,0,0)
@@ -216,8 +218,7 @@ export function tick(g,dt,k){
  move(g,dt,k.x||0,k.z||0,k)
  if(!g.room){
    traffic(g,dt)
-   if(k.air)action(g,'air')
-   else if(k.jab)action(g,'jab')
+   if(k.jab&&!g.charge)action(g,'jab')
    tickStory(g,dt)
    if(g.waypoint&&g.waypoint.pos.distanceTo(p.pos)<5.5)g.waypoint=null
    if(p.hp<=0){
