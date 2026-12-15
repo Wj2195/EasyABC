@@ -202,10 +202,12 @@ export function takeCab(g,cab){
 function startRide(g){
  let p=g.p
  let coords=stops.filter(v=>horizontal(v,p.pos)<155&&horizontal(v,p.pos)>53)
- let dest=choose(coords.length?coords:stops).clone()
+ // Start with a straight run where the current street has a stop ahead.
+ let ahead=coords.filter(v=>abs(v.x-p.pos.x)<1.5&&(p.pos.z-v.z)*cos(g.drive.face)>30)
+ let dest=choose(ahead.length?ahead:coords.length?coords:stops).clone()
  let offset=Math.sign(dest.x-nearest(dest.x))
  g.ride={dest,rider:dest.clone().add(V(offset*3.6,.134,0)),onboard:false}
- sfx('radio');g.note('Taxi shift   /   Pick up the passenger at the yellow marker')
+ sfx('radio');g.note('Taxi shift   /   Follow the yellow marker')
 }
 export function leaveCab(g){
  let car=g.drive
@@ -219,13 +221,22 @@ export function leaveCab(g){
  p.pos.y=.17;p.pitch=.17
  sfx('door');g.note('Taxi parked')
 }
+// Parallel traffic in the adjacent lane must not pin a parked taxi to the curb.
+function blocksCab(car,next,v){
+ if(v.held||v.thrown||abs(next.x-v.pos.x)>5||abs(next.z-v.pos.z)>5)return false
+ let side=abs(sin(car.face-v.face)),along=abs(cos(car.face-v.face))
+ let across=.94*(1+along)+2.13*side,front=2.13*(1+along)+.94*side
+ const gap=pt=>max(abs((v.axis?pt.x:pt.z)-v.street)/across,abs((v.axis?pt.z:pt.x)-v.along)/front)
+ let d=gap(next)
+ return d<1&&d<gap(car.pos)
+}
 export function driving(g,dt,x,z,boost,stop){
  let p=g.p,o=g.drive,ride=g.ride
  let speed=o.speed
  speed=damp(speed,stop?0:z*(z<0?8:boost?32:21),stop?7:z?1.42:1.05,dt)
  o.face+=x*dt*clamp(speed/4,-1,1)*max(1.39,2.12-abs(speed)*.022)
  let pos=o.pos.clone().addScaledVector(V(sin(o.face),0,-cos(o.face)),speed*dt)
- const impact=solidAt(pos.x,pos.z,1.75)||max(abs(pos.x),abs(pos.z))>E+6||vehicles.some(v=>!v.held&&!v.thrown&&horizontal(pos,v.pos)<2.93&&horizontal(pos,v.pos)<horizontal(o.pos,v.pos))
+ const impact=solidAt(pos.x,pos.z,1.75)||max(abs(pos.x),abs(pos.z))>E+6||vehicles.some(v=>blocksCab(o,pos,v))
  if(impact){
   if(abs(speed)>5){sfx('thud',.83);g.shake=.21;burst(pos.clone().add(V(0,.6,0)),0xf4ac66,.64)}
   speed*=-.27

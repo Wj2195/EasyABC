@@ -1,7 +1,8 @@
-import {camera,U,V,STEP as L,N,EDGE as E,clamp,mix,abs,sin,cos,tau,floor,min,max,hypot} from './engine.js'
+import {stars} from './law.js'
+import {camera,U,V,nearest,STEP as L,N,EDGE as E,clamp,mix,abs,sin,cos,tau,floor,min,max,hypot} from './engine.js'
 import {buildings,parks,places,trace,district,lamps} from './city.js'
 import {cabs,taxiHere,horizontal} from './life.js'
-import {target,grabbable,aimAt} from './story.js'
+import {target,grabbable,aimAt,attackPath} from './story.js'
 import {marker,when,clock,context} from './play.js'
 export const $=id=>document.getElementById(id)
 const paths={
@@ -109,8 +110,48 @@ function optics(g){
  }
  ctx.restore()
 }
+// Draw in screen space so a narrow path remains visible on phones and in software mode.
+function trajectory(g,line,preview){
+ let [x,y,back]=project(line.end),[sx,sy,hidden]=project(line.palm)
+ if(back||x<0||x>w||y<0||y>h)return
+ if(hidden){sx=w*.42;sy=h*.75}
+ const age=preview?0:clamp((g.t-line.born)/line.life)
+ const low=preview&&g.p.xp<9+Math.round(21*line.strength)
+ const ink=low?gold:line.strength>=1?'#efffa3':cyan
+ const r=10+line.strength*3
+ ctx.save()
+ ctx.globalAlpha=1-age*age
+ ctx.lineCap='round'
+ const stroke=(color,width)=>{
+  ctx.strokeStyle=color;ctx.lineWidth=width
+  ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(x,y);ctx.stroke()
+ }
+ stroke('#061e3099',preview?5:8)
+ ctx.shadowColor=ink;ctx.shadowBlur=7
+ if(preview){
+   ctx.setLineDash([8,7]);ctx.lineDashOffset=-g.t*38
+   stroke(ink,2.6);ctx.setLineDash([])
+ }else{
+   stroke(ink,4+2*line.strength);stroke('#ffffff',1.7)
+ }
+ const head=preview?(g.t*1.5)%1:clamp(age*2.45)
+ circle(ctx,mix(sx,x,head),mix(sy,y,head),preview?3.5:5+line.strength*3,'#fff',ink,2)
+ ctx.shadowBlur=0
+ const size=preview?r+1.3*sin(g.t*6):r+age*(18+line.strength*14)
+ circle(ctx,x,y,size,null,'#06212b9c',5)
+ circle(ctx,x,y,size,null,ink,2)
+ circle(ctx,x,y,2.4,ink)
+ if(preview){
+   let name=line.dest?.jetpack?'JETPACK':line.dest?.role?.toUpperCase()||line.dest?.name||(line.hit?'WALL':line.contact?'IMPACT':'RANGE')
+   let range=Math.round(line.start.distanceTo(line.end))
+   let above=abs(x-w*.5)<85&&abs(y-h*.5)<54?min(y-29,h*.5-43):y-29
+   label(clamp(x,77,w-77),above<18?y+31:above,name+'  ·  '+range+' m',ink)
+ }
+ ctx.restore()
+}
 function markWorld(g,m){
- let p=g.p,lock=!g.drive&&!g.seat?target(g):null,dist=m?.pos.distanceTo(p.pos)
+ let p=g.p,aiming=g.charge&&!g.drive&&!g.seat?attackPath(g,'air',p.charge):null
+ let lock=aiming?aiming.dest:!g.drive&&!g.seat?target(g):null,dist=m?.pos.distanceTo(p.pos)
  ctx.clearRect(0,0,w,h)
  if(!g.room)optics(g)
  if(!g.drive&&!g.seat){
@@ -120,6 +161,8 @@ function markWorld(g,m){
   ctx.shadowColor='#08151d';ctx.shadowBlur=3
   for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(x,y,8+g.reticle*20,i*tau/4-.42,i*tau/4+.42);ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke()}
   ctx.shadowBlur=0
+  if(aiming)trajectory(g,aiming,true)
+  else if(g.blastTrail)trajectory(g,g.blastTrail,false)
   if(p.charge>0){
     let full=p.charge>=1,ink=p.xp<9+Math.round(p.charge*21)?'#ffb572':full?'#f4ffca':cyan
     circle(ctx,x,y,22,null,'#08131fb5',6)
@@ -128,13 +171,13 @@ function markWorld(g,m){
     label(x,y+41,p.xp<9+Math.round(p.charge*21)?'LOW XP':full?'RELEASE':Math.floor(p.charge*100)+'%',ink)
   }else if(p.guard)label(x,y+42,'SHIELD',cyan)
   if(p.held)label(x,y+42,'THROW',cyan)
-  let lift=!p.held&&grabbable(g)
+  let lift=!aiming&&!p.held&&grabbable(g)
   let picked=p.held||lift
   if(picked){
     let at=picked.kind==='person'?aimAt(picked):picked.pos
     let [sx,sy,back]=project(at)
     if(!back&&sx>0&&sx<w&&sy>0&&sy<h){
-      let title=picked.name||({crate:'Crate',car:'Car',police:'Police',criminal:'Crew'})[picked.role||picked.kind]
+      let title=picked.name||({crate:'Crate',car:'Car',police:'Police',criminal:picked.jetpack?'Jetpack':'Crew'})[picked.role||picked.kind]
       let help=p.held?'Throw':g.touch?'Lift':'G · Lift'
       let tag=title+'   /   '+help
       let rise=picked.kind==='aircraft'?42:picked.kind==='person'?35:26
@@ -156,7 +199,7 @@ function markWorld(g,m){
     if(d>189||trace(camera.position,o.pos).hit)continue
     let [sx,sy,back]=project(o.pos.clone().add(V(0,o.plane?6.4:3.7,0)))
     if(back||sx<50||sx>w-50||sy<20||sy>h-50)continue
-    if(o!==lift&&o!==g.waypoint?.air)label(sx,sy-10,o.name+' · '+Math.round(d)+' m','#b0defd')
+    if(o!==aiming?.dest&&o!==lift&&o!==g.waypoint?.air)label(sx,sy-10,o.name+' · '+Math.round(d)+' m','#b0defd')
     if(o.hp<o.maxHP||o===lock){ctx.fillStyle='#09212b';ctx.fillRect(sx-27,sy+6,54,6);ctx.fillStyle='#ffc282';ctx.fillRect(sx-26,sy+7,52*clamp(o.hp/o.maxHP),4)}
   }
   let b=g.lastBuilding
@@ -176,9 +219,9 @@ function markWorld(g,m){
    let [x,y,behind]=project(v)
    if(behind||x<0||x>w||y<0||y>h||trace(camera.position,v,.03).hit)continue
    let col=o.model?gold:o.role==='police'?'#65baff':'#ff7165'
-   if(o===lock){
+   if(o===lock&&!aiming){
     circle(ctx,x,y+11,8,null,col,2)
-    if(d<48||o.model)label(x,y-17,o.role.toUpperCase(),col)
+    if(d<48||o.model)label(x,y-17,o.jetpack?'JETPACK':o.role.toUpperCase(),col)
    }
    ctx.fillStyle='#091922d9';ctx.fillRect(x-15,y-2,30,6)
    ctx.fillStyle=col;ctx.fillRect(x-14,y,28*clamp(o.hp/(o.role==='meteor'?188:100)),3)
@@ -219,7 +262,17 @@ export function drawMap(g,large=false,focus=null){
  let markerNow=marker(g),dest=focus||markerNow?.pos
  if(dest){
   c.strokeStyle='#85fae5';c.globalAlpha=.85;c.lineWidth=large?3:4;c.setLineDash([7,8]);c.beginPath();c.moveTo(x(p.x),y(p.z))
-  if(g.drive)c.lineTo(x(nearest(p.x)),y(dest.z))
+  if(g.drive){
+   // Stops sit on north-south roads. Route via a cross street between blocks.
+   let sx=nearest(p.x),sz=nearest(p.z),tx=nearest(dest.x)
+   if(abs(p.z-sz)<10)sx=p.x
+   if(sx!==tx){
+    let next=sz+Math.sign(dest.z-p.z)*L
+    if(abs(p.z-sz)>10&&abs(next)<=E&&abs(next-p.z)+abs(next-dest.z)<abs(sz-p.z)+abs(sz-dest.z))sz=next
+    c.lineTo(x(sx),y(sz));c.lineTo(x(tx),y(sz))
+   }
+   c.lineTo(x(tx),y(dest.z))
+  }
   c.lineTo(x(dest.x),y(dest.z));c.stroke();c.setLineDash([]);c.globalAlpha=1
  }
  function dot(a,col,text='',radius=large?9:13){
@@ -251,7 +304,7 @@ function prompts(g){
  }else if(b){
   tag='Indoors';title=b.name;body=b.about+' Walk to the glass doors to leave.'
  }else if(g.drive){
-  tag='Taxi shift';title=g.ride.onboard?'Drop off  ·  $'+g.ride.fare:'Pick up passenger';body=g.touch?'Stop in the yellow ring. Hold Brake to slow down.':'Stop in the yellow ring. Hold Space to brake.'
+  tag='Taxi shift';title=g.ride.onboard?'Drop off  ·  $'+g.ride.fare:'Pick up passenger';body=g.touch?'Hold Gas, steer with the stick. Brake in the yellow ring.':'W/S drive · A/D steer. Brake with Space in the yellow ring.'
  }else if(g.waypoint){
   tag='Waypoint';title=g.waypoint.label;body=g.waypoint.air?'Fly close and use Ride to board.':'Follow the mint marker. Open the map to change course.'
  }else if(g.event){
@@ -281,7 +334,7 @@ export function paint(g){
  text('money','$'+g.cash)
  text('morale',(g.morale>=30?'Hero':g.morale<=-30?'Outlaw':'Rep')+' '+(g.morale>0?'+':'')+g.morale)
  $('morale').style.color=g.morale<0?'#ffa478':'#d9ebf1'
- text('wanted',g.heat>=.5?'Wanted  '+'★'.repeat(min(5,Math.round(g.heat))):'')
+ text('wanted',stars(g)?'Wanted  '+'★'.repeat(stars(g))+'  '+Math.ceil(g.clearIn)+'s':'')
  for(let [id] of stats){$(id).style.transform='scaleX('+p[id]/100+')';text(id+'val',String(Math.ceil(p[id])))}
  let speed=Math.round(p.vel.length()*3.6)
  text('speed',g.seat?Math.round(p.pos.y)+' M ALT   /   '+speed+' KM/H':g.room?'INDOORS':g.drive?speed+' KM/H':p.fly||!p.grounded?Math.round(p.pos.y)+' M ALT   /   '+speed+' KM/H':speed>15?'RUNNING':'ON FOOT')

@@ -1,3 +1,4 @@
+import {crime,stars} from './law.js'
 import {clearFleet,damageAir,resetAir} from './aviation.js'
 import {damageBuilding} from './structures.js'
 import {T,V,U,scene,camera,STEP as L,EDGE as E,nearest,clamp,mix,damp,turn,hypot,floor,max,min,abs,sin,cos,tau} from './engine.js'
@@ -19,7 +20,7 @@ export function startIncident(g,first=false){
   for(let i=0;i<2+(g.cases>=4?1:0);i++){
    let cop=role==='police'
    let mark=pos.clone().add(V(i*2.88-1.65,0,(cop?5:-5)+rand()*1.8))
-   incident.team.push({kind:'person',role,spin:0,pos:mark.clone(),home:mark,step:i,move:0,face:cop?0:Math.PI,attack:0,skin:cop?3:i%3,shirt:cop?0x1f4c8d:0x9c282e,pants:0x172031,height:1.025,hp:100,cool:1.5+i,stun:0,dead:0,impulse:V()})
+   incident.team.push({kind:'person',role,jetpack:!cop&&i===1,spin:0,pos:mark.clone(),home:mark,step:i,move:0,face:cop?0:Math.PI,attack:0,skin:cop?3:i%3,shirt:cop?0x1f4c8d:0x9c282e,pants:0x172031,height:1.025,hp:100,cool:1.5+i,stun:0,dead:0,impulse:V()})
   }
  }
  if(!first){sfx('radio');g.note('Dispatch   /   '+title)}
@@ -29,7 +30,7 @@ export function join(g,side){
  if(!a||a.side||g.room||g.drive)return false
  a.side=side
  if(side==='criminal'){
-  g.heat=min(5,g.heat+2);g.note('Crew job   /   Stop police in blue')
+  crime(g,2);g.note('Crew job   /   Stop police in blue')
  }else{g.note('Police assist   /   Stop the crew in red')}
  g.waypoint=null;sfx('radio');return true
 }
@@ -40,7 +41,7 @@ function closeCase(g,success){
   let cash=good?85+max(0,floor(g.morale*.35)):128+max(0,-floor(g.morale*.25)),rep=good?16:-21
   g.morale=clamp(g.morale+rep,-100,100);g.cash+=cash;g.cases++
   if(good)g.heat=max(0,g.heat-2)
-  else g.heat=min(g.heat+1,5)
+  else crime(g)
   g.pay(cash,rep,good?'Crew detained':'Getaway secured')
  }else g.note('Dispatch closed   /   No payout')
  g.incident=null;g.nextCrime=g.t+14;g.save()
@@ -95,10 +96,19 @@ export function target(g,range=90,cone=.84){
  return extraTarget(g,A,dir,range,out?best-4:Infinity)||out
 }
 function offence(g,o,loss){
- if(g.t<(o.penaltyUntil||0))return
+ if(g.t<(o.penaltyUntil||0)){crime(g,0);return}
  o.penaltyUntil=g.t+1.6
- g.morale=max(-100,g.morale-loss);g.heat=min(5,g.heat+1.86)
+ g.morale=max(-100,g.morale-loss);crime(g,2)
  g.note('Civilian harmed   /   −'+loss+' reputation',2.4)
+}
+function provoke(g,o){
+ if(!o.pursuit&&!g.incident?.side){
+   join(g,o.role==='police'?'criminal':'police')
+ }else if(o.role==='police'&&hostile(g,o)){
+   // Repeated hits renew the countdown without adding a star every frame.
+   crime(g,g.t<(o.reportAfter||0)&&stars(g)?0:1)
+   o.reportAfter=g.t+2
+ }
 }
 function damage(g,o,amt,vel){
  if(!o||o.hp<=0)return
@@ -111,7 +121,7 @@ function damage(g,o,amt,vel){
    g.reticle=.24;sfx('thud');burst(aimAt(o),0xe4d9be,.51)
    offence(g,o,o.hp?6:13);return
  }
- if(!o.model&&!o.pursuit&&!g.incident?.side)join(g,o.role==='police'?'criminal':'police')
+ if(!o.model)provoke(g,o)
  if(!hostile(g,o))return
  o.hp-=amt;o.stun=.4;g.reticle=.24
  let at=aimAt(o)
@@ -121,25 +131,33 @@ function damage(g,o,amt,vel){
  if(o.hp<=0){
    if(o.model){burst(at,0xff8844,3.2);ring(at,up,14,amber,.68);sfx('heavy',.72);g.shake=.24;dispose(o.model)}
    else{ring(o.pos.clone().add(V(0,.29,0)),up,2.72,cyan);o.dead=g.t}
-   if(o.pursuit){g.morale=max(-100,g.morale-5);g.heat=min(5,g.heat+.41)}
+   if(o.pursuit)g.morale=max(-100,g.morale-5)
    if(g.incident?.side&&g.incident.team.every(e=>e.hp<=0||e.role==g.incident.side))closeCase(g,true)
  }
 }
-function hitWall(g,start,end,amount){
+// Preview and impact share the same target selection and surface intersection.
+// Resolving the path must never mutate a target or damage a wall.
+function surface(g,start,end){
  if(g.room){
    let dir=end.clone().sub(start),s=1
    for(let [axis,lo,hi] of [['x',-7.1,7.1],['y',.1,4.74],['z',-7.63,7.5]]){
      if(dir[axis])s=min(s,((dir[axis]>0?hi:lo)-start[axis])/dir[axis])
    }
-   let stop=start.clone().addScaledVector(dir,clamp(s))
-   if(s<1)burst(stop,0xb9ad96,.62)
-   return stop
+   return {end:start.clone().addScaledVector(dir,clamp(s)),contact:s<1}
  }
  let {hit,t}=trace(start,end,0)
- if(!hit)return end
- let a=start.clone().lerp(end,t)
- damageBuilding(g,hit,a,amount)
- return a
+ let ground=end.y<.12&&start.y>.12?(start.y-.12)/(start.y-end.y):1
+ if(ground<t)return {end:start.clone().lerp(end,ground),contact:true}
+ return {end:start.clone().lerp(end,t),hit,contact:!!hit}
+}
+export function attackPath(g,kind='air',strength=0){
+ let p=g.p,heavy=kind==='uppercut',air=kind==='air',start=eye(p),dir=forward(p)
+ let dest=target(g,heavy?5:air?95+35*strength:3.2,air?.86:.27)
+ let travel=air?86+42*strength:heavy?5:2.42
+ let line=dest?{end:aimAt(dest),contact:true}:surface(g,start,start.clone().addScaledVector(dir,travel))
+ if(dest)dir.copy(line.end).sub(start).normalize()
+ let palm=start.clone().add(V(cos(p.yaw)*.26,.06,sin(p.yaw)*.26)).addScaledVector(dir,min(.49,start.distanceTo(line.end)*.37))
+ return {...line,start,palm,dest,dir,strength}
 }
 export function action(g,kind,charge=0){
  let p=g.p
@@ -154,16 +172,16 @@ export function action(g,kind,charge=0){
  p.xp-=cost
  if(effort){p.stamina-=effort;p.restUntil=g.t+.82}
  p.action=kind;p.duration=p.swing=heavy?.57:air?.35+.19*strength:.295;p.hand=1-p.hand;g.cool=heavy?.8:air?.31+.41*strength:.26
- let start=eye(p),dest=target(g,heavy?5:air?95+35*strength:3.2,air?.86:.27),dir=forward(p),end
+ let {start,palm,dest,dir,end,hit,contact}=attackPath(g,kind,strength)
  if(dest){
-  end=aimAt(dest);dir.copy(end).sub(start).normalize()
   if(!air){p.yaw=Math.atan2(dir.x,-dir.z);p.face=p.yaw}
   damage(g,dest,heavy?109:air?38+Math.round(114*strength):29,dir)
- }else end=hitWall(g,start,start.clone().addScaledVector(dir,air?86+42*strength:heavy?5:2.42),air?29+Math.round(123*strength):heavy?126:5)
- let palm=start.clone().add(V(cos(p.yaw)*.26,.06,sin(p.yaw)*.26)).addScaledVector(dir,.49)
+ }else if(hit)damageBuilding(g,hit,end,air?29+Math.round(123*strength):heavy?126:5)
+ else if(contact)burst(end,0xb9ad96,.62)
  g.noise=1;g.noiseAt=start
  if(air){
-  sfx('air');flashLine(palm,end,0x98ffff,.148)
+  g.blastTrail={palm,end,strength,born:g.t,life:.48+.26*strength}
+  sfx('air');flashLine(palm,end,0x98ffff,.3+.15*strength)
   let len=palm.distanceTo(end)
   for(let i=0;i<5;i++)ring(palm.clone().lerp(end,Math.sqrt(i/5)),dir,min(1.94,.59+i*.36+len*.002),i==0?0xf6fffd:0x5bcbef,.19+i*.068)
   g.shake=.066
@@ -243,7 +261,7 @@ function lift(g){
    let cost=o.kind==='aircraft'?24:12
    if(p.xp<cost){g.note('Lift needs '+cost+' XP');return}
    if(o.role==='civilian')offence(g,o,4)
-   else if(o.kind==='person'&&!o.pursuit&&!g.incident?.side)join(g,o.role==='police'?'criminal':'police')
+   else if(o.kind==='person')provoke(g,o)
    p.xp-=cost;p.held=o;o.held=true;o.spin=0;g.airFocus=null;sfx('lift');g.cool=.25
    g.note((o.name||o.role||'Object')+' held   /   Use Throw or Blast')
  }
@@ -322,13 +340,19 @@ function ringAt(g,o){if(g.t>g.nextRing){g.nextRing=g.t+.23;ring(o.pos,up,o.kind=
 
 function fight(g,o,dt){
  if(o.held||o.thrown)return
- if(o.pos.y>.19){
-   let floor=solidAt(o.pos.x,o.pos.z)?.h||.17
-   o.pos.y=max(floor,o.pos.y-dt*18)
- }
  let a=g.incident,p=g.p,dist=p.pos.distanceTo(o.pos),active=o.pursuit||a?.side
- let opponent=active&&hostile(g,o),goal=opponent?p.pos:o.home
+ let opponent=active&&hostile(g,o)&&(o.role!=='police'||stars(g)>0),goal=opponent?p.pos:o.home
  o.stun-=dt;o.cool-=dt;o.attack=max(0,o.attack-3*dt)
+ // One crew member takes to the air. A hit cuts the jets briefly.
+ o.thrust=o.jetpack&&o.hp>0&&o.stun<=0
+ if(o.thrust||o.pos.y>.19){
+   let ground=solidAt(o.pos.x,o.pos.z)?.h||.17
+   if(o.thrust){
+    const hover=5.2+sin(g.t*2.1+o.home.x)*.77
+    let y=max(ground+1.1,opponent?min(84,p.pos.y+hover):hover)
+    o.pos.y+=clamp((y-o.pos.y)*2.8,-10,13)*dt
+   }else o.pos.y=max(ground,o.pos.y-dt*(o.jetpack?7:18))
+ }
  if(o.hp<=0)return
  let d=horizontal(goal,o.pos),v=goal.clone().sub(o.pos).setY(0).normalize()
  let pace=opponent&&d>4.3?min(5.4,(d-4.2)*1.2):0
@@ -348,17 +372,26 @@ function fight(g,o,dt){
    }
  }
  if(d<2&&opponent)pace=-.89
+ let drift=0
+ if(o.thrust&&opponent){
+   // Keep a little distance in the sky and bank across the hero's view.
+   pace=clamp((d-9)*1.25,-4,10)
+   drift=3.6*sin(g.t*1.17+o.home.z)
+ }
  if(o.stun>0)pace=0
  o.face=turn(o.face,Math.atan2(v.x,-v.z),7,dt)
  v.multiplyScalar(pace*dt).addScaledVector(o.impulse,dt);o.impulse.multiplyScalar(Math.exp(-6*dt))
- if(!solidAt(o.pos.x+v.x,o.pos.z,.38))o.pos.x+=v.x
- if(!solidAt(o.pos.x,o.pos.z+v.z,.38))o.pos.z+=v.z
+ if(drift){v.x+=cos(o.face)*drift*dt;v.z+=sin(o.face)*drift*dt}
+ let bx=solidAt(o.pos.x+v.x,o.pos.z,.38)
+ if(!bx||o.thrust&&o.pos.y>bx.h+.65)o.pos.x+=v.x
+ let bz=solidAt(o.pos.x,o.pos.z+v.z,.38)
+ if(!bz||o.thrust&&o.pos.y>bz.h+.65)o.pos.z+=v.z
  o.move=clamp(abs(pace)/2);o.step+=dt*max(2,abs(pace)*2.4)
  if(opponent&&dist<31&&o.cool<=0&&o.stun<=0){
    let a=aimAt(o),b=eye(p)
    if(!trace(a,b).hit){
     o.attack=1;o.cool=1.42+rand()*.82
-    flashLine(a,b,o.role==='police'?blue:pink,.219);sfx('jab');hurt(g,dist<5?13:8,o)
+    flashLine(a,b,o.role==='police'?blue:pink,.219);sfx('jab');hurt(g,dist<5?3:2,o)
    }
  }
 }
@@ -442,15 +475,14 @@ export function tickStory(g,dt){
    }
    if(a.age>155&&!g.event&&!a.team.some(o=>o.held||o.thrown))closeCase(g,false)
  }
- if((g.heat>=1.75||g.morale< -42)&&g.t>g.nextPursuit&&g.pursuit.length<2&&!g.drive&&p.pos.y<12&&!a?.side){
-   g.nextPursuit=g.t+19;g.heat=max(g.heat,1)
+ if(stars(g)>0&&g.t>g.nextPursuit&&g.pursuit.length<2&&!g.drive&&p.pos.y<12&&!a?.side){
+   g.nextPursuit=g.t+19
    let X=nearest(p.pos.x)+6,Z=clamp(p.pos.z+22,-E,E)
    let o={kind:'person',spin:0,role:'police',pursuit:true,home:V(X,.16,Z),pos:V(X,.16,Z),face:0,step:0,move:0,skin:3,shirt:0x264982,attack:0,hp:94,cool:2.7,impulse:V(),stun:0}
-   g.pursuit.push(o);g.note('Police pursuit   /   Break away or take to the sky')
+   g.pursuit.push(o);g.note('Police pursuit   /   Stay out of trouble to lose stars')
  }
  for(let o of g.pursuit)fight(g,o,dt)
- g.pursuit=g.pursuit.filter(o=>o.held||o.thrown||o.hp>0&&o.pos.distanceTo(p.pos)<83&&g.heat>.2)
- if(!g.pursuit.length&&!a?.side)g.heat=max(0,g.heat-dt*(p.pos.y>35?.084:.019))
+ g.pursuit=g.pursuit.filter(o=>o.held||o.thrown||o.hp>0&&o.pos.distanceTo(p.pos)<83&&stars(g)>0)
  physics(g,dt);rare(g,dt)
 }
 export function drawStory(g){

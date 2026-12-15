@@ -242,6 +242,21 @@ export function setupActors(){
    b.pipe([s*.14,1.166,-.118],[s*.163,1.035,.021],.019,0x272d33)
  }
  pool('rucksack',mesh(b),48)
+ // Twin cowlings, shoulder harness, vented centre pack and lit exhausts.
+ b=new Batch()
+ b.box(0,.97,.207,.35,.46,.196,0x282e37)
+ for(let i=0;i<4;i++)b.box(0,1.07+i*.062,.316,.22,.028,.035,0x888e97)
+ for(let s of [-1,1]){
+   const x=s*.253,z=.25
+   b.pipe([.12*s,1.27,z],[.148*s,1.432,-.062],.038,0x232a39)
+   b.pipe([.148*s,1.432,-.062],[.135*s,1.11,-.132],.031,0x242d37)
+   b.pipe([x,.933,z],[x,1.451,z],.115,0x414959,0,12)
+   b.pipe([x,1.451,z],[x,1.534,z],.113,0xb4bdc4,0,12,.024)
+   b.pipe([x,.926,z],[x,.817,z],.085,0x151e2d,0,12,.121)
+   for(let h of [.84,.96,1.35])b.pipe([x,h,z],[x,h+.049,z],.119,h>1?0xe2492d:0xd3d5d6,0,12)
+   b.pipe([x,1.07,z],[x,1.265,z],.12,0xa4311f,0,12)
+ }
+ pool('jetpack',mesh(b),6)
  b=new Batch();form(b,white,[[-.429,.068,.072],[-.39,.077,.078],[-.17,.094,.112],[-.06,.097,.108],[.048,.085,.093]],9);pool('thigh',mesh(b),160)
  b=new Batch();form(b,white,[[-.39,.057,.063],[-.35,.072,.068],[-.128,.081,.083,.016],[-.048,.076,.078],[.043,.069,.072]],9);pool('calf',mesh(b),160)
  b=new Batch();form(b,0x242932,[[-.053,.066,.134,-.043],[-.034,.074,.133,-.05],[.017,.068,.117,-.041],[.059,.054,.058,.008]],10,.67)
@@ -257,27 +272,36 @@ export function shadow(x,y,z,size=1.72,w=size,rot=0){stamp('shade',x,y,z,0,rot,0
 export function person(o,t){
  let {pos,face=0,step=0,move=0,shirt=0x458ba0,skin=0,pants=0x222c3b,height=1,attack=0}=o
  const close=!!(o.held||o.thrown||camera.position.distanceToSquared(pos)<34*34)
- let down=!!o.down,air=o.held||o.thrown
+ let down=!!o.down,air=o.held||o.thrown,jet=o.thrust&&!air&&!down
  if(air||down){move=0;attack=0}
+ if(jet)move=0
  let spin=down?1.52:air?o.spin||0:o.stun>0?.23:0
  frame.position.copy(pos)
  frame.position.y+=down?.18:air?.83*(1-cos(spin)):abs(sin(step))*.04*move+.004*sin(t*2.6+(o.id||0))
  frame.scale.setScalar(height)
- frame.rotation.set(spin,-face+.042*sin(step)*move,air?sin(4*t)*.17:0,'YXZ');frame.updateMatrix()
+ frame.rotation.set(spin,-face+.042*sin(step)*move,air?sin(4*t)*.17:jet?.12*sin(1.17*t+o.home.z):0,'YXZ');frame.updateMatrix()
  let add=(id,x,y,z,c,r=0,rz=0)=>stamp(id,x,y,z,r,0,rz,c,1,1,1,true)
  add('torso',0,0,0,shirt);add((close?'nearFace':'head')+skin,0,0,0,white)
  if(close){
   if(o.id%4===0||o.role==='police')add('glasses',0,0,0,white)
   if(o.id%3!==1||o.kind!=='person')add('jacket',0,0,0,white)
-  if(o.id%3===1||o.role==='criminal')add('rucksack',0,0,0,white)
+  if(!o.jetpack&&(o.id%3===1||o.role==='criminal'))add('rucksack',0,0,0,white)
+ }
+ if(o.jetpack)add('jetpack',0,0,0,white)
+ if(jet)for(let s of [-1,1]){
+   let len=.36+.062*sin(t*29+s*2)
+   stamp('lamp',s*.253,.829-len,.265,-.07,0,0,0xff803c,.077,len,.077,true)
+   stamp('lamp',s*.253,.69,.25,0,0,0,0xffedbc,.093,.162,.089,true)
+   stamp('lamp',s*.253,1.32,.248,0,0,0,0x87f4ff,.123,.026,.123,true)
  }
  if(o.role==='police')add('badge',0,0,0,white)
  for(let s of [-1,1]){
     let a=sin(step)*.56*s*move,arm=-.8*a+.075+(s===1?attack*1.48:0)
     if(air){a=.33+s*.42*sin(t*5);arm=1.14+.49*sin(t*8+s)}
+    if(jet){a=.11+s*.24+.04*sin(t*3);arm+=.25}
     if(down){a=.045;arm=.04}
     if(close){
-      const bend=down?.06:air?.57:.065+max(0,s*cos(step))*.87*move
+      const bend=down?.06:air?.57:jet?.74+s*.19:.065+max(0,s*cos(step))*.87*move
       const thigh=a+bend*.49,calf=thigh-bend
       let knee=.871-.413*cos(thigh),kz=-.413*sin(thigh)
       add('thigh',s*.094,.871,0,pants,thigh)

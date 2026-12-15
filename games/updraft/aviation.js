@@ -1,3 +1,4 @@
+import {crime} from './law.js'
 import {T,V,Batch,scene,clamp,abs,min,max,hypot,sin,cos,tau,turn,glow} from './engine.js'
 import {buildings,trace} from './city.js'
 import {mesh as geometry} from './actors.js'
@@ -196,7 +197,7 @@ export function leaveAir(g,quiet=false){
 export function damageAir(g,o,amount,blame=true){
  if(o.disabled||o.hidden)return
  o.hp=max(0,o.hp-amount)
- if(blame){g.heat=min(5,g.heat+.68);g.morale=max(-100,g.morale-5)}
+ if(blame){crime(g);g.morale=max(-100,g.morale-5)}
  burst(o.pos,0xffa952,1.28);sfx('fracture',.79)
  if(o.hp>0){
    g.note(o.name+'   /   Hull '+Math.ceil(100*o.hp/o.maxHP)+'%',1.6)

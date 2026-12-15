@@ -51,6 +51,8 @@ export const padPaths={
  KeyR:'M5 18v-3l-2-4 2-2 3 2V5a2 2 0 0 1 4 0v5-6a2 2 0 0 1 4 0v6-4a2 2 0 0 1 4 0v7l-3 5v3H7v-3Zm1 0h11',
  KeyG:'M5 7l7-4 7 4v8l-7 4-7-4ZM5 7l7 4 7-4m-7 4v8M3 20h3m12 0h3',
  KeyT:'M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 0-16 0 8 8 0 0 0 16 0Z',
+ Gas:'M5 12l7-7 7 7M5 20l7-7 7 7',
+ Reverse:'M5 4l7 7 7-7M5 12l7 7 7-7',
  Brake:'M8 6v12m8-12v12M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0Z',
  Exit:'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5'
 }

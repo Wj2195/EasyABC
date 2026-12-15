@@ -1,3 +1,4 @@
+import {stars,starSeconds,coolWanted} from './law.js'
 import {createFleet,nearestAir,flightOffer,board,leaveAir,tickFleet} from './aviation.js'
 import {tickStructures,saveStructures,resetStructures,loadStructures} from './structures.js'
 import {cancelCharge} from './controls.js'
@@ -16,7 +17,7 @@ export function startingState(settings,notify,open,read=true){
  let data=read&&record()
  resetStructures()
  let g={settings,fleet:createFleet(),seat:null,note:notify,open,room:null,drive:null,ride:null,waypoint:null,event:null,incident:null,ghost:null,pursuit:[],fling:[],
-   shake:0,damage:0,reticle:0,t:0,cool:0,invul:4,heat:0,lastHit:-4,honk:0,trafficNoise:0,noise:0,
+   shake:0,damage:0,reticle:0,t:0,cool:0,invul:4,heat:0,clearIn:starSeconds,lastHit:-4,honk:0,trafficNoise:0,noise:0,
    nextRare:221,nextWeather:116,nextPursuit:0,ghostCooldown:-1,ghostUntil:0,whisper:0,vandal:0,nextRing:0,nextScuffle:0,nextCrime:0,
    hour:17.24,day:1,weather:'Clear',weatherLock:false,cash:42,bank:0,morale:0,fares:0,cases:0,saves:0,lastSave:0,lookTime:0,
    p:{pos:V(0,139,228),vel:V(),fly:true,grounded:false,guard:false,deflect:0,xp:100,stamina:100,restUntil:0,hunger:88,sleep:91,hp:100,yaw:.163,face:.163,pitch:.244,
@@ -29,12 +30,14 @@ export function startingState(settings,notify,open,read=true){
    save(){
      let p=g.p,position=g.room?g.room.door:p.pos
      const state={version:1,x:position.x,y:position.y,z:position.z,yaw:p.yaw,pitch:p.pitch,fly:!!g.seat||p.fly,hp:p.hp,hunger:p.hunger,sleep:p.sleep,xp:p.xp,stamina:p.stamina,structures:saveStructures()}
-     for(let k of ['cash','bank','morale','cases','fares','saves','hour','day','weather','heat'])state[k]=g[k]
+     for(let k of ['cash','bank','morale','cases','fares','saves','hour','day','weather','heat','clearIn'])state[k]=g[k]
      try{localStorage.setItem(saveID,JSON.stringify(state));g.lastSave=g.t;return true}catch{return false}
    }}
  if(data){
    let p=g.p
-   for(let k of ['cash','bank','morale','cases','fares','saves','hour','day','weather','heat'])if(data[k]!==undefined)g[k]=data[k]
+   for(let k of ['cash','bank','morale','cases','fares','saves','hour','day','weather','heat','clearIn'])if(data[k]!==undefined)g[k]=data[k]
+   g.heat=stars(g) // Convert fractional heat in older saves to its displayed star count.
+   g.clearIn=clamp(Number(g.clearIn)||starSeconds,.01,starSeconds)
    loadStructures(g,data.structures)
    for(let k of ['yaw','pitch','fly','hp','hunger','sleep','stamina','xp'])if(data[k]!==undefined)p[k]=data[k]
    p.pos.set(data.x,max(.17,data.y),data.z)
@@ -61,7 +64,7 @@ export function marker(g){
  if(g.incident)return {pos:g.incident.pos,label:g.incident.title,color:'#ffb476'}
 }
 function release(g){
- cancelCharge(g)
+ cancelCharge(g);g.blastTrail=null
  let p=g.p
  if(p.held){resetObject(p.held);p.held=null}
  p.guard=false;p.deflect=0;p.swing=0;p.vel.set(0,0,0)
@@ -237,6 +240,8 @@ export function tick(g,dt,k){
  for(let name of ['damage','reticle','invul','cool','noise'])g[name]=max(0,g[name]-dt)
  p.deflect=max(0,p.deflect-dt);p.swing=max(0,p.swing-dt)
  g.t+=dt;g.hour+=dt/60
+ coolWanted(g,dt)
+ if(g.blastTrail&&g.t-g.blastTrail.born>=g.blastTrail.life)g.blastTrail=null
  if(g.hour>=24){g.hour-=24;g.day++}
  if(!g.weatherLock&&g.t>g.nextWeather){
    let w=['Clear','Clear','Rain','Thunderstorm','Snow'].filter(w=>w!==g.weather)

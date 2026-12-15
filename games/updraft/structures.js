@@ -1,3 +1,4 @@
+import {crime,stars} from './law.js'
 import {T,V,scene,Batch,rng,abs,clamp,min,max,sin,cos,tau,hypot,canvas,texture,glow} from './engine.js'
 import {city,buildings,blocks,darken} from './city.js'
 import {crack,clearCracks,burst,ring} from './fx.js'
@@ -179,8 +180,9 @@ export function damageBuilding(g,b,at,amount,blame=true){
    g.lastBuilding=b;g.buildingUntil=g.t+3.3;sfx('fracture',min(1,amount/110))
    burst(b.source,0xb6aaa0,clamp(amount*.021,.41,2.5))
  }
+ if(blame&&g.t<g.vandal)crime(g,stars(g)?0:1)
  if(blame&&g.t>=g.vandal){
-   g.vandal=g.t+3;g.morale=max(-100,g.morale-2);g.heat=min(5,g.heat+.6)
+   g.vandal=g.t+3;g.morale=max(-100,g.morale-2);crime(g)
    g.note(b.burn?'Building on fire   /   −2 reputation':'Property damage   /   −2 reputation',2)
  }
  if(b.hp<=0)fail(g,b)

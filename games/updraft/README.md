@@ -2,7 +2,7 @@
 
 An original single-player 3D browser game set in Utropolis, from EasyABC Games.
 
-[Play Updraft 1.4](https://wj2195.github.io/EasyABC/games/updraft/?v=14)
+[Play Updraft 1.5](https://wj2195.github.io/EasyABC/games/updraft/?v=15)
 
 ## Start
 
@@ -25,11 +25,19 @@ Serve this folder with a static HTTP server and open its index. Use a current br
 |Hand combat and heavy impact|K and R|
 |Join police or crew|1 or 2|
 |Ride, enter, use, drive or leave|E|
-|Taxi brake|Space|
+|Taxi forward, reverse, steer, brake|W, S, A/D, Space|
 |Map, controls and pause|M, H and P|
 |Cursor capture|V|
 
 On touch screens, move with the stick and drag the scene to turn. Tap Boost once to turn it on or off. Tap Blast for a quick shot, or hold it and slide your thumb to aim. Release at 1.25 seconds for a full shockwave using 30 XP. The wave hits opponents and pushes loose objects in front of you. Tap the mission panel to face your destination. Tap the map to select a destination. Travel now jumps to the selected location. The map also lets you try a rare event immediately.
+
+## Driving and encounters
+
+Choose **Taxi shift** on the map, select **Travel now** and use **Drive taxi**. On a phone hold **Gas** and steer with the left stick. Use **Brake** to stop at the yellow pickup and drop-off rings. Hold **Reverse** to back up. The stick still controls speed when the pedals are released. A fare pays automatically at drop-off.
+
+Police need at least one active wanted star to fire at Kai. Negative reputation alone does not cause pursuit. Another crime restarts the timer. Each 20 seconds of gameplay without a new crime removes one star, including time in a taxi or near officers. The countdown saves with your progress. Ordinary hits cost 2 health, or 3 at close range.
+
+One member of each crew wears a jetpack. Watch for twin orange jets and a pilot who can follow you into the air. Hold **Blast** to see a moving guide and the predicted impact distance, then release. The path follows aim assistance and stops on surfaces. Quick taps also leave a fading trail.
 
 ## World
 

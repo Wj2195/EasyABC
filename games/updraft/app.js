@@ -133,7 +133,7 @@ async function launch(fresh=false){
 }
 function keys(){
  let h=(...k)=>k.some(a=>held.has(a))
- return {x:clamp(joystick.x+h('KeyD','ArrowRight')-h('KeyA','ArrowLeft'),-1,1),z:clamp(joystick.z+h('KeyW','ArrowUp')-h('KeyS','ArrowDown'),-1,1),
+ return {x:clamp(joystick.x+h('KeyD','ArrowRight')-h('KeyA','ArrowLeft'),-1,1),z:h('Gas','Reverse')?Number(h('Gas'))-Number(h('Reverse')):clamp(joystick.z+h('KeyW','ArrowUp')-h('KeyS','ArrowDown'),-1,1),
   boost:boosting||h('ShiftLeft','ShiftRight'),rise:h('Space'),down:h('KeyC','ControlLeft','ControlRight'),shield:h('mouse2','KeyQ'),jab:h('KeyK')}
 }
 function render(dt){
@@ -273,7 +273,7 @@ function touchBar(){
  clear();barMode=mode()
  let left=barMode==='city'?[['ShiftLeft','Boost'],['KeyF','Fly']]:barMode==='taxi'?[['ShiftLeft','Boost']]:[]
  let right=barMode==='city'?[['Space','Up'],['KeyC','Down'],['KeyG','Lift'],['KeyK','Fight'],['KeyQ','Shield'],['KeyR','Punch'],['KeyJ','Blast']]:
-  barMode==='taxi'?[['KeyT','Face'],['Brake','Brake']]:barMode==='inside'?[['Exit','Exit'],['KeyG','Lift'],['KeyK','Fight'],['KeyR','Punch'],['KeyJ','Blast']]:[['Exit','Leave']]
+  barMode==='taxi'?[['KeyT','Face'],['Reverse','Reverse'],['Gas','Gas'],['Brake','Brake']]:barMode==='inside'?[['Exit','Exit'],['KeyG','Lift'],['KeyK','Fight'],['KeyR','Punch'],['KeyJ','Blast']]:[['Exit','Leave']]
  $('touch').dataset.mode=barMode
  $('touchKeys').innerHTML=$('travelKeys').innerHTML=''
  buttonElements={}
@@ -353,10 +353,10 @@ const primary=(id,name)=>'<button class="primary" data-action="'+id+'">'+name+ic
 const row=(a,b)=>'<div class="row"><span>'+a+'</span>'+b+'</div>'
 const info='At 16, Kai learns to move objects with his mind. In Utropolis a police call can turn into a getaway job. What you do changes who comes after you.'
 function controls(){
- let a=[['Move','W A S D'],['Look / zoom','Mouse / wheel'],['Fly or land','F'],['Rise / descend','Space / C'],['Boost in view direction','Shift + W'],['Face objective','T'],['Ride, leave or use','E'],['Taxi brake','Space']]
+ let a=[['Move','W A S D'],['Look / zoom','Mouse / wheel'],['Fly or land','F'],['Rise / descend','Space / C'],['Boost in view direction','Shift + W'],['Face objective','T'],['Ride, leave or use','E'],['Taxi drive / steer','W S / A D'],['Taxi brake','Space']]
  let b=[['Blast or hold to charge','Click / J'],['Shield (hold)','Right click / Q'],['Lift / throw','G'],['Hand combat','K'],['Wall punch','R'],['Help police / crew','1 / 2'],['Map / pause','M / P'],['Free cursor','V']]
  if(touch){
-   a=[['Move','Left stick'],['Look around','Drag view'],['Fly or land','Fly / Land'],['Climb or descend','Up / Down'],['Toggle speed','Boost'],['Face target','Tap mission'],['Use or ride','Tap prompt'],['Map','Tap radar']]
+   a=[['Move','Left stick'],['Look around','Drag view'],['Fly or land','Fly / Land'],['Climb or descend','Up / Down'],['Toggle speed','Boost'],['Face target','Tap mission'],['Use or ride','Tap prompt'],['Map','Tap radar'],['Taxi pedals','Gas / Reverse / Brake']]
    b=[['Quick shot','Tap Blast'],['Shockwave','Hold + release'],['Protect yourself','Hold Shield'],['Move objects','Lift / Throw'],['Close combat','Fight'],['Heavy punch','Punch'],['Choose side','Police / Crew'],['Menu','Pause']]
  }
  let table=rows=>rows.map(([a,b])=>row(a,'<kbd>'+b+'</kbd>')).join('')
@@ -364,7 +364,9 @@ function controls(){
  '<div class="cols"><div><h3>Movement</h3>'+table(a)+'</div><div><h3>Powers & choices</h3>'+table(b)+'</div></div>'+
  '<h3>Flights over Utropolis</h3><p>Open the map, choose Helicopter or Airplane, then select Ride now. You can also fly within 19 metres and use the Ride prompt. Look around from your seat. Use Leave or press E or F to hover beside the aircraft.</p>'+
  '<h3>XP and stamina</h3><p>Normal flight and hovering are free. Boost and physical attacks spend stamina. A power punch spends both stamina and XP. Blast, Shield and Lift use XP. Rest between moves to recover. Completing a job also earns XP.</p>'+
- '<h3>First dispatch</h3><p>Face the orange marker, then boost toward it. Land nearby and pick a side. Police wear blue. The crew wears red. Tap Blast for a quick shot. Hold for 1.25 seconds and release for a shockwave that costs 30 XP. On desktop, hold the left mouse button or J. A small ring shows which target is in range.</p>'+
+ '<h3>Driving a taxi</h3><p>Choose Taxi shift on the map, travel there and use Drive taxi. Hold Gas and steer with the stick, or use W/S to drive and A/D to turn. Stop in each yellow ring using Brake or Space. Use Reverse to back up. End taxi shift leaves the car.</p>'+
+ '<h3>Wanted level</h3><p>Police pursue you from one star. A low reputation alone will never make them fire. Go 20 seconds without a new crime to lose a star. The countdown runs during play, including taxi trips.</p>'+
+ '<h3>First dispatch</h3><p>Face the orange marker, then boost toward it. Land nearby and pick a side. Police wear blue. The crew wears red. Look up for the jetpack runner. Tap Blast for a quick shot. Hold for 1.25 seconds and release for a shockwave that costs 30 XP. On desktop, hold the left mouse button or J. The moving line shows the path and distance while you aim. A glowing trail follows each shot.</p>'+
  '<p>Aim at a person, crate or passing car within 46 metres, or an aircraft within 92 metres. Use Lift once to hold and again to throw. A lift costs 12 XP, or 24 for aircraft, plus XP while holding. Harming a civilian lowers your reputation and attracts police.</p>'+
  '<p>Repeated blasts, heavy punches and thrown objects can damage buildings. Watch for flames, smoke and falling debris. Rain slows fires. A collapsed service building closes while it is rebuilt.</p>'+
  '<p>Walk to a marked entrance or a parked taxi to interact. Inside, use the counter to buy food, sleep or bank your cash. Rest and hunger fall over time. If you collapse, you lose up to $30 from your wallet.</p>'+
