@@ -157,7 +157,7 @@ function move(g,dt,x,z,k){
  let smoothing=p.fly?5.45:13
  p.vel.x=damp(p.vel.x,desired.x,smoothing,dt);p.vel.z=damp(p.vel.z,desired.z,smoothing,dt)
  p.vel.y=p.fly?damp(p.vel.y,desired.y,6.6,dt):max(-44,p.vel.y-dt*31.5)
- let oldY=pos.y
+ 
  let X=pos.x+dt*p.vel.x,Z=pos.z+dt*p.vel.z
  function can(x,z){let b=solidAt(x,z,.39);return !b||pos.y>=b.h-.023}
  if(can(X,pos.z))pos.x=X

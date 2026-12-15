@@ -1,3 +1,4 @@
+import {software} from './software.js'
 import {T,V,renderer,scene,camera,screen,setup,makeSky,lighting,U,clamp,abs,min,max,sin,cos,hypot} from './engine.js'
 import {makeCity,places,visibility,solidAt,district} from './city.js'
 import {initLife,drawLife,taxiHere} from './life.js'
@@ -68,7 +69,7 @@ async function launch(fresh=false){
  try{
   if(!started){
    await waitFrame()
-   setup();resize(true);makeSky();lighting(17.24,'Clear',2);let actor=makeBoy()
+   setup(software);resize(true);makeSky();lighting(17.24,'Clear',2);let actor=makeBoy()
    $('loadtxt').textContent='Building Utropolis'
    await waitFrame();makeCity();makeMap()
    $('loadtxt').textContent='Bringing the city to life'
@@ -86,7 +87,8 @@ async function launch(fresh=false){
   await waitFrame()
   $('cover').hidden=true;$('loading').hidden=true;$('hud').hidden=false
   running=true;busy=false;last=lastCheck=performance.now();frames=0
-  if(!touch&&!document.pointerLockElement)notify('Click to capture the mouse or drag to look around',4)
+  if(renderer.software)notify('Compatibility graphics   /   Enable WebGL 2 for full detail',4)
+  else if(!touch&&!document.pointerLockElement)notify('Click to capture the mouse or drag to look around',4)
   else if(touch)notify('Drag to look. Tap the mission to face it.',5)
   else notify('T to face your objective   /   M for the map   /   P to pause',4)
   requestAnimationFrame(loop)
@@ -252,7 +254,7 @@ function controls(){
 }
 function settings(){
  let check=(id,title)=>row(title,'<input aria-label="'+title+'" data-setting="'+id+'" type="checkbox" '+(cfg[id]?'checked':'')+'>')
- return row('Graphics','<select aria-label="Graphics" data-setting="graphics">'+['Auto','Low','High','Ultra'].map(v=>'<option '+(v===cfg.graphics?'selected':'')+'>'+v+'</option>').join('')+'</select>')+
+ return (renderer?.software?'<p>Compatibility graphics are active. Enable hardware acceleration and reload for full detail.</p>':'')+row('Graphics','<select aria-label="Graphics" data-setting="graphics">'+['Auto','Low','High','Ultra'].map(v=>'<option '+(v===cfg.graphics?'selected':'')+'>'+v+'</option>').join('')+'</select>')+
  row('Sound level','<input type="range" aria-label="Sound level" min="0" max="1" step=".05" value="'+cfg.volume+'" data-setting="volume">')+
  row('Look sensitivity','<input type="range" aria-label="Look sensitivity" min=".35" max="2" step=".05" value="'+cfg.look+'" data-setting="look">')+
  check('music','Ambient score')+check('shake','Camera shake')+check('flashes','Lightning flashes')+

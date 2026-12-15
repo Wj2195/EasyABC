@@ -11,8 +11,11 @@ export const U={}
 for(let [key,value] of Object.entries({time:0,day:1,wet:0,snow:0,gloom:0,storm:0,sunset:0,sun:V(.6,.3,-.6),light:V(1,.95,.9),sky:V(.2,.53,.8),haze:V(.8,.85,.9),distanceFog:.001,shadow:null,noiseTex:null,atlas:null})){ U[key]={value} }
 export const screen=document.getElementById('world')
 export let renderer
-export function setup(){
- renderer=new T.WebGLRenderer({canvas:screen,antialias:true,alpha:false,powerPreference:'high-performance'})
+export function setup(fallback){
+ const opts={antialias:true,alpha:false,powerPreference:'high-performance'}
+ let gl
+ try{gl=screen.getContext('webgl2',opts)}catch{}
+ renderer=gl?new T.WebGLRenderer({...opts,canvas:screen,context:gl}):fallback(screen)
  scene.fog=new T.FogExp2(0x9ab2c7,.001)
  scene.add(camera)
 }

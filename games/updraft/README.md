@@ -6,7 +6,7 @@ An original single-player 3D browser game set in Utropolis, from EasyABC Games.
 
 ## Start
 
-Serve this folder with a static HTTP server and open its index. A current WebGL 2 browser with DecompressionStream, Web Audio and ES modules is required. The game includes Three.js r180 and both typefaces locally. Audio is generated during play. Auto quality adapts to frame rate. On a phone, landscape mode gives the widest view.
+Serve this folder with a static HTTP server and open its index. Use a current browser with DecompressionStream, Web Audio and ES modules. WebGL 2 gives the best results. If it is unavailable, the game switches to a lower-resolution software renderer with reduced visual effects. The game includes Three.js r180 and both typefaces locally. Audio is generated during play. Auto quality adapts to frame rate. On a phone, landscape mode gives the widest view.
 
 ## Controls
 
