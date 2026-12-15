@@ -1,3 +1,4 @@
+import {heroes,heroOf} from './heroes.js'
 import {stars} from './law.js'
 import {camera,U,V,nearest,STEP as L,N,EDGE as E,clamp,mix,abs,sin,cos,tau,floor,min,max,hypot} from './engine.js'
 import {buildings,parks,places,trace,district,lamps} from './city.js'
@@ -117,7 +118,7 @@ function trajectory(g,line,preview){
  if(hidden){sx=w*.42;sy=h*.75}
  const age=preview?0:clamp((g.t-line.born)/line.life)
  const low=preview&&g.p.xp<9+Math.round(21*line.strength)
- const ink=low?gold:line.strength>=1?'#efffa3':cyan
+ const ink=low?gold:g.hero?heroOf(g).ink:line.strength>=1?'#efffa3':cyan
  const r=10+line.strength*3
  ctx.save()
  ctx.globalAlpha=1-age*age
@@ -154,6 +155,16 @@ function markWorld(g,m){
  let lock=aiming?aiming.dest:!g.drive&&!g.seat?target(g):null,dist=m?.pos.distanceTo(p.pos)
  ctx.clearRect(0,0,w,h)
  if(!g.room)optics(g)
+ if(g.party)for(const o of g.party.avatar.values()){
+   if(!o.visible)continue
+   let d=o.pos.distanceTo(p.pos),ink=heroes[o.hero].ink
+   let [x,y,behind]=project(o.pos.clone().add(V(0,2.35+min(d*.018,5),0)))
+   if(!behind&&x>16&&x<w-16&&y>24&&y<h-18){
+     label(clamp(x,76,w-76),y-8,o.id+' · '+Math.round(d)+' m',ink)
+     ctx.fillStyle='#051a25';ctx.fillRect(x-24,y+5,48,5)
+     ctx.fillStyle=ink;ctx.fillRect(x-23,y+6,46*clamp(o.hp/100),3)
+   }
+ }
  if(!g.drive&&!g.seat){
   let col=p.guard?'#77fff3':g.reticle>0?'#ffb887':'#ffffff'
   let x=w/2,y=h/2
@@ -224,7 +235,7 @@ function markWorld(g,m){
     if(d<48||o.model)label(x,y-17,o.jetpack?'JETPACK':o.role.toUpperCase(),col)
    }
    ctx.fillStyle='#091922d9';ctx.fillRect(x-15,y-2,30,6)
-   ctx.fillStyle=col;ctx.fillRect(x-14,y,28*clamp(o.hp/(o.role==='meteor'?188:100)),3)
+   ctx.fillStyle=col;ctx.fillRect(x-14,y,28*clamp(o.hp/(o.maxHp||(o.role==='meteor'?188:100))),3)
   }
   for(let a of places){
    let d=p.pos.distanceTo(a.door)
@@ -284,6 +295,7 @@ export function drawMap(g,large=false,focus=null){
  for(let o of g.fleet)if(!o.disabled&&!o.hidden)dot(o.pos,'#a1d6ff',o.plane?'P':'H',large?11:13)
  if(!large)for(let a of cabs)dot(a.pos,'#ffd15f','T',12)
  for(let a of places)dot(large?a:a.door,a.closed?'#8796a2':cyan,a.id==='fuel'?'F':a.letter,large?11:14)
+ if(g.party)for(let other of g.party.avatar.values())if(!other.room)dot(other.pos,heroes[other.hero].ink,heroes[other.hero].name[0],large?12:14)
  if(g.incident)dot(g.incident.pos,gold,'!',large?11:15)
  if(g.event)for(let o of g.event.targets)if(o.hp>0)dot(o.pos,'#ff625d','!',14)
  if(g.ghost)dot(g.ghost.position,'#d0bdff','?',13)
@@ -308,9 +320,11 @@ function prompts(g){
  }else if(g.waypoint){
   tag='Waypoint';title=g.waypoint.label;body=g.waypoint.air?'Fly close and use Ride to board.':'Follow the mint marker. Open the map to change course.'
  }else if(g.event){
-  tag='Emergency   /   '+Math.ceil(g.event.timer)+'s'
+  tag=(g.event.wave?'Wave '+g.event.wave:'Emergency')+'   /   '+Math.ceil(g.event.timer)+'s'
   title=g.event.type==='meteor'?'Meteor inbound':'Alien incursion'
-  body=g.event.type==='meteor'?'Fly up. Blast the meteor before impact.':'Bring down all three craft with air blasts.'
+  body=g.event.type==='meteor'?'Fly up. Blast the meteor before impact.':'Bring down all three craft with Blast.'
+ }else if(g.party&&!g.party.gone){
+  tag='Squad';title='Next wave';body='Regroup in '+Math.max(0,Math.ceil(-g.party.age))+' seconds.'
  }else if(a){
   tag=a.side?(a.side==='police'?'Police assist':'Crew job'):'City dispatch';title=a.title
   sides=!a.side&&p.pos.distanceTo(a.pos)<73
@@ -329,7 +343,9 @@ function prompts(g){
 }
 export function paint(g){
  let p=g.p
- text('area',g.room?g.room.title:district(p.pos))
+ text('area',g.party?heroOf(g).name+' · '+g.party.status:g.room?g.room.title:district(p.pos))
+ text('squadInfo',g.party?heroOf(g).name+' · '+g.party.status:'')
+ $('squadInfo').hidden=!g.party
  text('climate',clock(g.hour)+'  ·  '+g.weather)
  text('money','$'+g.cash)
  text('morale',(g.morale>=30?'Hero':g.morale<=-30?'Outlaw':'Rep')+' '+(g.morale>0?'+':'')+g.morale)

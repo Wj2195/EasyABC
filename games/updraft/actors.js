@@ -1,8 +1,10 @@
 import {T,V,scene,camera,Batch,U,texture,canvas,mix,damp,clamp,turn,max,min,abs,sin,cos,tau,glow} from './engine.js'
+import {heroes} from './heroes.js'
 const vec=V(), white=0xffffff,navy=0x1c2c40,graphite=0x28292b,silver=0xbfc4c8
 const boyMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.04})
-export async function makeBoy(){
- const response=await fetch('media/kai.bin')
+export async function makeBoy(index=0){
+ const hero=heroes[index]||heroes[0]
+ const response=await fetch('media/'+hero.file+'.bin')
  if(!response.ok)throw Error('Missing character model')
  const data=new DataView(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
  let i=0,word=()=>{i+=2;return data.getUint16(i-2,true)},v=()=>{i+=2;return data.getInt16(i-2,true)/16000}
@@ -23,7 +25,7 @@ export async function makeBoy(){
    if(parent)node.position.sub(pivots[parent])
    ;(bones[parent]||root).add(node)
  }
- let hands=[bones.lh,bones.rh],aura=hands.map(h=>{let x=glow(0x34fff6,.61,.68,h);x.position.y=-.066;return x})
+ let hands=[bones.lh,bones.rh],aura=hands.map(h=>{let x=glow(hero.color,.61,.68,h);x.position.y=-.066;return x})
  let phase=0,bank=0
  return {root,hands,update(p,dt,t){
    const fly=p.fly||!p.grounded,speed=Math.hypot(p.vel.x,p.vel.z)

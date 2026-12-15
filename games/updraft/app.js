@@ -1,3 +1,6 @@
+import {setupLobby,lobby} from './lobby.js'
+import {account,flush} from './account.js'
+import {heroes,heroOf} from './heroes.js'
 import {nearestAir,drawFleet} from './aviation.js'
 import {layout,pointAt,movement,landscape,beginCharge,cancelCharge,chargeAt,finishCharge,padIcon} from './controls.js'
 import {software} from './software.js'
@@ -8,14 +11,14 @@ import {beginActors,endActors,makeBoy,setupActors,shadow} from './actors.js'
 import {updateFX,setupFX} from './fx.js'
 import {occupants} from './interiors.js'
 import {sfx,soundOn,quiet,volume} from './sound.js'
-import {action,startEvent,join,ghostSite,clearStory} from './story.js'
-import {record,startingState,interact,fly,align,route,changeWeather,service,follow,tick,clock,when} from './play.js'
+import {squadWave,action,startEvent,join,ghostSite,clearStory} from './story.js'
+import {travel,startingState,interact,fly,align,route,changeWeather,service,follow,tick,clock,when} from './play.js'
 import {$,icon,drawMap,makeMap,initHUD,paint,sizeHUD,notify} from './hud.js'
 
 const defaults={volume:.6,music:true,look:1,graphics:'Auto',shake:true,flashes:!matchMedia('(prefers-reduced-motion: reduce)').matches}
 let prefs='easyabc.updraft.prefs',cfg={...defaults}
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(prefs)||'{}'))}catch{}
-let g,boy,running=false,busy=false,started=false,paused=false,screenName='',touch=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches)||new URLSearchParams(location.search).get('touch')==='1'
+let g,boy,models=[],running=false,busy=false,started=false,paused=false,screenName='',touch=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches)||new URLSearchParams(location.search).get('touch')==='1'
 let view=layout(innerWidth,innerHeight,touch),boosting=false,barMode='',fingerButtons=new Map(),buttonElements={}
 const root=$('stage')
 function syncView(){
@@ -36,9 +39,11 @@ let held=new Set(),drag=null,stick=null,joystick={x:0,z:0},last=0,stamp=0,lastCh
 const reduced=()=>cfg.graphics==='Low'||cfg.graphics==='Auto'&&ratio<=.76
 function persist(){try{localStorage.setItem(prefs,JSON.stringify(cfg))}catch{}}
 function updateCover(){
- let save=record()
- $('cta').textContent=save?'Continue':'Enter city'
- $('saveline').textContent=save?'Day '+save.day+'   /   $'+save.cash+'   /   Reputation '+save.morale:'Progress saves on this device'
+ let save=account.save
+ $('start').disabled=lobby.booting
+ $('cta').textContent=lobby.booting?'Loading…':account.id?'Play':'Sign in'
+ $('saveline').textContent=account.id?'@'+account.id+(save?'   /   Day '+save.day+'   /   $'+save.cash:'')+'   /   '+account.status:'Sign in to sync your progress'
+ if(running&&screenName==='pause'&&$('cloudState'))$('cloudState').textContent=account.status
  $('sound').innerHTML=icon(cfg.volume?'sound':'silent')
 }
 function resize(manual=false){
@@ -79,7 +84,7 @@ function clear(){
  document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('down'))
 }
 function resume(doLock=true){
- if(!running)return
+ if(!running||busy)return
  screenName='';$('menu').hidden=true;paused=false;clear();last=performance.now();lastCheck=last;frames=0
  soundOn(cfg.volume)
  if(doLock)lock()
@@ -98,8 +103,8 @@ function fail(e){
  let b=document.createElement('button');b.className='primary';b.textContent='Reload';b.onclick=()=>location.reload();x.appendChild(b)
 }
 const waitFrame=()=>new Promise(r=>requestAnimationFrame(r))
-async function launch(fresh=false){
- if(busy)return
+async function launch(fresh=false,party=null){
+ if(!account.id||busy||running||lobby.booting)return
  busy=true;paused=false;screenName='';$('menu').hidden=true;$('loading').hidden=false
  if(touch)landscape(document,window.screen).then(()=>resize())
  soundOn(cfg.volume);sfx('lift');lock()
@@ -111,11 +116,24 @@ async function launch(fresh=false){
    await waitFrame();makeCity();makeMap()
    $('loadtxt').textContent='Bringing the city to life'
    await waitFrame();initLife();setupActors();setupFX()
-   boy=await actor;started=true
+   models[0]=await actor;started=true
+  }
+  if(party&&models.length<4){
+   $('loadtxt').textContent='Assembling the squad'
+   const cast=await Promise.all([1,2,3].map(i=>makeBoy(i)))
+   models.push(...cast)
   }
   if(g)clearStory(g)
+  for(let m of models)m.root.visible=false
   g=startingState(cfg,notify,open,!fresh);g.touch=touch
-  if(fresh)g.save()
+  g.hero=party?.mine.hero||0;boy=models[g.hero]
+  if(party){
+    party.attach(g,models)
+    g.hour=17.24;g.weather='Clear';g.weatherLock=true
+    travel(g,V(-6+4*g.hero,0,88+g.hero*2),0,78)
+    squadWave(g);align(g)
+  }
+  if(fresh||!account.save)g.save()
   $('hud').classList.toggle('touch',touch);$('touch').hidden=!touch
   if(touch)touchBar()
   clear()
@@ -129,7 +147,7 @@ async function launch(fresh=false){
   else if(touch)notify('Drag to look. Hold Blast, then release.',4)
   else notify('T to face your objective   /   M for the map   /   P to pause',4)
   requestAnimationFrame(loop)
- }catch(e){fail(e)}
+ }catch(e){if(party)lobby.leave();fail(e)}
 }
 function keys(){
  let h=(...k)=>k.some(a=>held.has(a))
@@ -144,6 +162,7 @@ function render(dt){
  beginActors()
  boy.root.visible=!g.drive&&camera.position.distanceTo(g.p.pos.clone().add(V(0,1.16,0)))>.93
  boy.update(g.p,dt,g.t)
+ g.party?.frame(dt)
  drawFleet(g)
  if(g.room)occupants(g)
  else{
@@ -208,7 +227,8 @@ function look(dx,dy,coef){
 }
 addEventListener('keydown',e=>{
  if(e.metaKey||e.altKey||e.ctrlKey&&e.code!=='ControlLeft'&&e.code!=='ControlRight')return
- if(!running&&!screenName&&e.code==='Enter'&&!e.repeat&&!e.target.closest('button')){launch();return}
+ if(lobby.open)return
+ if(!running&&!screenName&&!lobby.booting&&!busy&&e.code==='Enter'&&!e.repeat&&!e.target.closest('button')){lobby.show();return}
  if(e.target.closest('input,select')&&e.code!=='Escape')return
  if(running&&!paused&&['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()
  if(!e.repeat)press(e.code)
@@ -217,7 +237,8 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{held.delete(e.code);if(e.code==='KeyJ')fire('keyboard')})
 addEventListener('blur',()=>{clear();if(running&&!paused)open('pause')})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){g.save();open('pause')}})
-addEventListener('pagehide',()=>{if(running)g.save()})
+addEventListener('pagehide',e=>{if(running)g.save();if(!e.persisted&&lobby.party)lobby.leave()})
+addEventListener('online',()=>flush())
 addEventListener('resize',resize)
 window.visualViewport?.addEventListener('resize',resize)
 document.addEventListener('fullscreenchange',()=>requestAnimationFrame(()=>resize()))
@@ -362,6 +383,7 @@ function controls(){
  let table=rows=>rows.map(([a,b])=>row(a,'<kbd>'+b+'</kbd>')).join('')
  return '<p>'+info+'</p>'+(touch?'<p>Move with the left stick. Drag the city view to turn and tap the mission panel to face your target. Tap Boost to toggle fast movement. Hold Blast and slide your finger to aim, then lift it to fire. Tap the radar to travel.</p>':'')+
  '<div class="cols"><div><h3>Movement</h3>'+table(a)+'</div><div><h3>Powers & choices</h3>'+table(b)+'</div></div>'+
+ '<h3>Squad flight</h3><p>Sign in with your own player ID. Create a room and share its code, or enter a friend’s code. Each hero fills one place. Choose a hero and fly in. Work together to defeat the three alien ships and the meteor. Switch devices after Save &amp; exit to load your progress. City jobs, traffic and property damage are individual.</p>'+
  '<h3>Flights over Utropolis</h3><p>Open the map, choose Helicopter or Airplane, then select Ride now. You can also fly within 19 metres and use the Ride prompt. Look around from your seat. Use Leave or press E or F to hover beside the aircraft.</p>'+
  '<h3>XP and stamina</h3><p>Normal flight and hovering are free. Boost and physical attacks spend stamina. A power punch spends both stamina and XP. Blast, Shield and Lift use XP. Rest between moves to recover. Completing a job also earns XP.</p>'+
  '<h3>Driving a taxi</h3><p>Choose Taxi shift on the map, travel there and use Drive taxi. Hold Gas and steer with the stick, or use W/S to drive and A/D to turn. Stop in each yellow ring using Brake or Space. Use Reverse to back up. End taxi shift leaves the car.</p>'+
@@ -370,7 +392,7 @@ function controls(){
  '<p>Aim at a person, crate or passing car within 46 metres, or an aircraft within 92 metres. Use Lift once to hold and again to throw. A lift costs 12 XP, or 24 for aircraft, plus XP while holding. Harming a civilian lowers your reputation and attracts police.</p>'+
  '<p>Repeated blasts, heavy punches and thrown objects can damage buildings. Watch for flames, smoke and falling debris. Rain slows fires. A collapsed service building closes while it is rebuilt.</p>'+
  '<p>Walk to a marked entrance or a parked taxi to interact. Inside, use the counter to buy food, sleep or bank your cash. Rest and hunger fall over time. If you collapse, you lose up to $30 from your wallet.</p>'+
- '<p class="muted">The game saves your location, time, money, reputation, needs and completed jobs in this browser. Unfinished trips and emergencies restart when you reload.</p>'+primary('close','Got it')
+ '<p class="muted">The game saves your location, time, money, reputation, needs and completed jobs to your player ID. Unfinished trips and emergencies restart when you reload.</p>'+primary('close','Got it')
 }
 function settings(){
  let check=(id,title)=>row(title,'<input aria-label="'+title+'" data-setting="'+id+'" type="checkbox" '+(cfg[id]?'checked':'')+'>')
@@ -383,9 +405,12 @@ function settings(){
  primary('close','Done')
 }
 function pause(){
- return '<p>Day '+g.day+'  /  '+clock(g.hour)+'  /  '+g.weather+'  /  '+(g.room?.name||district(g.p.pos))+'</p>'+
+ let group=g.party
+ return '<div class="saveTag">@'+account.id+' &nbsp; / &nbsp; <span id="cloudState">'+account.status+'</span></div>'+
+ (group?'<div class="invite"><span>Room</span><b>'+group.code+'</b><span>'+group.playing+' / 4</span></div><p>'+group.data.members.map(m=>heroes[m.hero].name+' · '+m.id).join(' &nbsp; / &nbsp; ')+'</p><p class="muted">Squad time continues while the menu is open.</p>':'')+
+ '<p>Day '+g.day+'  /  '+clock(g.hour)+'  /  '+g.weather+'  /  '+(g.room?.name||district(g.p.pos))+'</p>'+
  primary('resume','Resume')+(g.room?button('service',g.room.name,'Services','home'):button('map','City map','M','map'))+
- button('controls','Controls','H','controls')+button('settings','Settings','Weather & graphics','settings')+button('title','Save & exit','Title screen','save')+
+ button('controls','Controls','H','controls')+button('settings','Settings','Weather & graphics','settings')+button('title',account.conflict?'Load newer save':group?'Save & leave room':'Save & exit','Title screen','save')+
  '<p class="muted">'+g.cases+' cases closed &nbsp; · &nbsp; '+g.fares+' fares &nbsp; · &nbsp; '+g.saves+' emergencies stopped</p>'
 }
 function services(){
@@ -405,12 +430,12 @@ function mapPage(){
  if(q&&q.targets.some(x=>x.hp>0))list.unshift(['event',q.type==='meteor'?'Meteor':'Alien craft',q.targets.find(x=>x.hp>0).pos])
  if(!list.some(a=>a[0]===selection))selection=list[0][0]
  let cur=list.find(k=>k[0]===selection),air=flights.some(k=>k[0]===selection)
- let html='<div id="mapWrap"><div><canvas id="cityMap" aria-label="Map of Utropolis" width="790" height="790"></canvas><p class="muted">White arrow · Kai &nbsp; / &nbsp; Orange · Dispatch &nbsp; / &nbsp; Mint · Services &nbsp; / &nbsp; H · Helicopter &nbsp; / &nbsp; P · Plane</p></div>'+
+ let html='<div id="mapWrap"><div><canvas id="cityMap" aria-label="Map of Utropolis" width="790" height="790"></canvas><p class="muted">White arrow · You &nbsp; / &nbsp; Orange · Dispatch &nbsp; / &nbsp; Mint · Services &nbsp; / &nbsp; H · Helicopter &nbsp; / &nbsp; P · Plane</p></div>'+
  '<div><div id="destinations">'+list.map(([id,name,pos])=>plain('dest-'+id,name+'<small>'+Math.round(g.p.pos.distanceTo(pos))+' m</small>',id===selection)).join('')+'</div>'+
  (g.drive?'<p>End your shift to use fast travel. Your fare is marked in yellow.</p>':'<div class="mapTools"><button class="plain" data-action="pin">'+(air?'Track aircraft':'Set waypoint')+'</button><button class="plain on" id="travel" data-action="travel">'+(air?'Ride now':'Travel now')+' '+icon('arrow')+'</button></div>')+
  (g.waypoint?'<div class="btns">'+plain('remove','Clear waypoint')+'</div>':'')+
- '<h3>Rare encounters</h3><p class="muted">Events occur during play. Start one now to try it.</p>'+
- (g.event?'<p>Emergency active. Finish it to start another.</p>':g.drive?'<p>Available after this trip.</p>':'<div class="btns">'+plain('event-meteor','Meteor')+plain('event-alien','Alien attack')+plain('event-ghost','Ghost')+'</div>')+'</div></div>'+primary('resume','Back to city')
+ (g.party?'<h3>Squad</h3><p class="muted">Alien and meteor waves run automatically. Your teammates appear in their hero colours.</p>':'<h3>Rare encounters</h3><p class="muted">Events occur during play. Start one now to try it.</p>'+
+ (g.event?'<p>Emergency active. Finish it to start another.</p>':g.drive?'<p>Available after this trip.</p>':'<div class="btns">'+plain('event-meteor','Meteor')+plain('event-alien','Alien attack')+plain('event-ghost','Ghost')+'</div>'))+'</div></div>'+primary('resume','Back to city')
  $('content').innerHTML=html;drawMap(g,true,g.drive?g.ride.dest:cur[2])
  $('cityMap').onclick=e=>{
   const [u,v]=pointAt(view,e.target.getBoundingClientRect(),e)
@@ -426,10 +451,10 @@ function open(name){
  screenName=name
  $('menu').hidden=false;$('panel').className=name==='controls'?'big':name==='map'?'mapview':''
  $('panel').scrollTop=0
- $('heading').textContent=({settings:'Settings',pause:'Paused',controls:'How to play',map:'Utropolis',service:g?.room?.name,new:'Start over?'})[name]
+ $('heading').textContent=({settings:'Settings',pause:g?.party?'Squad menu':'Paused',controls:'How to play',map:'Utropolis',service:g?.room?.name,new:'Start over?'})[name]
  $('overline').textContent=name==='map'?'City map':name==='service'?'City services':'Updraft'
  if(name==='map'){selection=g.event?'event':g.incident?'crime':'taxi';mapPage()}
- else $('content').innerHTML=name==='settings'?settings():name==='controls'?controls():name==='pause'?pause():name==='service'?services():'<p>Starting a new game replaces your local progress.</p>'+button('fresh','New game')+primary('close','Keep my save')
+ else $('content').innerHTML=name==='settings'?settings():name==='controls'?controls():name==='pause'?pause():name==='service'?services():'<p>Starting a new game replaces your cloud progress.</p>'+button('fresh','New game')+primary('close','Keep my save')
 }
 $('content').oninput=e=>{
  let t=e.target,k=t.dataset.setting
@@ -439,14 +464,23 @@ $('content').oninput=e=>{
  if(k==='volume'){soundOn(cfg.volume);sfx('click')}
  persist();updateCover()
 }
-$('content').onclick=e=>{
+$('content').onclick=async e=>{
  let full=e.target.closest('button')?.dataset.action
  if(!full)return
  let [id,name]=full.split('-')
  if(id==='resume')resume()
  else if(id==='close')closePage()
  else if(id==='title'){
-  if(!g.save()){ $('overline').textContent='Save blocked by browser';return }
+  if(busy)return
+  busy=true
+  $('overline').textContent='Saving…'
+  if(!account.conflict)g.save()
+  const done=await flush()
+  if(!done&&!account.conflict){busy=false;$('overline').textContent='Offline · Reconnect and retry';return}
+  if(account.conflict&&!confirm('Another device saved a newer game. Discard this tab’s changes and load it?')){busy=false;return}
+  if(g.party)await lobby.leave()
+  busy=false
+  if(account.conflict){location.reload();return}
   if(g.room)service(g,'exit')
   if(touch){try{window.screen?.orientation?.unlock?.()}catch{}}
   running=false;paused=false;screenName='';$('menu').hidden=true;$('hud').hidden=true;$('cover').hidden=false
@@ -470,7 +504,7 @@ $('back').onclick=closePage;$('menu').onclick=e=>{if(e.target===$('menu'))closeP
 $('sound').onclick=()=>{cfg.volume=cfg.volume?0:.6;soundOn(cfg.volume);sfx('click');persist();updateCover()}
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(touch)await landscape(document,window.screen);else await document.documentElement.requestFullscreen()}catch{$('full').title='Fullscreen is unavailable in this browser'}}
 if(!document.fullscreenEnabled)$('full').hidden=true
-$('start').onclick=()=>launch()
+$('start').onclick=()=>{if(!busy&&!running&&!lobby.booting)lobby.show()}
 $('pause').onclick=()=>open('pause')
 $('map').onclick=$('mini').onclick=()=>open('map')
 $('use').onclick=()=>interact(g)
@@ -491,8 +525,5 @@ $('panel').addEventListener('touchmove',e=>{
  }
 },{passive:false})
 initHUD();updateCover()
-let restart=document.createElement('button');restart.id='restart';restart.innerHTML=icon('arrow')+'New game';restart.onclick=()=>open('new')
-document.querySelector('.secondary').appendChild(restart)
-function refreshNew(){restart.hidden=!record()}
-refreshNew()
-new MutationObserver(refreshNew).observe($('cover'),{attributes:true,attributeFilter:['hidden']})
+lobby.landscape=()=>{if(touch)landscape(document,window.screen).then(()=>resize())}
+setupLobby(launch,updateCover)

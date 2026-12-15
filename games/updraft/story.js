@@ -1,11 +1,11 @@
 import {crime,stars} from './law.js'
 import {clearFleet,damageAir,resetAir} from './aviation.js'
-import {damageBuilding} from './structures.js'
+import {damageBuilding,extinguish} from './structures.js'
 import {T,V,U,scene,camera,STEP as L,EDGE as E,nearest,clamp,mix,damp,turn,hypot,floor,max,min,abs,sin,cos,tau} from './engine.js'
 import {trace,solidAt,places,buildings} from './city.js'
 import {horizontal,items,people} from './life.js'
 import {person,car,light} from './actors.js'
-import {ring,burst,flashLine,meteor,alien,apparition,dispose} from './fx.js'
+import {ring,burst,flashLine,powerFX,meteor,alien,apparition,dispose} from './fx.js'
 import {sfx} from './sound.js'
 const rand=Math.random,up=V(0,1),pink=0xff5340,blue=0x439bfc,cyan=0x6efff0,amber=0xffbd63
 export const forward=p=>V(sin(p.yaw)*cos(p.pitch),-sin(p.pitch),-cos(p.yaw)*cos(p.pitch))
@@ -112,6 +112,10 @@ function provoke(g,o){
 }
 function damage(g,o,amt,vel){
  if(!o||o.hp<=0)return
+ if(o.teamTarget!=null&&g.party){
+   g.party.hit(o.teamTarget,amt)
+   g.reticle=.24;burst(aimAt(o),cyan,1.45);return
+ }
  if(o.kind==='aircraft'){damageAir(g,o,amt);return}
  if(o.role==='civilian'){
    g.lastCivilian=o;g.civilianUntil=g.t+3.7
@@ -159,6 +163,47 @@ export function attackPath(g,kind='air',strength=0){
  let palm=start.clone().add(V(cos(p.yaw)*.26,.06,sin(p.yaw)*.26)).addScaledVector(dir,min(.49,start.distanceTo(line.end)*.37))
  return {...line,start,palm,dest,dir,strength}
 }
+function elemental(g,kind,shot){
+ let {palm,end,strength,dir,dest,hit}=shot
+ const power=kind===1?51+105*strength:kind===2?46+104*strength:32+108*strength
+ if(dest)damage(g,dest,Math.round(power),dir)
+ if(hit&&kind!==3)damageBuilding(g,hit,end,Math.round(power*.88),true,kind===1)
+ powerFX(kind,palm,end,strength)
+ let targets=enemies(g).filter(o=>o!==dest)
+ if(kind===1){
+   let r=4.5+6.5*strength
+   for(let o of targets){
+    let to=aimAt(o),d=to.distanceTo(end)
+    if(d<r&&!trace(end.clone().addScaledVector(dir,-.12),to,.01).hit)
+      damage(g,o,Math.round(power*(.84-.41*d/r)),to.sub(end))
+   }
+ }else if(kind===2){
+   if(dest?.kind==='person')dest.stun=1.12+strength
+   let node=end
+   for(let i=0;i<2+Math.floor(2*strength);i++){
+    let next=targets.filter(o=>o.hp>0&&aimAt(o).distanceTo(node)<12+16*strength&&!trace(node,aimAt(o),0).hit)
+      .sort((a,b)=>a.pos.distanceTo(node)-b.pos.distanceTo(node))[0]
+    if(!next)break
+    let to=aimAt(next)
+    flashLine(node,to,0xdeb5ff,.65);ring(to,up,1.6,0xc4a7ff,.45)
+    damage(g,next,Math.round(power*(.78-.095*i)),to.clone().sub(node))
+    next.stun=1.21+strength;node=to
+    targets=targets.filter(o=>o!==next)
+   }
+ }else{
+   let r=8+strength*11
+   if(!g.room)extinguish(g,end,r)
+   for(let o of [dest,...targets]){
+    if(!o||o.hp<=0||o.pos.distanceTo(end)>r)continue
+    if(o!==dest){
+      if(trace(end.clone().addScaledVector(dir,-.08),aimAt(o),0).hit)continue
+      damage(g,o,Math.round(power*.58),dir)
+    }
+    if(o.impulse){o.impulse.copy(dir).setY(0).normalize().multiplyScalar(34+strength*44);o.stun=.92+strength}
+   }
+ }
+ g.shake=.076+strength*.15;g.noise=1.3
+}
 export function action(g,kind,charge=0){
  let p=g.p
  if(g.drive||g.seat||g.cool>0||g.charge)return
@@ -172,7 +217,14 @@ export function action(g,kind,charge=0){
  p.xp-=cost
  if(effort){p.stamina-=effort;p.restUntil=g.t+.82}
  p.action=kind;p.duration=p.swing=heavy?.57:air?.35+.19*strength:.295;p.hand=1-p.hand;g.cool=heavy?.8:air?.31+.41*strength:.26
- let {start,palm,dest,dir,end,hit,contact}=attackPath(g,kind,strength)
+ const shot=attackPath(g,kind,strength)
+ let {start,palm,dest,dir,end,hit,contact}=shot
+ if(air){
+   g.noiseAt=start
+   g.blastTrail={palm,end,strength,born:g.t,life:.48+.26*strength}
+   g.party?.cast(palm,end,strength)
+   if(g.hero)return elemental(g,g.hero,shot)
+ }
  if(dest){
   if(!air){p.yaw=Math.atan2(dir.x,-dir.z);p.face=p.yaw}
   damage(g,dest,heavy?109:air?38+Math.round(114*strength):29,dir)
@@ -180,10 +232,8 @@ export function action(g,kind,charge=0){
  else if(contact)burst(end,0xb9ad96,.62)
  g.noise=1;g.noiseAt=start
  if(air){
-  g.blastTrail={palm,end,strength,born:g.t,life:.48+.26*strength}
-  sfx('air');flashLine(palm,end,0x98ffff,.3+.15*strength)
+  powerFX(0,palm,end,strength)
   let len=palm.distanceTo(end)
-  for(let i=0;i<5;i++)ring(palm.clone().lerp(end,Math.sqrt(i/5)),dir,min(1.94,.59+i*.36+len*.002),i==0?0xf6fffd:0x5bcbef,.19+i*.068)
   g.shake=.066
   if(strength>=.35){
    // Expand from the selected target into a forward cone. An opaque wall stops the wave.
@@ -395,11 +445,11 @@ function fight(g,o,dt){
    }
  }
 }
-export function startEvent(g,type){
+export function startEvent(g,type,center=null){
  if(g.event)return
  if(type==='ghost'){g.ghostUntil=g.t+112;g.waypoint={pos:ghostSite,label:'Park apparition'};g.note('Strange lights at Central Park');return}
  let p=g.p.pos,targets=[],isRock=type==='meteor'
- let x=clamp(nearest(p.x),-E+106,E-106),z=clamp(nearest(p.z)-L,-E+106,E-106)
+ let x=center?.x??clamp(nearest(p.x),-E+106,E-106),z=center?.z??clamp(nearest(p.z)-L,-E+106,E-106)
  if(isRock){
    targets.push({role:type,hp:188,pos:V(x-27,284,z),model:meteor()})
  }else{
@@ -409,16 +459,48 @@ export function startEvent(g,type){
  for(let o of targets)o.model.position.copy(o.pos)
  g.waypoint=null;sfx('alarm');g.note(isRock?'Meteor inbound   /   Fly up and blast the core':'Sky breach   /   Drive off three alien craft')
 }
+// Shared waves run on server time. Joining late or changing the host does
+// not reset the targets, damage or remaining time.
+export function squadWave(g){
+ const squad=g.party
+ if(!squad)return
+ const {wave,hp}=squad.data,age=squad.age
+ if(g.event&&(squad.gone||g.event.wave!==wave)){
+   for(let o of g.event.targets)if(o.hp>0)dispose(o.model)
+   g.event=null
+ }
+ if(squad.gone)return
+ const wins=squad.mine.wins-squad.wins
+ if(wins>0){
+    squad.wins=squad.mine.wins
+    g.cash+=330*wins;g.morale=clamp(g.morale+25*wins,-100,100);g.saves+=wins;g.heat=0
+    g.pay(330*wins,25*wins,'Squad victory')
+ }
+ if(age<0||age>=180)return
+ if(!g.event){
+   startEvent(g,wave%2?'alien':'meteor',{x:0,z:0})
+   g.event.wave=wave
+   for(const [i,o] of g.event.targets.entries()){o.teamTarget=i;o.maxHp=wave%2?240:520}
+ }
+ g.event.timer=180-age;g.event.age=age
+ for(const [i,o] of g.event.targets.entries()){
+   if(o.hp>0&&!hp[i]){
+    burst(o.pos,amber,3);ring(o.pos,up,12,cyan);dispose(o.model)
+   }
+   o.hp=hp[i]
+ }
+}
 function rare(g,dt){
- if(!g.event&&g.t>g.nextRare&&!g.drive&&!g.seat)startEvent(g,rand()<.5?'alien':'meteor')
+ if(g.party)squadWave(g)
+ if(!g.party&&!g.event&&g.t>g.nextRare&&!g.drive&&!g.seat)startEvent(g,rand()<.5?'alien':'meteor')
  let e=g.event
  if(e){
-  e.timer-=dt;e.age+=dt
+  if(!e.wave){e.timer-=dt;e.age+=dt}
   let left=0
   for(let [i,o] of e.targets.entries()){
    if(o.hp<=0)continue
    left++
-   if(o.role==='meteor'){o.pos.y=2+282*clamp(e.timer/98);o.pos.x=e.x-27*clamp(e.timer/98);o.model.rotation.y=sin(e.age*.31)*.38}
+   if(o.role==='meteor'){o.pos.y=2+282*clamp(e.timer/(e.wave?180:98));o.pos.x=e.x-27*clamp(e.timer/(e.wave?180:98));o.model.rotation.y=sin(e.age*.31)*.38}
    else{
     o.pos.set(e.x+sin(e.age*.32+i)*8,71+12*i+sin(e.age*.43+i)*10,e.z+i*23+cos(e.age*.53)*9)
     o.model.rotation.y+=dt*1.74;o.model.rotation.z=sin(e.age+i)*.17
@@ -431,7 +513,7 @@ function rare(g,dt){
    }
    o.model.position.copy(o.pos)
   }
-  if(left===0||e.timer<=0){
+  if(!e.wave&&(left===0||e.timer<=0)){
     if(!left){
       g.cash+=330;g.morale=clamp(g.morale+25,-100,100);g.heat=0;g.saves++;g.pay(330,25,'City saved')
     }else{

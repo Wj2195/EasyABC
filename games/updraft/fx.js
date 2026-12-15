@@ -1,4 +1,5 @@
 import {T,V,scene,U,camera,tau,sin,cos,abs,min,max,clamp,glow,canvas,texture,rng} from './engine.js'
+import {heroes,heroOf} from './heroes.js'
 import {light} from './actors.js'
 import {lamps} from './city.js'
 import {sfx} from './sound.js'
@@ -54,6 +55,46 @@ export function flashLine(a,b,color,life=.21){
  let line=chain([a.clone(),b.clone()],color)
  fx.push({mesh:line,life,age:0,free:true,update(k){line.material.opacity=1-k}})
 }
+// A shot also plays on other squad members' screens.
+export function powerFX(id,a,b,charge,volume=1){
+ let dir=b.clone().sub(a).normalize(),color=heroes[id].color
+ if(id===1){
+  sfx('fireball',volume)
+  flashLine(a,b,0xffab4c,.42)
+  for(let i=0;i<6;i++){
+   let mesh=glow(i%2?0xff5011:0xffde68,.91+charge*1.9,.98)
+   mesh.position.copy(a)
+   fx.push({mesh,life:.33+i*.027,age:0,update(t){
+    mesh.position.lerpVectors(a,b,min(1,t*1.42))
+    mesh.position.y+=.19*sin(t*9+i)
+    mesh.material.opacity=1-t*t
+   }})
+  }
+  burst(b,0xff6a25,1.53+charge*2);ring(b,up,4+charge*6,0xffb364,.59)
+ }else if(id===2){
+  sfx('arc',volume)
+  for(let j=0;j<3;j++){
+   let last=a
+   for(let i=1;i<=11;i++){
+     let d=min(a.distanceTo(b)*.07,.46+charge*.65)
+     let point=a.clone().lerp(b,i/11)
+     if(i<11)point.add(V(rand()-.5,rand()-.5,rand()-.5).multiplyScalar(d*2))
+     flashLine(last,point,j===0?0xffffff:color,.19+j*.075)
+     last=point
+   }
+  }
+  burst(b,color,.87+charge)
+ }else if(id===3){
+  sfx('water',volume)
+  flashLine(a,b,color,.44)
+  for(let i=0;i<10;i++)ring(a.clone().lerp(b,i*.11),dir,(.49+.29*i)*(1+charge),i%2?color:0xc4faff,.3+i*.044)
+  burst(b,0x87e6ff,1.45+charge);ring(b,up,5+charge*8,color,.72)
+ }else{
+  sfx('air',volume);flashLine(a,b,0x98ffff,.3+.15*charge)
+  let len=a.distanceTo(b)
+  for(let i=0;i<5;i++)ring(a.clone().lerp(b,Math.sqrt(i/5)),dir,min(1.94,.59+i*.36+len*.002),i===0?0xf6fffd:0x5bcbef,.19+i*.068)
+ }
+}
 let crackMap
 export function clearCracks(owner){
  for(let i=marks.length-1;i>=0;i--){
@@ -96,6 +137,7 @@ export function updateFX(dt,g,boy){
  shield.position.copy(h).y+=1;shield.scale.set(1.22,1.39,1.22)
  shield.material.uniforms.pulse.value=clamp(p.deflect*2.3)
  for(let {hand,i,pts,line} of trails){
+   line.material.color.setHex(g.hero?heroOf(g).color:i?0x41e4fc:0xb8fffa)
    let head=boy.hands[hand].getWorldPosition(V()),stretch=clamp(speed/33)
    line.visible=boy.root.visible&&!!(p.fly||p.guard||p.held||p.swing>0)
    if(!line.visible)continue

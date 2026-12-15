@@ -1,12 +1,27 @@
 # Updraft
 
-An original single-player 3D browser game set in Utropolis, from EasyABC Games.
+An original solo and four-player co-op 3D browser game set in Utropolis, from EasyABC Games.
 
-[Play Updraft 1.5](https://wj2195.github.io/EasyABC/games/updraft/?v=15)
+[Play Updraft 1.6](https://wj2195.github.io/EasyABC/games/updraft/?v=16)
 
 ## Start
 
-Serve this folder with a static HTTP server and open its index. Use a current browser with DecompressionStream, Web Audio and ES modules. WebGL 2 gives the best results. If it is unavailable, the game switches to a lower-resolution software renderer with reduced visual effects. The game includes Three.js r180 and both typefaces locally. Audio is generated during play. Auto quality adapts to frame rate. Phones open in landscape. The game requests fullscreen and orientation lock when you enter the city. It rotates the game view itself if your browser keeps the display in portrait.
+Serve this folder over HTTPS or localhost and open its index. Use a current browser with DecompressionStream, Web Audio and ES modules. WebGL 2 gives the best results. If it is unavailable, the game switches to a lower-resolution software renderer with reduced visual effects. The game includes Three.js r180 and both typefaces locally. Audio is generated during play. Auto quality adapts to frame rate. Phones open in landscape. The game requests fullscreen and orientation lock when you enter the city. It rotates the game view itself if your browser keeps the display in portrait.
+
+## Accounts and squads
+
+Choose **Sign in** and then **Create ID** the first time. Choose a public player ID and a private password you can remember. No email is collected, so there is no password reset. Each browser tab has its own sign-in. Use the same ID on another device. If a previous local game exists, you can transfer it to a new account when prompted. Choose **Save & exit** and wait for the title before switching devices. If an older device tries to overwrite a newer save, reload to use the latest cloud version.
+
+For co-op, one player selects **Create room**. Share the eight-character code with up to three friends. Each friend signs into their own ID, enters the code and selects **Join room**. Pick an available hero and press **Fly as**. There is no ready check. Friends may join in flight. Everyone can keep playing if the creator leaves. Use **Save & leave room** to release the slot. A disconnected slot expires after 55 seconds.
+
+| Hero | Blast |
+|---|---|
+| Kai | The original force wave pushes loose objects and hits a forward cone. |
+| Ember | Fireballs detonate around the impact and ignite structures. |
+| Volt | Lightning jumps to nearby enemies and stuns them. |
+| Marin | Water repels enemies and extinguishes fires close to the impact. |
+
+The squad spawns over Central. Work together on three-minute alien and meteor waves. The server tracks shared targets, current health and wave wins. Every active player receives a victory reward. See your team on the map and use the orange emergency marker to regroup. Wave time continues in menus. Traffic, civilian encounters, building damage, street jobs and individual needs run locally. Solo keeps the original Kai campaign.
 
 ## Controls
 
@@ -43,7 +58,7 @@ One member of each crew wears a jetpack. Watch for twin orange jets and a pilot 
 
 The first incident is at the bank. Approach a pedestrian and stand still to talk. Local reactions change with your reputation. Help officers stop the crew in red, or take the crew's job and fight officers in blue. Reputation and police attention respond to your choices. Taxi trips pay when you stop in the marked zone. A yellow taxi is parked near the bank and another near Volt Station. Approach a marked entrance on foot and use the interaction button. Rest at Cloud Nine, eat at Daylight Market and keep money safe at Meridian Bank. Changing weather and the day cycle run automatically. Pause to change the time or weather. Look for a friendly apparition in Central Park after 9 pm.
 
-Completed progress, wallet, bank, stats and location are stored in localStorage on this device. Unfinished events and fares do not carry over. This release has a bounded island, procedural scenery, simulated traffic and four accessible interiors. The bridge and far mountains are scenery. The city saves damage and repairs in progress. A saved passenger returns in free flight near the last location.
+Completed progress, wallet, bank, stats and location are saved to your player ID. Pending changes are cached per ID on the device until synced. Unfinished events and fares do not carry over. This release has a bounded island, procedural scenery, simulated traffic and four accessible interiors. The bridge and far mountains are scenery. The city saves damage and repairs in progress. A saved passenger returns in free flight near the last location.
 
 ## Powers and stamina
 

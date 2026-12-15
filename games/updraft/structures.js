@@ -167,7 +167,16 @@ function lightFire(b){
  b.burn=max(b.burn||0,22)
  if(!b.fire)b.fire=plume(city)
 }
-export function damageBuilding(g,b,at,amount,blame=true){
+export function extinguish(g,pt,r){
+ let count=0
+ for(let b of active)if(!b.flattening&&b.burn>0&&b.hit.distanceTo(pt)<r){
+   b.burn=0;b.fire?.remove();b.fire=null;count++
+   burst(b.hit,0x95e3ff,1.47)
+ }
+ if(count){g.note('Fire extinguished');sfx('pay',.4)}
+ return count
+}
+export function damageBuilding(g,b,at,amount,blame=true,ignite=false){
  if(!b||b.flattening||!b.ranges||amount<=0)return
  let n=face(b,at)
  active.add(b)
@@ -175,7 +184,7 @@ export function damageBuilding(g,b,at,amount,blame=true){
  b.hp=max(0,b.hp-amount);b.repair=115
  b.source=b.hit.clone().addScaledVector(n,.89)
  mark(b,b.hit,n,amount)
- if(amount>=112||b.hp<b.strength*.62)lightFire(b)
+ if(ignite||amount>=112||b.hp<b.strength*.62)lightFire(b)
  if(b.hit.distanceTo(g.p.pos)<155){
    g.lastBuilding=b;g.buildingUntil=g.t+3.3;sfx('fracture',min(1,amount/110))
    burst(b.source,0xb6aaa0,clamp(amount*.021,.41,2.5))

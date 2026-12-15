@@ -1,3 +1,4 @@
+import {account,queueSave} from './account.js'
 import {stars,starSeconds,coolWanted} from './law.js'
 import {createFleet,nearestAir,flightOffer,board,leaveAir,tickFleet} from './aviation.js'
 import {tickStructures,saveStructures,resetStructures,loadStructures} from './structures.js'
@@ -12,7 +13,7 @@ import {ring,burst} from './fx.js'
 const saveID='easyabc.updraft.1'
 export const when=h=>h<5.8?'Night':h<11.7?'Morning':h<16?'Noon':h<19.2?'Evening':'Night'
 export const clock=h=>('0'+floor(h)).slice(-2)+':'+('0'+floor((h%1)*60)).slice(-2)
-export function record(){try{let s=JSON.parse(localStorage.getItem(saveID));return s?.version===1?s:null}catch{return null}}
+export function record(){if(account.id)return account.save;try{let s=JSON.parse(localStorage.getItem(saveID));return s?.version===1?s:null}catch{return null}}
 export function startingState(settings,notify,open,read=true){
  let data=read&&record()
  resetStructures()
@@ -31,6 +32,7 @@ export function startingState(settings,notify,open,read=true){
      let p=g.p,position=g.room?g.room.door:p.pos
      const state={version:1,x:position.x,y:position.y,z:position.z,yaw:p.yaw,pitch:p.pitch,fly:!!g.seat||p.fly,hp:p.hp,hunger:p.hunger,sleep:p.sleep,xp:p.xp,stamina:p.stamina,structures:saveStructures()}
      for(let k of ['cash','bank','morale','cases','fares','saves','hour','day','weather','heat','clearIn'])state[k]=g[k]
+     if(account.id){g.lastSave=g.t;return queueSave(state)}
      try{localStorage.setItem(saveID,JSON.stringify(state));g.lastSave=g.t;return true}catch{return false}
    }}
  if(data){

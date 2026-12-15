@@ -1,0 +1,210 @@
+import {key,request,token} from './account.js'
+import {heroes} from './heroes.js'
+import {V,clamp} from './engine.js'
+import {car} from './actors.js'
+import {powerFX} from './fx.js'
+const topic=peer=>'realtime:updraft16-'+peer
+const round=n=>Math.round(n*100)/100
+const xyz=p=>p.toArray().map(round)
+const places=['','bank','rest','shop','fuel']
+const now=()=>performance.now()
+export function pose(g,seq,shot){
+ const p=g.p
+ return [seq,...xyz(p.pos),...xyz(p.vel),round(p.yaw),round(p.face),round(p.pitch),
+   +p.fly,+!!p.grounded,+!!p.guard,round(p.charge||0),round(p.hp),
+   places.indexOf(g.room?.id||''),+!!g.drive,+!!g.seat,round(p.swing||0),...shot]
+}
+export function validPose(q){
+ return Array.isArray(q)&&(q.length===19||q.length===27)&&Number.isSafeInteger(q[0])&&q[0]>=0&&
+   q.slice(1).every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)&&
+   q.slice(1,4).every(n=>Math.abs(n)<=1400)&&q.slice(4,7).every(n=>Math.abs(n)<350)&&
+   q[14]>=0&&q[14]<=101&&q[15]>=0&&q[15]<places.length&&
+   (q.length===19||q.slice(20,26).every(n=>Math.abs(n)<1600))
+}
+// A player writes to one private channel. Every other member subscribes
+// read-only. Reconnects get a fresh snapshot from the room's database lease.
+class Relay{
+ constructor(party){
+   this.party=party;this.ref=0;this.joins=new Map();this.retry=0;this.connect()
+ }
+ async connect(){
+   if(this.closed||!globalThis.WebSocket)return
+   let jwt
+   try{jwt=await token()}catch{return this.retryLater()}
+   if(this.closed)return
+   this.jwt=jwt
+   let ws=this.ws=new WebSocket('wss://rygtjnzccemtpkjellgs.supabase.co/realtime/v1/websocket?apikey='+key+'&vsn=1.0.0')
+   let limit=setTimeout(()=>ws.close(),10000)
+   ws.onopen=()=>{
+     clearTimeout(limit);this.watch()
+     this.heart=setInterval(async()=>{
+       if(this.owed)return ws.close()
+       this.owed=this.push('phoenix','heartbeat',{})
+       try{
+         const next=await token()
+         if(next!==this.jwt&&ws===this.ws){
+           this.jwt=next
+           for(const t of this.joins.keys())this.push(t,'access_token',{access_token:next})
+         }
+       }catch{ws.close()}
+     },20000)
+   }
+   ws.onmessage=e=>{
+    if(this.closed||ws!==this.ws||typeof e.data!=='string'||e.data.length>4096)return
+    let m
+    try{m=JSON.parse(e.data)}catch{return}
+    if(m?.topic==='phoenix'){if(m.ref===this.owed)this.owed=null;return}
+    let ch=this.joins.get(m?.topic)
+    if(!ch)return
+    if(m.event==='phx_reply'&&m.ref===ch.ref){
+      if(m.payload?.status==='ok'){ch.ready=true;this.retry=0}
+      else this.joins.delete(m.topic)
+    }else if(m.event==='phx_error'||m.event==='phx_close')this.joins.delete(m.topic)
+    else if(ch.ready&&m.event==='broadcast'&&m.payload?.event==='pose'){
+      this.party.receive(ch.peer,m.payload.payload?.q,true)
+    }
+   }
+   ws.onerror=()=>ws.close()
+   ws.onclose=()=>{clearTimeout(limit);clearInterval(this.heart);this.joins.clear();this.owed=null;this.retryLater()}
+ }
+ retryLater(){
+   if(!this.closed)this.reconnect=setTimeout(()=>this.connect(),Math.min(15000,1200*2**this.retry++))
+ }
+ push(t,event,payload,join=false){
+   if(this.ws?.readyState!==1)return
+   const ref=String(++this.ref),join_ref=join?ref:this.joins.get(t)?.ref||null
+   this.ws.send(JSON.stringify({topic:t,event,payload,ref,join_ref}))
+   return ref
+ }
+ watch(){
+   if(this.ws?.readyState!==1)return
+   let keep=new Set()
+   for(let {peer} of this.party.data.members){
+     const t=topic(peer);keep.add(t)
+     if(this.joins.has(t))continue
+     const ref=this.push(t,'phx_join',{config:{broadcast:{ack:false,self:false},presence:{enabled:false,key:''},postgres_changes:[],private:true},access_token:this.jwt},true)
+     this.joins.set(t,{ref,peer})
+   }
+   for(let t of this.joins.keys())if(!keep.has(t)){this.push(t,'phx_leave',{});this.joins.delete(t)}
+ }
+ get ready(){return this.joins.get(topic(this.party.peer))?.ready}
+ send(q){
+   if(this.ready&&this.ws.bufferedAmount<20000)this.push(topic(this.party.peer),'broadcast',{type:'broadcast',event:'pose',payload:{q}})
+ }
+ close(){this.closed=true;clearInterval(this.heart);clearTimeout(this.reconnect);this.ws?.close()}
+}
+export class Squad{
+ constructor(data,change){
+   this.peer=data.peer;this.change=change;this.avatar=new Map();this.seq=0;this.shot=[];this.casts=0
+   this.read(data);this.relay=new Relay(this)
+   this.next=now()+1000
+   this.timer=setInterval(()=>this.poll(),210)
+ }
+ get mine(){return this.data.members.find(m=>m.peer===this.peer)}
+ get age(){return this.data.age+(now()-this.received)/1000}
+ get code(){return this.data.code}
+ get playing(){return this.data.members.filter(m=>m.playing).length}
+ get status(){
+   if(this.gone)return 'Room closed'
+   if(now()-this.received>8500)return 'Reconnecting…'
+   return this.code+' · '+this.playing+'/4'
+ }
+ get slow(){
+   return !this.relay?.ready||this.data.members.some(m=>m.playing&&m.peer!==this.peer&&now()-(this.avatar.get(m.peer)?.lastWS||-9000)>1800)
+ }
+ read(data){
+   if(this.closed||data.stamp<this.data?.stamp)return
+   this.data=data;this.received=now()
+   for(let [id,o] of this.avatar)if(!data.members.find(m=>m.peer===id&&m.hero===o.hero))this.avatar.delete(id)
+   for(let m of data.members)if(m.peer!==this.peer&&m.playing&&m.pose)this.receive(m.peer,m.pose,false)
+   this.relay?.watch()
+   this.change(this)
+ }
+ async call(op,body={},keepalive=false){
+   let r=await request(op,{peer:this.peer,...body},keepalive)
+   if(r.gone){
+     this.gone=true;this.stop();this.change(this)
+     throw Error('Room expired. Create or join another room.')
+   }
+   if(!this.closed)this.read(r)
+ }
+ async poll(){
+   if(this.pending||this.closed||now()<this.next)return
+   this.pending=true
+   try{
+    await this.call('sync',this.g?{pose:this.pack()}:{});this.failures=0
+   }catch{
+    this.failures=(this.failures||0)+1
+    if(this.failures===3)this.change(this)
+   }finally{
+    this.next=now()+(this.failures?2300:!this.g?1800:this.slow&&this.playing>1?420:3200)
+    this.pending=false
+   }
+ }
+ pack(){
+   return pose(this.g,++this.seq,now()-this.shotAt<1550?this.shot:[])
+ }
+ attach(g,models){
+   this.g=g;this.models=models;this.wins=this.mine.wins;this.last=0;this.next=0;g.party=this
+   g.nextRare=Infinity
+   for(const model of models)model.root.visible=false
+ }
+ cast(a,b,strength){
+   this.shot=[++this.casts,...xyz(a),...xyz(b),round(strength)]
+   this.shotAt=now();this.relay.send(this.pack());this.next=0
+ }
+ hit(target,damage){
+   if(this.gone)return
+   this.call('hit',{wave:this.data.wave,target,damage:Math.round(damage),pose:this.pack()})
+    .catch(()=>this.g.note('Reconnecting to squad…',1))
+ }
+ receive(peer,q,live){
+   if(!validPose(q))return
+   let m=this.data.members.find(m=>m.peer===peer&&m.playing)
+   if(!m||peer===this.peer)return
+   let o=this.avatar.get(peer)
+   if(!o){
+     o={id:m.id,hero:m.hero,seq:-1,pos:V(q[1],q[2],q[3]),to:V(),vel:V(),strafe:0,hand:1,action:'air',duration:.54,shot:0}
+     this.avatar.set(peer,o)
+   }
+   if(live)o.lastWS=now()
+   if(q[0]<=o.seq)return
+   o.seq=q[0];o.at=now();o.to.set(q[1],q[2],q[3]);o.vel.set(q[4],q[5],q[6])
+   Object.assign(o,{yaw:q[7],face:q[8],pitch:q[9],fly:!!q[10],grounded:!!q[11],guard:!!q[12],charge:clamp(q[13]),hp:q[14],room:places[q[15]],car:!!q[16],seated:!!q[17],swing:clamp(q[18])})
+   if(q.length===27&&q[19]>o.shot){
+     o.shot=q[19];o.fx=q.slice(20);this.next=0
+   }
+ }
+ frame(dt){
+   const g=this.g
+   if(this.closed)return
+   if(now()-this.last>=134&&this.playing>1){this.relay.send(this.pack());this.last=now()}
+   for(let i=0;i<4;i++)if(i!==g.hero)this.models[i].root.visible=false
+   for(let o of this.avatar.values()){
+     if(o.hero===g.hero)continue
+     const model=this.models[o.hero],d=o.pos.distanceTo(o.to)
+     const lead=clamp((now()-o.at)/1000,0,.16)
+     const next=o.to.clone().addScaledVector(o.vel,lead)
+     if(d>16)o.pos.copy(next)
+     else o.pos.lerp(next,1-Math.exp(-dt*15))
+     o.visible=o.room===(g.room?.id||'')&&now()-o.at<16000
+     if(!o.visible)continue
+     if(o.car)car({pos:o.pos,face:o.face,type:'taxi',color:0xffb735},g.t)
+     else{model.root.visible=true;model.update(o,dt,g.t)}
+     if(o.fx){
+       let [x,y,z,a,b,c,f]=o.fx;o.fx=null
+       if(o.pos.distanceTo(g.p.pos)<220)powerFX(o.hero,V(x,y,z),V(a,b,c),clamp(f),.4)
+     }
+   }
+ }
+ stop(){
+   clearInterval(this.timer);this.closed=true;this.relay?.close()
+   if(this.models)for(let [i,b] of this.models.entries())if(i!==this.g.hero)b.root.visible=false
+   this.avatar.clear()
+ }
+ async leave(){
+   this.stop()
+   try{await request('leave',{peer:this.peer},true)}catch{}
+ }
+}
+
