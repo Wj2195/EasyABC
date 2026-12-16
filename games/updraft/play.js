@@ -214,10 +214,11 @@ export function service(g,op){
 }
 export function fly(g){
  if(g.seat)return leaveAir(g)
- if(g.room||g.drive||g.p.fly)return
- let p=g.p
- p.fly=true;p.grounded=false
- p.vel.y=max(p.vel.y,7.5);p.pos.y+=.29;ring(p.pos,V(0,1),3.89);sfx('lift')
+ const p=g.p
+ if(g.room||g.drive||p.hp<=0||p.captor||p.toss)return
+ p.fly=!p.fly;p.grounded=false
+ if(p.fly){p.vel.y=max(p.vel.y,7.5);p.pos.y+=.29;ring(p.pos,V(0,1),3.89);sfx('lift')}
+ else{p.vel.y=min(-3,p.vel.y);g.note('Descending   /   Tap Fly to hover',2)}
 }
 function move(g,dt,x,z,k){
  const p=g.p,pos=p.pos,launch=k.rise,down=k.down

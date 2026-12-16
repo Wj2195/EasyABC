@@ -15,7 +15,7 @@ import {updateFX,setupFX} from './fx.js'
 import {occupants} from './interiors.js'
 import {sfx,soundOn,quiet,volume} from './sound.js'
 import {resetObject,squadWave,action,startEvent,join,ghostSite,clearStory} from './story.js'
-import {battleSpawn,startBattle,travel,startingState,interact,align,route,changeWeather,service,follow,tick,clock,when} from './play.js'
+import {battleSpawn,startBattle,fly,travel,startingState,interact,align,route,changeWeather,service,follow,tick,clock,when} from './play.js'
 import {$,icon,drawMap,makeMap,initHUD,paint,sizeHUD,notify} from './hud.js'
 
 const defaults={volume:.6,music:true,look:1,graphics:'Auto',shake:true,flashes:!matchMedia('(prefers-reduced-motion: reduce)').matches}
@@ -249,6 +249,7 @@ function press(code){
  }
  if(paused)return
  switch(code){
+  case 'Flight':fly(g);break
   case 'KeyF':action(g,'extra');break
   case 'KeyE':interact(g);break
   case 'KeyG':action(g,'skill');break
@@ -335,8 +336,8 @@ screen.addEventListener('wheel',e=>{if(running&&!paused)g.p.zoom=clamp(g.p.zoom*
 const mode=()=>g.seat?'aboard':g.drive?'taxi':g.room?'inside':'city'
 function touchBar(){
  clear();barMode=mode()
- let left=barMode==='city'?[['ShiftLeft','Boost'],['KeyF',heroOf(g).extra]]:barMode==='taxi'?[['ShiftLeft','Boost']]:[]
- let right=barMode==='city'?[['Space','Up'],['KeyC','Down'],['KeyG',heroOf(g).skill],['KeyK','Fight'],['KeyQ','Shield'],['KeyR','Punch'],['KeyJ','Blast']]:
+ let left=barMode==='city'?[['ShiftLeft','Boost'],['Flight',g.p.fly?'Land':'Fly']]:barMode==='taxi'?[['ShiftLeft','Boost']]:[]
+ let right=barMode==='city'?[['Space','Up'],['KeyC','Down'],['KeyG',heroOf(g).skill],['KeyF',heroOf(g).extra],['KeyQ','Shield'],['KeyR','Punch'],['KeyJ','Blast']]:
   barMode==='taxi'?[['KeyT','Face'],['Reverse','Reverse'],['Gas','Gas'],['Brake','Brake']]:barMode==='inside'?[['Exit','Exit'],['KeyG',heroOf(g).skill],['KeyK','Fight'],['KeyR','Punch'],['KeyJ','Blast']]:[['Exit','Leave']]
  if(g.party?.battle)left.push(['KeyT','Face'])
  $('touch').dataset.mode=barMode
@@ -396,6 +397,7 @@ function refreshPad(){
    const b=buttonElements[id]
    if(b&&b.lastElementChild.textContent!==text){b.lastElementChild.textContent=text;b.setAttribute('aria-label',text)}
  }
+ label('Flight',g.p.fly?'Land':'Fly')
  const extra=buttonElements.KeyF,hero=heroOf(g),back=g.p.anchor?.until>g.t
  const cooldown=Math.ceil((g.extraReady?.[g.hero]||0)-g.t)
  if(extra){
@@ -438,18 +440,18 @@ function controls(){
  let a=[['Move','W A S D'],['Look / zoom','Mouse / wheel'],['Fly / rise','Space'],['Descend / land','Hold C'],['Boost in view direction','Shift + W'],['Face objective','T'],['Ride, leave or use','E'],['Taxi drive / steer','W S / A D'],['Taxi brake','Space']]
  let b=[['Blast or hold to charge','Click / J'],['Shield (hold)','Right click / Q'],['Hero ability','G'],['Second power','F'],['Hand combat','K'],['Wall punch','R'],['Help police / crew','1 / 2'],['Map / pause','M / P'],['Free cursor','V'],['Solo hero / potions','X / B']]
  if(touch){
-   a=[['Move','Left stick'],['Look around','Drag view'],['Fly / rise','Up'],['Descend / land','Hold Down'],['Toggle speed','Boost'],['Face target','Tap mission'],['Use or ride','Tap prompt'],['Map','Tap radar'],['Taxi pedals','Gas / Reverse / Brake']]
-   b=[['Quick shot','Tap Blast'],['Charged sphere','Hold + release'],['Protect yourself','Hold Shield'],['Hero ability','Right side'],['Second power','Below Boost'],['Close combat','Fight'],['Heavy punch','Punch'],['Choose side','Police / Crew'],['Menu','Pause']]
+   a=[['Move','Left stick'],['Look around','Drag view'],['Fly / Land','Below Boost'],['Rise / descend','Up / Down'],['Toggle speed','Boost'],['Face target','Tap mission'],['Use or ride','Tap prompt'],['Map','Tap radar'],['Taxi pedals','Gas / Reverse / Brake']]
+   b=[['Quick shot','Tap Blast'],['Charged sphere','Hold + release'],['Protect yourself','Hold Shield'],['Hero ability','Next to Up'],['Second power','Below hero ability'],['Fight indoors','Fight'],['Heavy punch','Punch'],['Choose side','Police / Crew'],['Menu','Pause']]
  }
  let table=rows=>rows.map(([a,b])=>row(a,'<kbd>'+b+'</kbd>')).join('')
  return '<p>'+info+'</p>'+(touch?'<p>Move with the left stick. Drag the city view to turn and tap the mission panel to face your target. Tap Boost to toggle fast movement. Hold Blast or either power button, drag to aim and release to cast. Tap the radar to travel.</p>':'')+
  '<div class="cols"><div><h3>Movement</h3>'+table(a)+'</div><div><h3>Powers & choices</h3>'+table(b)+'</div></div>'+
  '<h3>Solo rivals</h3><p>Rivals can chase, dodge, raise shields and retreat behind buildings. During recovery they may blend in as pedestrians and disappear from radar. Walk with powers off to stay hidden yourself. Your status appears beside the weather. Downed rivals return after 13 seconds.</p>'+
  '<h3>Charged spheres</h3><p>Aim ahead of a moving target. Every shot travels straight after release, so moving, flying or ducking behind a wall can make it miss. Tap Blast for a quick shot. Hold for 1.25 seconds and release a slower sphere that reaches 240 metres in solo and co-op, or 130 metres in Battle. Buildings stop the shot. Raise your shield before impact.</p>'+
- '<h3>Hero abilities</h3><p>Use G for the first ability and F for the second. On mobile the second power sits below Boost. Use Up or Space to take off. Release to hover. Hold Down or C to land.</p>'+
+ '<h3>Hero abilities</h3><p>Use G for the first ability and F for the second. On mobile, tap Fly below Boost to take off. Tap Land to descend, or tap Fly again to hover. The second power sits directly below Lift, Nova, Dash or Tide. Hold Up or Down to change altitude.</p>'+
  heroes.map(h=>'<p><strong style="color:'+h.ink+'">'+h.name+' · '+h.ball+'</strong><br><b>'+h.skill+'</b> '+h.ability+'<br><b>'+h.extra+' · '+h.cost+' XP</b> '+h.detail+'</p>').join('')+
  '<h3>Hero switching and potions</h3><p>Choose Swap hero in solo or press X in flight. Your location, money and stats stay with you. Use your cash in either multiplayer mode. Tap Potions or press B to buy an instant refill or boost your maximum until you leave the room.</p>'+
- '<h3>Battle rooms</h3><p>Select Battle to fight up to three friends. Tap Face or press T to turn toward the nearest rival. Use Blast, Punch or Fight. Hold Shield to block and lower it to attack. After a knockout you respawn in four seconds with three seconds of protection. Tap the radar or press M to see scores. Menus leave you exposed.</p>'+
+ '<h3>Battle rooms</h3><p>Select Battle to fight up to three friends. Tap Face or press T to turn toward the nearest rival. Use Blast or Punch. Press K on a keyboard for a quick strike. Hold Shield to block and lower it to attack. After a knockout you respawn in four seconds with three seconds of protection. Tap the radar or press M to see scores. Menus leave you exposed.</p>'+
  '<h3>Squad flight</h3><p>Sign in with your own player ID. Create a room and share its code, or enter a friend’s code. Each hero fills one place. Choose a hero and fly in. In Co-op, work together to defeat the three alien ships and the meteor. Switch devices after Save &amp; exit to load your progress. City jobs, traffic and property damage are individual.</p>'+
  '<h3>Flights over Utropolis</h3><p>Open the map, choose Helicopter or Airplane, then select Ride now. You can also fly within 19 metres and use the Ride prompt. Look around from your seat. Use Leave or press E to hover beside the aircraft.</p>'+
  '<h3>XP and stamina</h3><p>Normal flight and hovering are free. Boost and physical attacks spend stamina. A power punch spends both stamina and XP. Blast, Shield and hero abilities use XP. Rest between moves to recover. Completing a job also earns XP.</p>'+

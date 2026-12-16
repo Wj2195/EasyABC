@@ -41,6 +41,7 @@ export function finishCharge(g,owner,time,callback){
  callback(g,'air',level)
 }
 export const padPaths={
+ Flight:'M12 3 4 13l8-4 8 4ZM5 20l7-4 7 4',
  Recall:'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',
  Volley:'M12 21V3m-3 4 3-4 3 4m-6 12L2 8l5 2M2 8v5m13 6 7-11-5 2m5-2v5',
  Surge:'M2 11h4l2-6 4 14 3-10 2 5h5M16 2l-2 4h5l-1 3',

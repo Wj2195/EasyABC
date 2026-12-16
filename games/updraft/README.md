@@ -2,7 +2,7 @@
 
 An original solo, co-op and four-player PvP 3D browser game set in Utropolis, from EasyABC Games.
 
-[Play Updraft 1.9](https://wj2195.github.io/EasyABC/games/updraft/?v=19)
+[Play Updraft 1.9.1](https://wj2195.github.io/EasyABC/games/updraft/?v=191)
 
 ## Start
 
@@ -31,7 +31,7 @@ In Co-op the squad spawns over Central. Work together on three-minute alien and 
 
 ## Battle
 
-Fight any of the other three heroes. Tap **Face** or press **T** to turn toward the nearest visible opponent once. Keep aiming as they move. Hold Blast for a more powerful hit. Fight and Punch work at close range. Hold Shield to block and lower it to attack. Press **M** or tap the radar for the live standings. Knockouts determine rank, with fewer outs breaking ties. Players respawn after four seconds with three seconds of protection. Scores last for this room visit. The room keeps running while menus are open.
+Fight any of the other three heroes. Tap **Face** or press **T** to turn toward the nearest visible opponent once. Keep aiming as they move. Hold Blast for a more powerful hit. Use Punch at close range or press K on a keyboard for a quick strike. Hold Shield to block and lower it to attack. Press **M** or tap the radar for the live standings. Knockouts determine rank, with fewer outs breaking ties. Players respawn after four seconds with three seconds of protection. Scores last for this room visit. The room keeps running while menus are open.
 
 Battle uses a separate city session for the fight. Jobs, civilians, vehicles and travel are available in solo and Co-op. Battle does not change solo health, wanted stars, structures or location. The player's cash carries over both ways.
 
@@ -53,7 +53,7 @@ Earn cash in solo from jobs, cases and emergencies. Use **Save & exit**, then jo
 |Walk or fly|W A S D or arrows|
 |Take off or rise|Space or Up on mobile. Release to hover.|
 |Descend or land|Hold C or Down on mobile until you touch down.|
-|Second hero power|F or the button below Boost|
+|Second hero power|F|
 |Boost along the camera direction|Shift + W|
 |Face current marker or rival|T|
 |Solo hero picker|X|
@@ -70,7 +70,7 @@ Earn cash in solo from jobs, cases and emergencies. Use **Save & exit**, then jo
 |Map, controls and pause|M, H and P|
 |Cursor capture|V|
 
-On touch screens, move with the stick and drag the scene to turn. Tap Boost once to turn it on or off. Tap Blast for a quick shot. You can hold Blast or either power button, drag to aim and release to cast. Release at 1.25 seconds for a full sphere using 30 XP. Kai’s wave pushes loose objects in its path. Tap the mission panel to face your destination. Tap the map to select a destination. Travel now jumps to the selected location. The map also lets you try a rare event immediately.
+On touch screens, move with the stick and drag the scene to turn. Tap Boost once to turn it on or off. Tap **Fly** below Boost to take off or **Land** to descend. Tap Fly during descent to hover again. The second power appears under the first on the right. Kai has Recall under Lift, Ember has Volley under Nova, Volt has Surge under Dash and Marin has Mist under Tide. Tap Blast for a quick shot. You can hold Blast or either power button, drag to aim and release to cast. Release at 1.25 seconds for a full sphere using 30 XP. Kai’s wave pushes loose objects in its path. Tap the mission panel to face your destination. Tap the map to select a destination. Travel now jumps to the selected location. The map also lets you try a rare event immediately.
 
 ## Driving and encounters
 
