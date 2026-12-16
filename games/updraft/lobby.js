@@ -72,7 +72,7 @@ export function setupLobby(onPlay,refresh){
       '<span class="portrait"><img alt="" src="media/'+h.file+'.webp"></span><span class="castName">'+h.name+'</span><span class="castPower">'+h.power+'</span><span class="owner">'+owner+'</span></button>'
    }).join('')
    const hero=heroes[room.mine.hero]
-   el('powerDesc').innerHTML='<strong style="color:'+hero.ink+'">'+hero.skill+' · '+hero.ball+'</strong> '+hero.ability
+   el('powerDesc').innerHTML='<strong style="color:'+hero.ink+'">'+hero.skill+' · '+hero.extra+'</strong> '+hero.detail
    el('enterLabel').textContent='Fly as '+hero.name
  }
  function team(){

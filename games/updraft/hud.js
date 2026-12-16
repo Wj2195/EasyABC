@@ -1,10 +1,11 @@
+import {concealed} from './abilities.js'
 import {exposed} from './rivals.js'
 import {heroes,heroOf} from './heroes.js'
 import {stars} from './law.js'
 import {camera,U,V,nearest,STEP as L,N,EDGE as E,clamp,mix,abs,sin,cos,tau,floor,min,max,hypot} from './engine.js'
 import {buildings,parks,places,trace,district,lamps} from './city.js'
 import {cabs,taxiHere,horizontal} from './life.js'
-import {target,grabbable,aimAt,attackPath} from './story.js'
+import {target,grabbable,aimAt,attackPath,throwGuide} from './story.js'
 import {marker,when,clock,context} from './play.js'
 export const $=id=>document.getElementById(id)
 const paths={
@@ -26,7 +27,7 @@ const paths={
  star:'M12 2 14 9l8 3-8 3-2 7-2-7-8-3 8-3Z'
 }
 export const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(name==='pause'?4:1.75)+'" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[name]+'"/></svg>'
-const stats=[['hp','Health','#ff866b'],['xp','XP','#6bfaea'],['stamina','Stamina','#ffda72'],['hunger','Hunger','#ee9657'],['sleep','Rest','#b7afff']]
+const stats=[['hp','Health','#ff866b'],['xp','XP','#6bfaea'],['stamina','Stamina','#ffda72'],['sleep','Rest','#b7afff']]
 export function initHUD(){
  for(let id of ['pause','map','back','full'])$(id).innerHTML=icon(id)
  $('settings').innerHTML=icon('settings')+'Settings';$('guide').innerHTML=icon('controls')+'Controls'
@@ -121,7 +122,8 @@ function trajectory(g,line,preview){
  if(back||x<0||x>w||y<0||y>h)return
  if(hidden){sx=w*.42;sy=h*.75}
  const age=preview?0:clamp((g.t-line.born)/line.life)
- const low=preview&&g.p.xp<9+Math.round(21*line.strength)
+ const cost=line.kind==='lift'?(line.range===92?24:g.party?.battle?16:12):line.kind==='volley'?22:9+Math.round(21*line.strength)
+ const low=preview&&g.p.xp<cost
  const ink=low?gold:heroes[line.id??g.hero]?.ink||cyan
  const r=10+line.strength*3
  ctx.save()
@@ -148,7 +150,7 @@ function trajectory(g,line,preview){
  circle(ctx,x,y,size,null,ink,2)
  circle(ctx,x,y,2.4,ink)
  if(preview){
-   let name=line.dest?.bot?line.dest.name:line.dest?.jetpack?'JETPACK':line.dest?.role?.toUpperCase()||line.dest?.name||(line.hit?'WALL':line.contact?'IMPACT':'RANGE')
+   let name=line.dest?.disguised?'CIVILIAN':line.dest&&concealed(line.dest,g.t)?'CONTACT':line.dest?.peer?line.dest.id:line.dest?.bot?line.dest.name:line.dest?.jetpack?'JETPACK':line.dest?.role?.toUpperCase()||line.dest?.name||(line.hit?'WALL':line.contact?'IMPACT':'RANGE')
    let range=Math.round(line.start.distanceTo(line.end))
    let above=abs(x-w*.5)<85&&abs(y-h*.5)<54?min(y-29,h*.5-43):y-29
    label(clamp(x,77,w-77),above<18?y+31:above,name+'  ·  '+range+' m',ink)
@@ -156,12 +158,15 @@ function trajectory(g,line,preview){
  ctx.restore()
 }
 function markWorld(g,m){
- let p=g.p,aiming=g.charge&&!g.drive&&!g.seat?attackPath(g,'air',p.charge):null
+ let p=g.p,preview=g.aimSkill?.key
+ const aiming=g.charge&&!g.drive&&!g.seat?attackPath(g,'air',p.charge):
+   preview==='KeyF'&&g.hero===1?attackPath(g,'volley',.26):
+   preview==='KeyG'&&!g.hero&&!p.held?attackPath(g,'lift',.18):null
  let lock=aiming?aiming.dest:!g.drive&&!g.seat?target(g):null,dist=m?.pos.distanceTo(p.pos)
  ctx.clearRect(0,0,w,h)
  if(!g.room)optics(g)
  if(!g.room)for(const o of g.bots||[]){
-   if(o.hp<=0)continue
+   if(o.hp<=0||concealed(o,g.t))continue
    let d=o.pos.distanceTo(p.pos)
    if(d>160||trace(camera.position,aimAt(o)).hit)continue
    let [x,y,behind]=project(o.pos.clone().add(V(0,2.4+min(d*.023,4),0)))
@@ -173,7 +178,7 @@ function markWorld(g,m){
    if(o===lock)circle(ctx,x,y+17,4,null,ink,2)
  }
  if(g.party)for(const o of g.party.avatar.values()){
-   if(!o.visible)continue
+   if(!o.visible||concealed(o,g.t))continue
    let d=o.pos.distanceTo(p.pos),ink=heroes[o.hero].ink
    let [x,y,behind]=project(o.pos.clone().add(V(0,2.35+min(d*.018,5),0)))
    if(!behind&&x>16&&x<w-16&&y>24&&y<h-18){
@@ -200,14 +205,26 @@ function markWorld(g,m){
     ctx.lineWidth=3.5;ctx.strokeStyle=ink;ctx.stroke()
     label(x,y+41,p.xp<9+Math.round(p.charge*21)?'LOW XP':full?'RELEASE':Math.floor(p.charge*100)+'%',ink)
   }else if(p.guard)label(x,y+42,'SHIELD',cyan)
-  if(p.held)label(x,y+42,'THROW',cyan)
+  if(p.held){
+    const arc=throwGuide(g)
+    for(let i=1;i<arc.length;i++){
+      const [ax,ay,behind]=project(arc[i])
+      if(!behind)circle(ctx,ax,ay,i===arc.length-1?4.1:2.2,(i+Math.floor(g.t*10))%4?'#72ffe6':'white','#0a293e',1)
+    }
+    label(x,y+42,'THROW',cyan)
+  }
+  if(p.captor)label(x,y+62,'SHIELD TO ESCAPE',gold)
+  else if(p.mistUntil>g.t||p.surgeUntil>g.t||p.anchor?.until>g.t){
+    const left=Math.ceil(Math.max(p.mistUntil||0,p.surgeUntil||0,p.anchor?.until||0)-g.t)
+    label(x,y+65,(p.anchor?'RETURN':heroOf(g).extra.toUpperCase())+' · '+left+'s',heroOf(g).ink)
+  }
   let lift=!aiming&&!p.held&&grabbable(g)
   let picked=p.held||lift
-  if(picked){
-    let at=picked.kind==='person'?aimAt(picked):picked.pos
+  if(picked&&!concealed(picked,g.t)){
+    let at=aimAt(picked)
     let [sx,sy,back]=project(at)
     if(!back&&sx>0&&sx<w&&sy>0&&sy<h){
-      let title=picked.name||({crate:'Crate',car:'Car',police:'Police',criminal:picked.jetpack?'Jetpack':'Crew'})[picked.role||picked.kind]
+      let title=picked.name||picked.id||({crate:'Crate',car:'Car',police:'Police',criminal:picked.jetpack?'Jetpack':'Crew'})[picked.role||picked.kind]
       let help=p.held?'Throw':g.touch?'Lift':'G · Lift'
       let tag=title+'   /   '+help
       let rise=picked.kind==='aircraft'?42:picked.kind==='person'?35:26
@@ -323,8 +340,8 @@ export function drawMap(g,large=false,focus=null){
  if(!g.party?.battle)for(let o of g.fleet)if(!o.disabled&&!o.hidden)dot(o.pos,'#a1d6ff',o.plane?'P':'H',large?11:13)
  if(!large)for(let a of cabs)dot(a.pos,'#ffd15f','T',12)
  for(let a of places)dot(large?a:a.door,a.closed?'#8796a2':cyan,a.id==='fuel'?'F':a.letter,large?11:14)
- for(let b of g.bots||[])if(b.hp>0)dot(b.pos,heroes[b.hero].ink,heroes[b.hero].name[0],large?12:13)
- if(g.party)for(let other of g.party.avatar.values())if(!other.room&&(!g.party.battle||other.visible))dot(other.pos,heroes[other.hero].ink,heroes[other.hero].name[0],large?12:14)
+ for(let b of g.bots||[])if(b.hp>0&&!concealed(b,g.t))dot(b.pos,heroes[b.hero].ink,heroes[b.hero].name[0],large?12:13)
+ if(g.party)for(let other of g.party.avatar.values())if(!other.room&&!concealed(other,g.t)&&(!g.party.battle||other.visible))dot(other.pos,heroes[other.hero].ink,heroes[other.hero].name[0],large?12:14)
  if(g.incident)dot(g.incident.pos,gold,'!',large?11:15)
  if(g.event)for(let o of g.event.targets)if(o.hp>0)dot(o.pos,'#ff625d','!',14)
  if(g.ghost)dot(g.ghost.position,'#d0bdff','?',13)
@@ -346,7 +363,7 @@ function prompts(g){
   title=group.gone?'Room closed':!p.hp?'Respawn · '+Math.ceil(group.respawn)+'s':group.playing<2?'Waiting for rivals':lead.kos?lead.id+' · '+lead.kos+' KO'+(lead.kos===1?'':'s'):'Free for all'
   body=group.gone?'Leave from the menu.':group.playing<2?'Share code '+group.code:(g.touch?'Tap Face to aim.':'T to face a rival.')+' Earn KOs to take the lead.'
  }else if(g.seat){
-  tag='Aboard   /   '+g.seat.code;title=g.seat.name;body=g.touch?'Drag to look around. Tap Leave to fly.':'Look around. Press E or F to fly.'
+  tag='Aboard   /   '+g.seat.code;title=g.seat.name;body=g.touch?'Drag to look around. Tap Leave to fly.':'Look around. Press E to fly.'
  }else if(b){
   tag='Indoors';title=b.name;body=b.about+' Walk to the glass doors to leave.'
  }else if(g.drive){
@@ -370,12 +387,15 @@ function prompts(g){
  let c=context(g)
  $('use').hidden=!c||!!g.seat&&g.touch
  if(c)text('use',(g.touch?'':'E   ·   ')+c.label)
- let tips=g.seat?'Mouse|Look around|E|Leave aircraft|M|Map|P|Pause':g.drive?'W S|Drive|A D|Steer|Space|Brake|M|Map':g.room?'WASD|Walk|E|Use|G|Lift|Click|Blast|K|Fight|P|Pause':p.held?'G|Throw|WASD|Move|F|Flight|M|Map':p.pos.distanceTo(a?.pos||V(1e4))<44?'Click|Blast|Q|Shield|K|Fight|R|Punch|G|Lift|M|Map':p.fly?'WASD|Fly|Shift|Boost|Space|Rise|C|Lower|F|Land|M|Map':'WASD|Walk|F|Fly|G|Lift|Click|Blast|Q|Shield|M|Map'
- if(g.party?.battle)tips='T|Face|J|Blast|Q|Shield|K|Fight|R|Punch|B|Potions|M|Scores'
- if(!g.drive&&!g.seat&&!p.held){
-   let clock=Math.ceil((g.skillReady?.[g.hero]||0)-g.t)
-   let key='G|'+heroOf(g).skill+(clock>0?' '+clock+'s':'')
-   tips=tips.includes('G|Lift')?tips.replace('G|Lift',key):tips+'|'+key
+ let tips=g.seat?'Mouse|Look around|E|Leave aircraft|M|Map|P|Pause':g.drive?'W S|Drive|A D|Steer|Space|Brake|M|Map':''
+ if(!g.seat&&!g.drive){
+   const hero=heroOf(g)
+   const wait=Math.ceil((g.skillReady?.[g.hero]||0)-g.t),cd=Math.ceil((g.extraReady?.[g.hero]||0)-g.t)
+   const key='G|'+(p.held?'Throw':hero.skill+(wait>0?' '+wait+'s':''))
+   const extra='F|'+(p.anchor?'Return':hero.extra+(cd>0?' '+cd+'s':''))
+   if(g.room)tips='WASD|Walk|E|Use|'+key+'|Click|Blast|K|Fight|P|Pause'
+   else tips=key+'|'+extra+'|Space|'+(p.fly?'Rise':'Fly')+'|C|Land|J|Blast|Q|Shield|'+
+      (g.party?.battle?'T|Face|B|Potions':'Shift|Boost|M|Map')
  }
  if(tips!==lastTips){
    lastTips=tips;$('tips').innerHTML=tips.split('|').map((s,i)=>i%2?'<span>'+s+'</span>':'<kbd>'+s+'</kbd>').join('')
@@ -386,7 +406,7 @@ export function paint(g){
  text('area',g.party?heroOf(g).name+' · '+g.party.status:g.room?g.room.title:district(p.pos))
  text('squadInfo',g.party?heroOf(g).name+' · '+g.party.status:'')
  $('squadInfo').hidden=!g.party
- const state=g.bots&&!g.room&&!g.seat&&!g.drive?(!exposed(g)?'Hidden':g.spotted?'Spotted':'Visible'):''
+ const state=p.mistUntil>g.t?'Mist':g.bots&&!g.room&&!g.seat&&!g.drive?(!exposed(g)?'Hidden':g.spotted?'Spotted':'Visible'):''
  text('climate',clock(g.hour)+' · '+g.weather+(state?' · '+state:''))
  $('climate').style.color=state==='Spotted'?'#ffb387':state==='Hidden'?'#8ffae0':''
  text('money','$'+g.cash)

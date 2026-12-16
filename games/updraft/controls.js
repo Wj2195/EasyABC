@@ -22,7 +22,7 @@ export async function landscape(doc,display){
 // from accidentally releasing a pressure wave.
 export const fullTime=1250
 export function beginCharge(g,owner,time){
- if(!g||g.seat||g.drive||g.charge||g.p.held)return false
+ if(!g||g.seat||g.drive||g.charge||g.p.held||g.p.captor||g.p.toss)return false
  g.charge={owner,since:time};g.p.charge=0
  return true
 }
@@ -41,7 +41,10 @@ export function finishCharge(g,owner,time,callback){
  callback(g,'air',level)
 }
 export const padPaths={
- KeyF:'M12 3 4 13l8-4 8 4ZM5 20l7-4 7 4',
+ Recall:'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',
+ Volley:'M12 21V3m-3 4 3-4 3 4m-6 12L2 8l5 2M2 8v5m13 6 7-11-5 2m5-2v5',
+ Surge:'M2 11h4l2-6 4 14 3-10 2 5h5M16 2l-2 4h5l-1 3',
+ Mist:'M2 7h14a2 2 0 1 0-2-2M5 11h15a2 2 0 1 1-2 2M2 15h10a2 2 0 1 1-2 2M6 20h2',
  Space:'M5 11l7-7 7 7M12 5v15',
  KeyC:'M5 13l7 7 7-7M12 19V4',
  ShiftLeft:'M3 17l6-5-6-5m8 10 6-5-6-5m7 10 5-5-5-5',

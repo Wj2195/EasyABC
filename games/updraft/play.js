@@ -1,4 +1,6 @@
-import {stepBalls} from './orbs.js'
+import {stepBalls,clearBalls} from './orbs.js'
+import {aimAt,eye} from './paths.js'
+import {clearPowers,controlled,dropHero,updatePowers,concealed,unmask} from './abilities.js'
 import {account,queueSave} from './account.js'
 import {stars,starSeconds,coolWanted} from './law.js'
 import {createFleet,nearestAir,flightOffer,board,leaveAir,tickFleet} from './aviation.js'
@@ -7,7 +9,7 @@ import {cancelCharge} from './controls.js'
 import {T,V,scene,camera,U,EDGE,nearest,mix,damp,turn,max,min,hypot,abs,cos,sin,floor,clamp} from './engine.js'
 import {trace,solidAt,places,district} from './city.js'
 import {sfx,mixSound} from './sound.js'
-import {resetObject,startIncident,startEvent,action,join,tickStory,clearStory,tickIndoor,forward,ghostSite,enemies} from './story.js'
+import {heldPeer,resetObject,startIncident,startEvent,action,join,tickStory,clearStory,tickIndoor,forward,ghostSite,enemies} from './story.js'
 import {traffic,taxiHere,horizontal,takeCab,leaveCab,driving,neighbour,talk} from './life.js'
 import {indoorCollision,showRoom,welcome,leaveInterior,updateTenants} from './interiors.js'
 import {ring,burst} from './fx.js'
@@ -22,7 +24,7 @@ export function startingState(settings,notify,open,read=true){
    shake:0,damage:0,reticle:0,t:0,cool:0,invul:4,heat:0,clearIn:starSeconds,lastHit:-4,honk:0,trafficNoise:0,noise:0,
    nextRare:221,nextWeather:116,nextPursuit:0,ghostCooldown:-1,ghostUntil:0,whisper:0,vandal:0,nextRing:0,nextScuffle:0,nextCrime:0,
    hour:17.24,day:1,weather:'Clear',weatherLock:false,cash:42,bank:0,morale:0,fares:0,cases:0,saves:0,lastSave:0,lookTime:0,
-   p:{max:{hp:100,xp:100,stamina:100},pos:V(0,139,228),vel:V(),fly:true,grounded:false,guard:false,deflect:0,xp:100,stamina:100,restUntil:0,hunger:88,sleep:91,hp:100,yaw:.163,face:.163,pitch:.244,
+   p:{max:{hp:100,xp:100,stamina:100},pos:V(0,139,228),vel:V(),fly:true,grounded:false,guard:false,deflect:0,xp:100,stamina:100,restUntil:0,sleep:91,hp:100,yaw:.163,face:.163,pitch:.244,
       strafe:0,zoom:1,held:null,swing:0,duration:.3,hand:0,action:''},
    pay(amount,rep,label){
      let award=amount>=300?60:amount>=80?35:20
@@ -33,7 +35,7 @@ export function startingState(settings,notify,open,read=true){
      // Battle positions, KOs and temporary stats stay in the room.
      if(g.campaign)return {...g.campaign,cash:g.cash}
      let p=g.p,position=g.room?g.room.door:p.pos
-     const state={version:1,x:position.x,y:position.y,z:position.z,yaw:p.yaw,pitch:p.pitch,fly:!!g.seat||p.fly,hp:p.hp,hunger:p.hunger,sleep:p.sleep,xp:p.xp,stamina:p.stamina,structures:saveStructures()}
+     const state={version:1,x:position.x,y:position.y,z:position.z,yaw:p.yaw,pitch:p.pitch,fly:!!g.seat||p.fly,hp:p.hp,sleep:p.sleep,xp:p.xp,stamina:p.stamina,structures:saveStructures()}
      for(let k of ['soloHero','cash','bank','morale','cases','fares','saves','hour','day','weather','heat','clearIn'])state[k]=g[k]
      for(let stat of ['hp','xp','stamina'])state[stat]=min(100,state[stat])
      return state
@@ -51,7 +53,7 @@ export function startingState(settings,notify,open,read=true){
    g.heat=stars(g) // Convert fractional heat in older saves to its displayed star count.
    g.clearIn=clamp(Number(g.clearIn)||starSeconds,.01,starSeconds)
    loadStructures(g,data.structures)
-   for(let k of ['yaw','pitch','fly','hp','hunger','sleep','stamina','xp'])if(data[k]!==undefined)p[k]=data[k]
+   for(let k of ['yaw','pitch','fly','hp','sleep','stamina','xp'])if(data[k]!==undefined)p[k]=data[k]
    p.pos.set(data.x,max(.17,data.y),data.z)
    p.face=p.yaw;p.grounded=!p.fly
    if(p.hp<=0)p.hp=85
@@ -76,12 +78,12 @@ export function startBattle(g){
  g.campaign=g.snapshot()
  resetStructures()
  g.event=g.ghost=g.incident=g.waypoint=null;g.heat=0
- g.p.hunger=g.p.sleep=100
+ g.p.sleep=100
  battleSpawn(g)
 }
 export function marker(g){
  if(g.party?.battle){
-   let p=g.p.pos,o=enemies(g).sort((a,b)=>a.pos.distanceToSquared(p)-b.pos.distanceToSquared(p))[0]
+   let p=g.p.pos,o=enemies(g).filter(r=>!concealed(r,g.t)&&!trace(eye(g.p),aimAt(r),.02).hit).sort((a,b)=>a.pos.distanceToSquared(p)-b.pos.distanceToSquared(p))[0]
    if(o)return {label:o.id,pos:o.pos,color:'#ff936c'}
    return
  }
@@ -96,8 +98,14 @@ export function marker(g){
  if(g.incident)return {pos:g.incident.pos,label:g.incident.title,color:'#ffb476'}
 }
 function release(g){
- cancelCharge(g);g.blastTrail=null
+ cancelCharge(g);clearBalls(g);g.sight=null;g.aimRange=null;g.lifting=null;clearPowers(g.p);dropHero(g,g.p);g.p.toss=null
  let p=g.p
+ g.revealUntil=0;g.spotted=0
+ for(const b of g.bots||[]){
+   if(b.target===p){b.target=null;b.think=0}
+   if(b.memory?.who===p){b.memory=null;b.route=null}
+   if(b.holding===p)b.holding=null
+ }
  if(p.held){resetObject(p.held);p.held=null}
  p.guard=false;p.deflect=0;p.swing=0;p.vel.set(0,0,0)
 }
@@ -136,12 +144,13 @@ export function align(g){
  if(!g.drive&&!g.waypoint&&!g.room&&(g.event||g.incident?.side)){
   let best=Infinity
   for(let o of enemies(g)){
-   if(g.event&&!o.model)continue
+   if(g.event&&!o.model||concealed(o,g.t))continue
    let d=g.p.pos.distanceTo(o.pos)
-   if(d<best&&!trace(g.p.pos.clone().add(V(0,1,0)),o.pos.clone().add(V(0,1,0))).hit){to=o.pos;best=d}
+   if(d<best&&!trace(g.p.pos.clone().add(V(0,1,0)),o.pos.clone().add(V(0,1,0))).hit){to=aimAt(o).sub(V(0,1.05,0));best=d}
   }
  }
  let v=to.clone().sub(g.p.pos)
+ g.aimRange=clamp(v.length(),3,240)
  g.p.yaw=Math.atan2(v.x,-v.z);g.p.pitch=clamp(Math.atan2(-v.y,hypot(v.x,v.z)),-1.17,1.18);g.lookTime=g.t
 }
 export function context(g){
@@ -160,6 +169,7 @@ export function context(g){
  if(!p.fly&&p.grounded&&p.vel.length()<2){let npc=neighbour(p.pos);if(npc)return {id:'talk',label:'Talk to '+npc.name,npc}}
 }
 export function interact(g){
+ if(g.p.captor||g.p.toss)return
  if(g.party?.battle)return align(g)
  let c=context(g)
  if(!c){g.note('Get close to a marked door or parked taxi');return}
@@ -188,7 +198,7 @@ export function service(g,op){
  if(op==='taxi'){let q=places[3].door.clone();travel(g,q);takeCab(g,taxiHere(q));return true}
  if(op==='sleep'){
   g.hour+=8;if(g.hour>=24){g.day++;g.hour-=24}
-  p.sleep=100;p.hp=p.max.hp;p.xp=p.max.xp;p.stamina=p.max.stamina;p.hunger=max(0,p.hunger-13);g.heat=0;g.pursuit=[];g.note('Well rested   /   '+clock(g.hour))
+  p.sleep=100;p.hp=p.max.hp;p.xp=p.max.xp;p.stamina=p.max.stamina;g.heat=0;g.pursuit=[];g.note('Well rested   /   '+clock(g.hour))
  }else if(op==='deposit'){
   if(!g.cash)return false
   let a=min(50,g.cash);g.bank+=a;g.cash-=a;g.note('Deposited $'+a)
@@ -196,19 +206,18 @@ export function service(g,op){
   if(!g.bank)return false
   let a=min(50,g.bank);g.cash+=a;g.bank-=a;g.note('Withdrew $'+a)
  }else{
-  let [cost,food,rest,health]={meal:[12,81,4,25],snack:[4,29,0,5],drink:[5,15,35,8],water:[0,8,0,0]}[op]
+  let [cost,energy,rest,health]={meal:[12,45,4,25],snack:[4,20,0,5],drink:[5,15,35,8],water:[0,8,0,0]}[op]
   if(cost>g.cash)return false
-  p.hunger=min(100,p.hunger+food);p.sleep=min(100,p.sleep+rest);p.hp=min(p.max.hp,p.hp+health);g.cash-=cost;g.note('Feeling better   /   Hunger '+Math.round(p.hunger)+'%')
+  p.stamina=min(p.max.stamina,p.stamina+energy);p.sleep=min(100,p.sleep+rest);p.hp=min(p.max.hp,p.hp+health);g.cash-=cost;g.note('Health '+Math.ceil(p.hp)+'   /   Stamina '+Math.ceil(p.stamina))
  }
  sfx('pay');g.save();return true
 }
 export function fly(g){
  if(g.seat)return leaveAir(g)
- if(g.room||g.drive)return
+ if(g.room||g.drive||g.p.fly)return
  let p=g.p
- p.fly=!p.fly;p.grounded=false
- if(p.fly){p.vel.y=max(p.vel.y,7.5);p.pos.y+=.29;ring(p.pos,V(0,1),3.89);sfx('lift')}
- else{p.vel.y=min(-3,p.vel.y);g.note('Descending   /   Fly again to hover',2)}
+ p.fly=true;p.grounded=false
+ p.vel.y=max(p.vel.y,7.5);p.pos.y+=.29;ring(p.pos,V(0,1),3.89);sfx('lift')
 }
 function move(g,dt,x,z,k){
  const p=g.p,pos=p.pos,launch=k.rise,down=k.down
@@ -236,7 +245,7 @@ function move(g,dt,x,z,k){
    p.stamina=max(0,p.stamina-dt*(p.fly?12:6))
    p.restUntil=g.t+.69
  }
- let strength=(p.sleep<16||p.hunger<16)?.64:1
+ let strength=(p.sleep<16?.64:1)*(p.surgeUntil>g.t?1.53:1)
  let speed=(p.fly?(boost?63:24):run)*strength*(p.guard?.56:1)
  let climb=(launch?1:0)-(down?1:0)
  let d=V(sin(p.yaw)*z+cos(p.yaw)*x,0,-cos(p.yaw)*z+sin(p.yaw)*x)
@@ -283,6 +292,7 @@ export function tick(g,dt,k){
    g.weather=w[floor(Math.random()*w.length)];g.nextWeather=g.t+85+Math.random()*105;g.note('Weather   /   '+g.weather)
  }
  g.shake=damp(g.shake,0,7,dt)
+ updatePowers(g,p)
  if(g.party?.battle&&p.hp<=0){
    stepBalls(g,dt)
    if(p.swing||p.guard||g.charge||p.vel.lengthSq())release(g)
@@ -293,41 +303,37 @@ export function tick(g,dt,k){
  if(p.xp<=3)p.drained=true
  p.guard=!!(k.shield&&!g.drive&&!g.seat&&!p.drained)
  if(!guarding&&p.guard)sfx('guard')
- stepBalls(g,dt)
+ if(p.guard||g.charge)unmask(p)
  if(g.t>p.restUntil)p.stamina=min(p.max.stamina,p.stamina+dt*(p.sleep<18?8:17))
  p.xp=clamp(p.xp+dt*((p.guard?-10:0)+(p.held?(p.held.kind==='aircraft'?-8:-4.2):0)+(!p.guard&&!p.held&&g.cool<=.09?13:0)),0,p.max.xp)
  if(g.party?.battle){
    if(guarding!==p.guard)g.party.guardChanged()
-   if(p.guard)g.liftedUntil=0
-   if(!p.guard&&g.liftedUntil>g.t){
-     p.pos.y=min(351,p.pos.y+dt*13);p.grounded=false;p.fly=true;p.vel.y=0
-     return
-   }
-   move(g,dt,k.x||0,k.z||0,k)
+   heldPeer(g)
+   if(!controlled(g,p,dt))move(g,dt,k.x||0,k.z||0,k)
+   stepBalls(g,dt)
    if(k.jab&&!g.charge)action(g,'jab')
    return
  }
  if(!g.room){
-   p.hunger=max(0,p.hunger-dt*(.107+(k.boost?.091:0)))
    p.sleep=max(0,p.sleep-dt*(.083+(p.fly?.042:0)))
-   if(p.hunger<1||p.sleep<1)p.hp=max(min(16,p.hp),p.hp-dt*.67)
-   else if(g.t-g.lastHit>9&&p.hunger>17&&p.sleep>12)p.hp=min(p.max.hp,p.hp+dt*1.75)
-   if((p.hunger<16||p.sleep<16)&&g.t>(g.warn||0)){g.warn=g.t+35;g.note(p.hunger<16?'Hungry   /   Visit Daylight Market':'Tired   /   Rest at Cloud Nine')}
+   if(p.sleep<1)p.hp=max(min(16,p.hp),p.hp-dt*.67)
+   else if(g.t-g.lastHit>9&&p.sleep>12)p.hp=min(p.max.hp,p.hp+dt*1.75)
+   if(p.sleep<16&&g.t>(g.warn||0)){g.warn=g.t+35;g.note('Tired   /   Rest at Cloud Nine')}
  }
- move(g,dt,k.x||0,k.z||0,k)
+ if(!controlled(g,p,dt))move(g,dt,k.x||0,k.z||0,k)
  if(g.room){
-   updateTenants(g,dt);tickIndoor(g,dt)
+   updateTenants(g,dt);tickIndoor(g,dt);stepBalls(g,dt)
    if(k.jab&&!g.charge)action(g,'jab')
  }else{
    tickFleet(g,dt);tickStructures(g,dt)
    traffic(g,dt)
    if(k.jab&&!g.charge)action(g,'jab')
-   tickStory(g,dt)
+   tickStory(g,dt);stepBalls(g,dt)
    if(g.waypoint&&g.waypoint.pos.distanceTo(p.pos)<5.5)g.waypoint=null
    if(p.hp<=0){
     let loss=min(g.cash,30)
     clearStory(g,false);g.event=g.ghost=g.incident=null;g.nextRare=g.t+220;g.nextCrime=g.t+24;g.fling=[]
-    g.heat=0;g.cash-=loss;p.hp=86;p.sleep=max(p.sleep,42);p.hunger=max(p.hunger,39)
+    g.heat=0;g.cash-=loss;p.hp=86;p.sleep=max(p.sleep,42)
     travel(g,places[2].door.clone().add(V(0,0,-2)))
     g.note('Recovered at Cloud Nine   /   −$'+loss+' medical fee',6);g.save()
    }
@@ -353,9 +359,10 @@ export function follow(g,dt){
  }
  camera.position.copy(goal)
  if(g.settings.shake&&g.shake>.01)camera.position.addScaledVector(V(Math.random()-.5,Math.random()-.5,Math.random()-.5),g.shake)
- camera.lookAt(g.seat?focus:focus.clone().addScaledVector(dir,span*1.54))
+ camera.lookAt(g.seat?focus:g.drive?focus.clone().addScaledVector(dir,span*1.54):eye(p).addScaledVector(dir,g.room?5:g.aimRange||45))
  camera.rotateZ(g.drive?0:-p.strafe*.028*clamp(spd/26))
  camera.fov=damp(camera.fov,(camera.aspect<1?68:57)+clamp(spd/61)*13,5,dt)
  camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ g.sight={at:p.pos.clone(),room:g.room,pitch:p.pitch,yaw:p.yaw,origin:camera.position.clone(),dir:camera.getWorldDirection(V())}
  mixSound(dt,g,spd,g.room?1e3:g.pursuit.length?12:g.incident?p.pos.distanceTo(g.incident.pos):1000)
 }

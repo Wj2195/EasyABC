@@ -181,7 +181,7 @@ export function board(g,o){
  g.seat=o;p.seated=true;p.guard=p.fly=p.grounded=false;p.swing=0;p.strafe=0;g.waypoint=null
  p.pitch=.21;p.yaw=o.face-1.07;g.lookTime=g.t
  sit(g,0);sfx('door')
- g.note('Riding '+o.name+'   /   '+(g.touch?'Tap Leave to fly':'E or F to leave'),3.5)
+ g.note('Riding '+o.name+'   /   '+(g.touch?'Tap Leave to fly':'E to leave'),3.5)
 }
 export function leaveAir(g,quiet=false){
  const o=g.seat
@@ -190,7 +190,7 @@ export function leaveAir(g,quiet=false){
  g.seat=null;p.seated=false;p.fly=true;p.grounded=false
  p.pos.copy(o.pos).addScaledVector(side(o),o.plane?15:9).add(V(0,4,0))
  p.vel.copy(o.direction).multiplyScalar(abs(o.speed)*.88)
- p.yaw=o.face-Math.PI/2;p.pitch=.32
+ p.yaw=o.face-Math.PI/2;p.pitch=Math.atan2(5.05,o.plane?15:9)
  g.airFocus=o;g.airUntil=g.t+3.25;g.lookTime=g.t
  if(!quiet){sfx('lift');g.note(g.hero?'Back in flight':'Hovering   /   '+(g.touch?'Tap Lift':'G to lift')+' the '+o.name.toLowerCase())}
 }

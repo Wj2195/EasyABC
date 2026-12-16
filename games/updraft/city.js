@@ -4,7 +4,7 @@ scene.add(city)
 const rand=rng(739116),pick=a=>a[floor(rand()*a.length)]
 export const places=[
  {id:'bank',name:'Meridian Bank',title:'Bank',action:'Open account',x:32,z:32,c:0x1f6565,sign:0,letter:'B',about:'Keep cash safe between rescues.'},
- {id:'shop',name:'Daylight Market',title:'Convenience store',action:'Shop',x:-32,z:32,c:0xaf4120,sign:1,letter:'S',about:'Buy a meal to restore your hunger bar.'},
+ {id:'shop',name:'Daylight Market',title:'Convenience store',action:'Shop',x:-32,z:32,c:0xaf4120,sign:1,letter:'S',about:'Meals restore health and stamina.'},
  {id:'rest',name:'Cloud Nine',title:'Rest room',action:'Rest',x:32,z:138,c:0x695477,sign:2,letter:'Z',about:'Sleep here to restore health, rest, XP and stamina.'},
  {id:'fuel',name:'Volt Station',title:'Petrol station',action:'Visit',x:-32,z:138,c:0xbe7228,sign:3,letter:'P',about:'Pick up a taxi shift or get a drink.'}
 ]

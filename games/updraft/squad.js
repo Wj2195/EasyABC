@@ -4,9 +4,10 @@ import {heroes} from './heroes.js'
 import {V,clamp} from './engine.js'
 import {car} from './actors.js'
 import {trace} from './city.js'
-import {launchBall,charged} from './orbs.js'
+import {launchBall,fan} from './orbs.js'
+import {eye,sweep} from './paths.js'
+import {catchHero,dropHero,extraFX,concealed} from './abilities.js'
 import {specialFX} from './fx.js'
-import {powerFX} from './fx.js'
 const topic=peer=>'realtime:updraft16-'+peer
 const round=n=>Math.round(n*100)/100
 const xyz=p=>p.toArray().map(round)
@@ -14,15 +15,18 @@ const places=['','bank','rest','shop','fuel']
 const now=()=>performance.now()
 export function pose(g,seq,shot){
  const p=g.p
+ // Keep the same 19/27-number wire format. Swing times are always under
+ // one second. Higher bits carry the current transient animation state.
+ const state=p.captor?2:p.mistUntil>g.t?4:p.surgeUntil>g.t?6:0
  return [seq,...xyz(p.pos),...xyz(p.vel),round(p.yaw),round(p.face),round(p.pitch),
    +p.fly,+!!p.grounded,+!!p.guard,round(p.charge||0),round(p.hp),
-   places.indexOf(g.room?.id||''),+!!g.drive,+!!g.seat,round(p.swing||0),...shot]
+   places.indexOf(g.room?.id||''),+!!g.drive,+!!g.seat,state+round(p.swing||0),...shot]
 }
 export function validPose(q){
  return Array.isArray(q)&&(q.length===19||q.length===27)&&Number.isSafeInteger(q[0])&&q[0]>=0&&
    q.slice(1).every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)&&
    q.slice(1,4).every(n=>Math.abs(n)<=1400)&&q.slice(4,7).every(n=>Math.abs(n)<350)&&
-   q[14]>=0&&q[14]<=150&&q[15]>=0&&q[15]<places.length&&
+   q[18]>=0&&q[18]<7&&q[14]>=0&&q[14]<=150&&q[15]>=0&&q[15]<places.length&&
    (q.length===19||q.slice(20,26).every(n=>Math.abs(n)<1600))
 }
 // A player writes to one private channel. Every other member subscribes
@@ -64,8 +68,10 @@ class Relay{
       if(m.payload?.status==='ok'){ch.ready=true;this.retry=0}
       else this.joins.delete(m.topic)
     }else if(m.event==='phx_error'||m.event==='phx_close')this.joins.delete(m.topic)
-    else if(ch.ready&&m.event==='broadcast'&&m.payload?.event==='pose'){
-      this.party.receive(ch.peer,m.payload.payload?.q,true)
+    else if(ch.ready&&m.event==='broadcast'){
+      const event=m.payload?.event,payload=m.payload?.payload
+      if(event==='pose')this.party.receive(ch.peer,payload?.q,true)
+      else if(event==='check'||event==='verdict')this.party.contact(ch.peer,event,payload)
     }
    }
    ws.onerror=()=>ws.close()
@@ -92,6 +98,9 @@ class Relay{
    for(let t of this.joins.keys())if(!keep.has(t)){this.push(t,'phx_leave',{});this.joins.delete(t)}
  }
  get ready(){return this.joins.get(topic(this.party.peer))?.ready}
+ message(event,payload){
+   if(this.ready)this.push(topic(this.party.peer),'broadcast',{type:'broadcast',event,payload})
+ }
  send(q){
    if(this.ready&&this.ws.bufferedAmount<20000)this.push(topic(this.party.peer),'broadcast',{type:'broadcast',event:'pose',payload:{q}})
  }
@@ -99,7 +108,7 @@ class Relay{
 }
 export class Squad{
  constructor(data,change){
-   this.peer=data.peer;this.change=change;this.avatar=new Map();this.seq=0;this.shot=[];this.casts=0
+   this.peer=data.peer;this.change=change;this.avatar=new Map();this.seq=0;this.shot=[];this.casts=0;this.checks=new Map();this.contactId=0
    this.read(data);this.relay=new Relay(this)
    this.next=now()+1000
    this.timer=setInterval(()=>this.poll(),210)
@@ -187,23 +196,59 @@ export class Squad{
    this.relay.send(this.pack())
    this.poll()
  }
- // Kai can lift one rival. Check room identity, both positions, recent use,
- // guard and sight before applying the local movement effect.
- liftFrom(o,from,to){
+ // A grip is addressed to one hero and is rechecked at the victim's
+ // live position. A shield breaks it without waiting for a server round trip.
+ liftFrom(o,from,to,code){
    const g=this.g,p=g.p
-   if(!this.battle||o.hero!==0||!o.hp||!p.hp||p.guard||this.safe>0||g.t<(o.liftReady||0))return
-   if(from.distanceTo(o.pos)>15||from.distanceTo(to)>47||trace(from,to,.01).hit)return
-   const candidates=[{id:this.peer,pos:p.pos},...[...this.avatar.values()].filter(r=>r.visible&&r!==o).map(r=>({id:r.peer,pos:r.pos}))]
-   const distance=r=>r.pos.clone().add(V(0,1,0)).distanceTo(to)
-   candidates.sort((a,b)=>distance(a)-distance(b))
-   if(candidates[0].id===this.peer&&distance(candidates[0])<4.5){
-     o.liftReady=g.t+7.5
-     g.liftedUntil=g.t+1.3
-     g.note('Force lift  ·  Shield to break free',1.3)
+   if(!this.battle||o.hero!==0||!o.hp||!p.hp||p.guard||this.safe>0)return
+   if(code===-6-g.hero&&p.captor===o&&to.distanceTo(from)<21&&from.distanceTo(eye(p))<15){
+     dropHero(g,p,to.clone().sub(from));this.guardChanged();return
    }
+   if(code!==-2-g.hero||g.t<(o.liftReady||0)||to.distanceTo(eye(p))>1.28)return
+   if(from.distanceTo(o.pos)>39||from.distanceTo(to)>47.2||trace(eye(o),eye(p),.04).hit)return
+   if(catchHero(g,p,o)){o.liftReady=g.t+7.5;this.guardChanged()}
  }
- async strike(o,kind,strength){
-   if(!this.battle||this.closed||!o?.peer||this.g.p.hp<=0)return
+ // On a live connection let the defender confirm that their local body
+ // still occupies the impact segment. A delayed pose alone cannot force a hit.
+ contact(peer,event,data){
+   if(!this.battle||!this.g||this.closed||data?.to!==this.peer||!Number.isSafeInteger(data.id))return
+   const o=this.avatar.get(peer)
+   if(!o)return
+   if(event==='verdict'){
+     const check=this.checks.get(data.id)
+     if(check?.peer===peer)check.done(data.hit===true)
+     return
+   }
+   const q=data.line
+   if(!Array.isArray(q)||q.length!==7||!q.every(n=>Number.isFinite(n)&&Math.abs(n)<1600))return
+   const p=this.g.p,a=V(...q.slice(0,3)),b=V(...q.slice(3,6)),r=q[6]
+   const ok=!!(p.hp>0&&o.hp>0&&!p.guard&&this.safe<=0&&
+     (r===16?eye(p).distanceTo(a)<=16&&!trace(a,eye(p),.01).hit:
+     r>=0&&r<=1.1&&a.distanceTo(b)<5&&sweep(a,b,[p],r)))
+   this.relay.message('verdict',{id:data.id,to:peer,hit:ok})
+ }
+ confirmHit(o,impact){
+   const id=++this.contactId,a=impact.end.clone()
+   const b=impact.zone?a.clone():a.clone().addScaledVector(impact.dir,3.1)
+   if(!impact.zone)a.addScaledVector(impact.dir,-.65)
+   const r=impact.zone?16:impact.radius
+   return new Promise(resolve=>{
+     const done=ok=>{clearTimeout(timer);this.checks.delete(id);resolve(ok)}
+     const timer=setTimeout(()=>{
+       // Older clients and interrupted connections fall back to the most
+       // recent pose. Never accept a frozen or disconnected target.
+       const ok=now()-o.at<1000&&o.visible&&!o.guard&&
+          (impact.zone?eye(o).distanceTo(a)<=16:!!sweep(a,b,[o],r))
+       done(ok)
+     },340)
+     this.checks.set(id,{peer:o.peer,done})
+     this.relay.message('check',{id,to:o.peer,line:[...xyz(a),...xyz(b),r]})
+   })
+ }
+ async strike(o,kind,strength,impact){
+   if(!this.battle||this.closed||!o?.peer||this.g.p.hp<=0||!o.hp||o.guard)return
+   if(impact&&this.relay.ready&&now()-o.lastWS<1400&&!await this.confirmHit(o,impact))return
+   if(this.closed||!this.g.p.hp||this.avatar.get(o.peer)!==o||!o.hp||now()-o.at>2300)return
    try{
      let r=await this.call('strike',{target:o.peer,kind,strength:round(strength),pose:this.pack()})
      if(this.closed)return
@@ -233,7 +278,10 @@ export class Squad{
    if(live)o.lastWS=now()
    if(q[0]<=o.seq)return
    o.seq=q[0];o.at=now();o.to.set(q[1],q[2],q[3]);o.vel.set(q[4],q[5],q[6])
-   Object.assign(o,{yaw:q[7],face:q[8],pitch:q[9],fly:!!q[10],grounded:!!q[11],guard:!!q[12],charge:clamp(q[13]),hp:this.battle?m.hp:q[14],room:places[q[15]],car:!!q[16],seated:!!q[17],swing:clamp(q[18])})
+   Object.assign(o,{yaw:q[7],face:q[8],pitch:q[9],fly:!!q[10],grounded:!!q[11],guard:!!q[12],charge:clamp(q[13]),hp:this.battle?m.hp:q[14],room:places[q[15]],car:!!q[16],seated:!!q[17],swing:clamp(q[18]%2),carried:q[18]>=2&&q[18]<3})
+   const t=this.g?.t||0
+   o.mistUntil=o.hero===3&&q[18]>=4&&q[18]<5?t+1:0
+   o.surgeUntil=o.hero===2&&q[18]>=6?t+1:0
    if(q.length===27&&q[19]>o.shot){
      o.shot=q[19];o.fx=q.slice(20);this.next=0
    }
@@ -241,7 +289,7 @@ export class Squad{
  frame(dt){
    const g=this.g
    if(this.closed)return
-   if(now()-this.last>=134&&this.playing>1){this.relay.send(this.pack());this.last=now()}
+   if(now()-this.last>=(this.battle?95:134)&&this.playing>1){this.relay.send(this.pack());this.last=now()}
    for(let i=0;i<4;i++)if(i!==g.hero)this.models[i].root.visible=false
    for(let o of this.avatar.values()){
      if(o.hero===g.hero)continue
@@ -253,14 +301,25 @@ export class Squad{
      o.visible=(!this.battle||o.hp>0)&&o.room===(g.room?.id||'')&&now()-o.at<16000
      if(!o.visible)continue
      if(o.car)car({pos:o.pos,face:o.face,type:'taxi',color:0xffb735},g.t)
-     else{model.root.visible=true;model.update(o,dt,g.t)}
+     else if(!concealed(o,g.t)){model.root.visible=true;model.update(o,dt,g.t)}
      if(o.fx){
        let [x,y,z,a,b,c,f]=o.fx;o.fx=null
        if(o.pos.distanceTo(g.p.pos)<320){
          const palm=V(x,y,z),end=V(a,b,c)
-         if(f<0){this.liftFrom(o,palm,end);specialFX(o.hero,palm,end,.32)}
-         else if(charged(f))launchBall(g,o.hero,{palm,end,strength:clamp(f)},null,null,.32)
-         else powerFX(o.hero,palm,end,clamp(f),.4)
+         const dir=end.clone().sub(palm),range=dir.length()
+         if(range>245)continue
+         if(f===-1)specialFX(o.hero,palm,end,.32)
+         else if(f===-10)extraFX(o.hero,palm,end,.26)
+         else if(f<=-2&&f>=-9)this.liftFrom(o,palm,end,f)
+         else if(f>=0||f===-11&&o.hero===1||f===-12&&o.hero===0){
+            const grip=f===-12,volley=f===-11
+            const actors=this.battle?()=>[g.p,...this.avatar.values()]:null
+            for(const angle of volley?fan:[0]){
+              const heading=dir.clone().normalize().applyAxisAngle(V(0,1,0),angle)
+              launchBall(g,o.hero,{palm,end,dir:heading,owner:o,range,grip,
+                strength:grip?.18:volley?.26:clamp(f),speed:grip?74:undefined,radius:grip?.44:undefined},null,actors,angle?.05:.3)
+            }
+         }
        }
      }
    }
@@ -268,6 +327,7 @@ export class Squad{
  stop(){
    clearInterval(this.timer);this.closed=true;this.relay?.close()
    if(this.models)for(let [i,b] of this.models.entries())if(i!==this.g.hero)b.root.visible=false
+   for(const check of this.checks.values())check.done(false)
    this.avatar.clear()
  }
  async leave(){

@@ -8,7 +8,7 @@ export function heroPicker(active,inCity=false){
    (inCity?'data-action="swap-'+i+'"':'data-do="solo'+i+'"')+' aria-pressed="'+(i===active)+'">'+
    '<span class="portrait"><img alt="" src="media/'+h.file+'.webp"></span>'+
    '<span class="castName">'+h.name+'</span><span class="castPower">'+h.power+'</span>'+
-   '<span class="owner">'+h.skill+' · '+h.ball+'</span></button>').join('')+'</div>'+
+   '<span class="owner">'+h.skill+' · '+h.extra+'</span></button>').join('')+'</div>'+
    '<p>Tap a hero to switch. Your cash, stats and progress stay with you.</p>'
 }
 const bottles=[
