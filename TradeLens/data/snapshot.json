@@ -1,7 +1,7 @@
 {
   "app": "TradeLens Online",
   "version": "1.6.0",
-  "updated_at": "2026-12-17T09:15:38Z",
+  "updated_at": "2026-12-17T09:21:54Z",
   "model": "9-feature technical analog; walk-forward diagnostics; separate scheduled news warnings",
   "provider": "Unofficial Yahoo Finance",
   "settings": {
@@ -52,10 +52,6 @@
       "GBP/USD",
       "USD/JPY",
       "GBP/JPY",
-      "GBP/CAD",
-      "GBP/NZD",
-      "AUD/JPY",
-      "AUD/CHF",
       "AUD/CAD",
       "AUD/NZD",
       "NZD/JPY",
@@ -75,12 +71,16 @@
       "EUR/CAD",
       "EUR/NZD",
       "GBP/CHF",
-      "GBP/AUD"
+      "GBP/AUD",
+      "GBP/CAD",
+      "GBP/NZD",
+      "AUD/JPY",
+      "AUD/CHF"
     ],
     "errors": [],
     "alerts_sent": 1,
     "news_alerts_sent": 0,
-    "previous_scan_gap_seconds": 371,
+    "previous_scan_gap_seconds": 349,
     "schedule_delayed": false,
     "fresh_pairs": 28,
     "stale_timeframes": 0,
@@ -1171,24 +1171,10 @@
     "ranking": "Top 3 distinct owners by reported total gain on the public leaderboard; advertisements excluded. Full-account returns may include Gold or other assets. Displayed trades are forex only. This is not a worldwide or risk-adjusted ranking.",
     "status": "Expert source unavailable / layout changed",
     "usable": false,
-    "checked_at": "2026-12-17T09:15:38.617921Z",
+    "checked_at": "2026-12-17T09:21:54.148801Z",
     "accounts": []
   },
   "history": [
-    {
-      "pair": "USD/CAD",
-      "bias": "BUY",
-      "rule": "at_least_10_of_12",
-      "agreement": 10,
-      "total": 12,
-      "horizons": [
-        1,
-        3,
-        6,
-        12
-      ],
-      "at": "2026-12-17T06:43:39Z"
-    },
     {
       "pair": "USD/CHF",
       "bias": "BUY",
@@ -1874,6 +1860,20 @@
         12
       ],
       "at": "2026-12-17T09:15:38Z"
+    },
+    {
+      "pair": "USD/JPY",
+      "bias": "BUY",
+      "rule": "at_least_10_of_12",
+      "agreement": 10,
+      "total": 12,
+      "horizons": [
+        1,
+        3,
+        6,
+        12
+      ],
+      "at": "2026-12-17T09:21:54Z"
     }
   ],
   "rows": {
@@ -1881,13 +1881,13 @@
       "pair": "EUR/USD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:13Z",
+      "checked_at": "2026-12-17T09:21:27Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
           "candle_epoch": 1797498000,
           "candle_time": "2026-12-17T09:00:00Z",
-          "price": 1.0700910091400146,
+          "price": 1.0702054500579834,
           "candles": [
             {
               "t": 1797444900,
@@ -2307,33 +2307,33 @@
               "o": 1.0703200101852417,
               "h": 1.0703200101852417,
               "l": 1.0699764490127563,
-              "c": 1.0700910091400146
+              "c": 1.0702054500579834
             }
           ],
           "forecasts": {
             "1": {
               "up": 41.607,
-              "down": 19.712,
-              "sideways": 38.681,
+              "down": 23.161,
+              "sideways": 35.232,
               "bias": "BUY",
               "signal": 41.607,
-              "gap": 21.895,
+              "gap": 18.446,
               "direction_leads": true,
               "top_outcome": "BUY",
-              "price": 1.070091,
+              "price": 1.070205,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
               "up": 34.578,
-              "down": 33.708,
-              "sideways": 31.715,
-              "bias": "BUY",
-              "signal": 34.578,
-              "gap": 0.87,
+              "down": 35.432,
+              "sideways": 29.991,
+              "bias": "SELL",
+              "signal": 35.432,
+              "gap": 0.854,
               "direction_leads": true,
-              "top_outcome": "BUY",
-              "price": 1.070091,
+              "top_outcome": "SELL",
+              "price": 1.070205,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
@@ -2346,7 +2346,7 @@
               "gap": 0.904,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.070091,
+              "price": 1.070205,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
@@ -2359,7 +2359,7 @@
               "gap": 7.918,
               "direction_leads": true,
               "top_outcome": "SELL",
-              "price": 1.070091,
+              "price": 1.070205,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -3611,10 +3611,13 @@
           "minimum_gap": 1.698
         },
         "3": {
-          "bias": "MIXED",
-          "aligned": false,
-          "eligible": false,
-          "reason": "Timeframes disagree"
+          "bias": "SELL",
+          "aligned": true,
+          "eligible": true,
+          "strong": false,
+          "reason": "All 3 timeframes agree; low strength / sideways risk",
+          "minimum_signal": 24.676,
+          "minimum_gap": 0.271
         },
         "6": {
           "bias": "MIXED",
@@ -3633,15 +3636,15 @@
         "bias": "MIXED",
         "aligned": false,
         "eligible": false,
-        "agreement": 7,
+        "agreement": 6,
         "total": 12,
-        "buy_count": 7,
-        "sell_count": 5,
+        "buy_count": 6,
+        "sell_count": 6,
         "tie_count": 0,
         "minimum_agreement": 10,
-        "direction_leads_count": 3,
+        "direction_leads_count": 2,
         "low_strength": true,
-        "reason": "7/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "6/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": [
         {
@@ -3750,13 +3753,13 @@
       "pair": "GBP/USD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:14Z",
+      "checked_at": "2026-12-17T09:21:28Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
           "candle_epoch": 1797498000,
           "candle_time": "2026-12-17T09:00:00Z",
-          "price": 1.2782166004180908,
+          "price": 1.2783637046813965,
           "candles": [
             {
               "t": 1797444900,
@@ -4176,7 +4179,7 @@
               "o": 1.2782166004180908,
               "h": 1.2784454822540283,
               "l": 1.277726650238037,
-              "c": 1.2782166004180908
+              "c": 1.2783637046813965
             }
           ],
           "forecasts": {
@@ -4189,20 +4192,20 @@
               "gap": 7.384,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.278217,
+              "price": 1.278364,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
               "up": 25.862,
-              "down": 33.423,
-              "sideways": 40.715,
+              "down": 29.975,
+              "sideways": 44.163,
               "bias": "SELL",
-              "signal": 33.423,
-              "gap": 7.561,
+              "signal": 29.975,
+              "gap": 4.113,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.278217,
+              "price": 1.278364,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
@@ -4215,20 +4218,20 @@
               "gap": 6.438,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.278217,
+              "price": 1.278364,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
               "up": 31.816,
-              "down": 28.45,
-              "sideways": 39.734,
+              "down": 25.818,
+              "sideways": 42.366,
               "bias": "BUY",
               "signal": 31.816,
-              "gap": 3.367,
+              "gap": 5.998,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.278217,
+              "price": 1.278364,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -5616,13 +5619,13 @@
       "pair": "AUD/USD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:28Z",
+      "checked_at": "2026-12-17T09:21:38Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
           "candle_epoch": 1797498000,
           "candle_time": "2026-12-17T09:00:00Z",
-          "price": 0.6415603160858154,
+          "price": 0.6411900520324707,
           "candles": [
             {
               "t": 1797444900,
@@ -6041,60 +6044,60 @@
               "t": 1797498000,
               "o": 0.6414779424667358,
               "h": 0.6415603160858154,
-              "l": 0.6413134336471558,
-              "c": 0.6415603160858154
+              "l": 0.6411900520324707,
+              "c": 0.6411900520324707
             }
           ],
           "forecasts": {
             "1": {
-              "up": 30.11,
-              "down": 35.78,
-              "sideways": 34.109,
+              "up": 19.765,
+              "down": 44.401,
+              "sideways": 35.833,
               "bias": "SELL",
-              "signal": 35.78,
-              "gap": 5.67,
+              "signal": 44.401,
+              "gap": 24.636,
               "direction_leads": true,
               "top_outcome": "SELL",
-              "price": 0.64156,
+              "price": 0.64119,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 17.874,
-              "down": 39.291,
-              "sideways": 42.835,
+              "up": 16.15,
+              "down": 35.843,
+              "sideways": 48.007,
               "bias": "SELL",
-              "signal": 39.291,
-              "gap": 21.417,
+              "signal": 35.843,
+              "gap": 19.693,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.64156,
+              "price": 0.64119,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 18.091,
-              "down": 31.553,
-              "sideways": 50.356,
+              "up": 24.091,
+              "down": 33.553,
+              "sideways": 42.356,
               "bias": "SELL",
-              "signal": 31.553,
-              "gap": 13.461,
+              "signal": 33.553,
+              "gap": 9.461,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.64156,
+              "price": 0.64119,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 18.658,
+              "up": 21.29,
               "down": 48.578,
-              "sideways": 32.764,
+              "sideways": 30.133,
               "bias": "SELL",
               "signal": 48.578,
-              "gap": 29.919,
+              "gap": 27.288,
               "direction_leads": true,
               "top_outcome": "SELL",
-              "price": 0.64156,
+              "price": 0.64119,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -7405,13 +7408,13 @@
       "pair": "NZD/USD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:28Z",
+      "checked_at": "2026-12-17T09:21:39Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
           "candle_epoch": 1797498000,
           "candle_time": "2026-12-17T09:00:00Z",
-          "price": 0.531745195388794,
+          "price": 0.531575620174408,
           "candles": [
             {
               "t": 1797444900,
@@ -7831,59 +7834,59 @@
               "o": 0.5317734479904175,
               "h": 0.5317734479904175,
               "l": 0.5315473675727844,
-              "c": 0.531745195388794
+              "c": 0.531575620174408
             }
           ],
           "forecasts": {
             "1": {
-              "up": 16.349,
-              "down": 30.354,
-              "sideways": 53.297,
+              "up": 21.521,
+              "down": 32.078,
+              "sideways": 46.401,
               "bias": "SELL",
-              "signal": 30.354,
-              "gap": 14.005,
+              "signal": 32.078,
+              "gap": 10.557,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.531745,
+              "price": 0.531576,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 29.88,
+              "up": 26.432,
               "down": 30.671,
-              "sideways": 39.45,
+              "sideways": 42.898,
               "bias": "SELL",
               "signal": 30.671,
-              "gap": 0.791,
+              "gap": 4.239,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.531745,
+              "price": 0.531576,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 22.091,
-              "down": 33.406,
+              "up": 24.091,
+              "down": 31.406,
               "sideways": 44.502,
               "bias": "SELL",
-              "signal": 33.406,
-              "gap": 11.315,
+              "signal": 31.406,
+              "gap": 7.315,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.531745,
+              "price": 0.531576,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 28.995,
-              "down": 36.913,
-              "sideways": 34.092,
+              "up": 23.732,
+              "down": 39.545,
+              "sideways": 36.724,
               "bias": "SELL",
-              "signal": 36.913,
-              "gap": 7.918,
+              "signal": 39.545,
+              "gap": 15.813,
               "direction_leads": true,
               "top_outcome": "SELL",
-              "price": 0.531745,
+              "price": 0.531576,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -7891,8 +7894,8 @@
           "validation": {
             "1": {
               "samples": 40,
-              "direction_hits": 19,
-              "direction_hit_rate": 47.5,
+              "direction_hits": 20,
+              "direction_hit_rate": 50.0,
               "significant_move_hit_rate": 30.0,
               "momentum_baseline_hit_rate": 30.0,
               "by_direction": {
@@ -7902,7 +7905,7 @@
                 },
                 "SELL": {
                   "samples": 37,
-                  "hits": 18
+                  "hits": 19
                 }
               },
               "small_sample": true,
@@ -7959,7 +7962,7 @@
               "samples": 40,
               "direction_hits": 22,
               "direction_hit_rate": 55.0,
-              "significant_move_hit_rate": 40.0,
+              "significant_move_hit_rate": 42.5,
               "momentum_baseline_hit_rate": 50.0,
               "by_direction": {
                 "BUY": {
@@ -9197,7 +9200,7 @@
       "pair": "USD/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:15Z",
+      "checked_at": "2026-12-17T09:21:29Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -11049,7 +11052,7 @@
       "pair": "USD/CHF",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:29Z",
+      "checked_at": "2026-12-17T09:21:40Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -12841,7 +12844,7 @@
       "pair": "USD/CAD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:30Z",
+      "checked_at": "2026-12-17T09:21:41Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -14636,7 +14639,7 @@
       "pair": "EUR/GBP",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:31Z",
+      "checked_at": "2026-12-17T09:21:42Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -16562,7 +16565,7 @@
       "pair": "EUR/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:32Z",
+      "checked_at": "2026-12-17T09:21:43Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -18474,7 +18477,7 @@
       "pair": "EUR/CHF",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:33Z",
+      "checked_at": "2026-12-17T09:21:44Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -20320,7 +20323,7 @@
       "pair": "EUR/AUD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:34Z",
+      "checked_at": "2026-12-17T09:21:45Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -22169,7 +22172,7 @@
       "pair": "EUR/CAD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:35Z",
+      "checked_at": "2026-12-17T09:21:46Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -24015,7 +24018,7 @@
       "pair": "EUR/NZD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:35Z",
+      "checked_at": "2026-12-17T09:21:47Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -25867,7 +25870,7 @@
       "pair": "GBP/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:16Z",
+      "checked_at": "2026-12-17T09:21:30Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -27773,7 +27776,7 @@
       "pair": "GBP/CHF",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:36Z",
+      "checked_at": "2026-12-17T09:21:48Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -29622,7 +29625,7 @@
       "pair": "GBP/AUD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:37Z",
+      "checked_at": "2026-12-17T09:21:49Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -31471,7 +31474,7 @@
       "pair": "GBP/CAD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:17Z",
+      "checked_at": "2026-12-17T09:21:50Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -33317,7 +33320,7 @@
       "pair": "GBP/NZD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:18Z",
+      "checked_at": "2026-12-17T09:21:51Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -35166,7 +35169,7 @@
       "pair": "AUD/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:19Z",
+      "checked_at": "2026-12-17T09:21:52Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -36995,7 +36998,7 @@
       "pair": "AUD/CHF",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:20Z",
+      "checked_at": "2026-12-17T09:21:53Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -38769,7 +38772,7 @@
       "pair": "AUD/CAD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:20Z",
+      "checked_at": "2026-12-17T09:21:31Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -40540,7 +40543,7 @@
       "pair": "AUD/NZD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:21Z",
+      "checked_at": "2026-12-17T09:21:32Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -42305,7 +42308,7 @@
       "pair": "NZD/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:22Z",
+      "checked_at": "2026-12-17T09:21:33Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -44131,7 +44134,7 @@
       "pair": "NZD/CHF",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:23Z",
+      "checked_at": "2026-12-17T09:21:34Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -45899,7 +45902,7 @@
       "pair": "NZD/CAD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:24Z",
+      "checked_at": "2026-12-17T09:21:34Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -47667,7 +47670,7 @@
       "pair": "CAD/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:25Z",
+      "checked_at": "2026-12-17T09:21:35Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -49499,7 +49502,7 @@
       "pair": "CAD/CHF",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:26Z",
+      "checked_at": "2026-12-17T09:21:36Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -51264,7 +51267,7 @@
       "pair": "CHF/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-17T09:15:27Z",
+      "checked_at": "2026-12-17T09:21:37Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
