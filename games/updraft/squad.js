@@ -1,3 +1,4 @@
+import {imprison,ricochet} from './bastion.js'
 import {key,request,token} from './account.js'
 import {sfx} from './sound.js'
 import {heroes} from './heroes.js'
@@ -72,6 +73,7 @@ class Relay{
       const event=m.payload?.event,payload=m.payload?.payload
       if(event==='pose')this.party.receive(ch.peer,payload?.q,true)
       else if(event==='check'||event==='verdict')this.party.contact(ch.peer,event,payload)
+      else if(event==='prison'&&this.party.avatar.get(ch.peer)?.hero===4)this.party.next=0
     }
    }
    ws.onerror=()=>ws.close()
@@ -145,10 +147,18 @@ export class Squad{
          if(!m.hp)g.note('Knocked out by '+m.by,2.4)
        }
        p.hp=m.hp
+       if(m.hp>0&&m.prison>0)imprison(g,p,m.prison,true)
+       if(m.reflect>0)p.reflectUntil=g.t+m.reflect
      }
    }
    for(let [id,o] of this.avatar)if(!data.members.find(m=>m.peer===id&&m.hero===o.hero))this.avatar.delete(id)
    for(let m of data.members)if(m.peer!==this.peer&&m.playing&&m.pose)this.receive(m.peer,m.pose,false)
+   if(this.g&&this.battle)for(const m of data.members){
+     const o=this.avatar.get(m.peer)
+     if(!o)continue
+     if(m.prison>0)imprison(this.g,o,m.prison,true)
+     if(m.reflect>0)o.reflectUntil=this.g.t+m.reflect
+   }
    this.relay?.watch()
    this.change(this)
  }
@@ -200,11 +210,11 @@ export class Squad{
  // live position. A shield breaks it without waiting for a server round trip.
  liftFrom(o,from,to,code){
    const g=this.g,p=g.p
-   if(!this.battle||o.hero!==0||!o.hp||!p.hp||p.guard||this.safe>0)return
-   if(code===-6-g.hero&&p.captor===o&&to.distanceTo(from)<21&&from.distanceTo(eye(p))<15){
+   if(!this.battle||o.hero!==0||!o.hp||!p.hp||p.guard||o.prisonUntil>g.t||this.safe>0)return
+   if(code===(g.hero===4?-14:-6-g.hero)&&p.captor===o&&to.distanceTo(from)<21&&from.distanceTo(eye(p))<15){
      dropHero(g,p,to.clone().sub(from));this.guardChanged();return
    }
-   if(code!==-2-g.hero||g.t<(o.liftReady||0)||to.distanceTo(eye(p))>1.28)return
+   if(code!==(g.hero===4?-13:-2-g.hero)||g.t<(o.liftReady||0)||to.distanceTo(eye(p))>1.28)return
    if(from.distanceTo(o.pos)>39||from.distanceTo(to)>47.2||trace(eye(o),eye(p),.04).hit)return
    if(catchHero(g,p,o)){o.liftReady=g.t+7.5;this.guardChanged()}
  }
@@ -222,7 +232,7 @@ export class Squad{
    const q=data.line
    if(!Array.isArray(q)||q.length!==7||!q.every(n=>Number.isFinite(n)&&Math.abs(n)<1600))return
    const p=this.g.p,a=V(...q.slice(0,3)),b=V(...q.slice(3,6)),r=q[6]
-   const ok=!!(p.hp>0&&o.hp>0&&!p.guard&&this.safe<=0&&
+   const ok=!!(p.hp>0&&o.hp>0&&(!p.guard||p.reflectUntil>this.g.t)&&this.safe<=0&&
      (r===16?eye(p).distanceTo(a)<=16&&!trace(a,eye(p),.01).hit:
      r>=0&&r<=1.1&&a.distanceTo(b)<5&&sweep(a,b,[p],r)))
    this.relay.message('verdict',{id:data.id,to:peer,hit:ok})
@@ -237,7 +247,7 @@ export class Squad{
      const timer=setTimeout(()=>{
        // Older clients and interrupted connections fall back to the most
        // recent pose. Never accept a frozen or disconnected target.
-       const ok=now()-o.at<1000&&o.visible&&!o.guard&&
+       const ok=now()-o.at<1000&&o.visible&&(!o.guard||o.reflectUntil>this.g.t)&&
           (impact.zone?eye(o).distanceTo(a)<=16:!!sweep(a,b,[o],r))
        done(ok)
      },340)
@@ -246,17 +256,39 @@ export class Squad{
    })
  }
  async strike(o,kind,strength,impact){
-   if(!this.battle||this.closed||!o?.peer||this.g.p.hp<=0||!o.hp||o.guard)return
+   if(!this.battle||this.closed||!o?.peer||this.g.p.hp<=0||!o.hp||o.guard&&!(o.reflectUntil>this.g.t))return
    if(impact&&this.relay.ready&&now()-o.lastWS<1400&&!await this.confirmHit(o,impact))return
    if(this.closed||!this.g.p.hp||this.avatar.get(o.peer)!==o||!o.hp||now()-o.at>2300)return
    try{
      let r=await this.call('strike',{target:o.peer,kind,strength:round(strength),pose:this.pack()})
      if(this.closed)return
-     if(r.hit>0){
+     if(r.trapped){
+       this.relay.message('prison',{})
+       this.g.note('Steel prison  ·  '+o.id+'  ·  3s',1.1)
+     }else if(r.reflected>0){
+       ricochet(this.g,o,this.g.p,r.reflected)
+       this.g.note(o.id+' reflected '+r.reflected+' damage',1.2)
+     }else if(r.hit>0){
        this.g.reticle=.26
        this.g.note(r.ko?'KO  ·  '+o.id+'   /   '+this.mine.kos+' total':o.id+'   −'+r.hit+' HP',r.ko?2:0.78)
      }else if(r.hit===0)this.g.note('Blocked  ·  '+o.id,.85)
    }catch{if(!this.closed)this.g.note('Battle connection interrupted',1.3)}
+ }
+ async mirror(){
+   try{
+     const response=await this.call('mirror',{pose:this.pack()})
+     if(!response.mirror&&!this.closed){
+       this.g.p.reflectUntil=this.g.t+(this.mine.reflect||0)
+       this.g.note('Reflect recharging',1.1)
+     }
+   }catch{if(!this.closed){this.g.p.reflectUntil=0;this.g.note('Reflect unavailable  ·  Reconnecting',1.4)}}
+ }
+ async trapAlien(target){
+   try{
+     const r=await this.call('trap_alien',{wave:this.data.wave,target,pose:this.pack()})
+     if(!this.closed&&r.trapped)this.relay.message('prison',{})
+     if(!this.closed)this.g.note(r.trapped?'Steel prison  ·  4s':'Prison missed',1.1)
+   }catch{if(!this.closed)this.g.note('Reconnecting to squad…',1)}
  }
  hit(target,damage){
    if(this.gone)return
@@ -290,13 +322,14 @@ export class Squad{
    const g=this.g
    if(this.closed)return
    if(now()-this.last>=(this.battle?95:134)&&this.playing>1){this.relay.send(this.pack());this.last=now()}
-   for(let i=0;i<4;i++)if(i!==g.hero)this.models[i].root.visible=false
+   for(let i=0;i<this.models.length;i++)if(i!==g.hero)this.models[i].root.visible=false
    for(let o of this.avatar.values()){
      if(o.hero===g.hero)continue
      const model=this.models[o.hero],d=o.pos.distanceTo(o.to)
      const lead=clamp((now()-o.at)/1000,0,.16)
      const next=o.to.clone().addScaledVector(o.vel,lead)
-     if(d>16)o.pos.copy(next)
+     if(o.prisonUntil>g.t)o.vel.setScalar(0)
+     else if(d>16)o.pos.copy(next)
      else o.pos.lerp(next,1-Math.exp(-dt*15))
      o.visible=(!this.battle||o.hp>0)&&o.room===(g.room?.id||'')&&now()-o.at<16000
      if(!o.visible)continue
@@ -308,16 +341,19 @@ export class Squad{
          const palm=V(x,y,z),end=V(a,b,c)
          const dir=end.clone().sub(palm),range=dir.length()
          if(range>245)continue
-         if(f===-1)specialFX(o.hero,palm,end,.32)
-         else if(f===-10)extraFX(o.hero,palm,end,.26)
-         else if(f<=-2&&f>=-9)this.liftFrom(o,palm,end,f)
-         else if(f>=0||f===-11&&o.hero===1||f===-12&&o.hero===0){
-            const grip=f===-12,volley=f===-11
+         if(f===-1&&o.hero!==4)specialFX(o.hero,palm,end,.32)
+         else if(f===-10){
+           extraFX(o.hero,palm,end,.26)
+           if(o.hero===4&&!this.battle)o.reflectUntil=g.t+5
+         }
+         else if(f<=-2&&f>=-9||f===-13||f===-14)this.liftFrom(o,palm,end,f)
+         else if(f>=0||f===-11&&o.hero===1||f===-12&&o.hero===0||f===-15&&o.hero===4){
+            const grip=f===-12,volley=f===-11,prison=f===-15
             const actors=this.battle?()=>[g.p,...this.avatar.values()]:null
             for(const angle of volley?fan:[0]){
               const heading=dir.clone().normalize().applyAxisAngle(V(0,1,0),angle)
               launchBall(g,o.hero,{palm,end,dir:heading,owner:o,range,grip,
-                strength:grip?.18:volley?.26:clamp(f),speed:grip?74:undefined,radius:grip?.44:undefined},null,actors,angle?.05:.3)
+                strength:prison?.39:grip?.18:volley?.26:clamp(f),speed:prison?78:grip?74:undefined,radius:prison?.52:grip?.44:undefined},null,actors,angle?.05:.3)
             }
          }
        }

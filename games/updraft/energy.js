@@ -2,9 +2,9 @@ import {T,V,U,scene,clamp,cos,sin,tau,glow} from './engine.js'
 import {heroes} from './heroes.js'
 
 const sphere=new T.SphereGeometry(1,30,20)
-const colors=[0xc8fffb,0xffdc68,0xebe2ff,0xa1f6ff]
-const hues=[[.19,1,.85],[1,.23,.035],[.61,.28,1],[.06,.52,1]]
-// All four effects follow their model. A shield is a second, wider moving surface.
+const colors=[0xc8fffb,0xffdc68,0xebe2ff,0xa1f6ff,0xfff9d9]
+const hues=[[.19,1,.85],[1,.23,.035],[.61,.28,1],[.06,.52,1],[1,.61,.09]]
+// The effects follow their model. A shield is a second, wider moving surface.
 function surface(id,shield){
  const mat=new T.ShaderMaterial({
    uniforms:{clock:U.time,tint:{value:V(...hues[id])},pulse:{value:0},element:{value:id},guarding:{value:shield?1:0}},
@@ -38,6 +38,12 @@ function surface(id,shield){
        float arc=p.y+.34*sin(3.*u+5.*t)+.08*sin(u*14.+22.*t)+.04*sin(u*37.-51.*t);
        band=pow(1.-abs(sin(6.*arc)),7.);
        c=mix(tint,vec3(1.,.9,1.),band);
+     }else if(element>3.5){
+       vec2 cell=vec2(u*2.54,p.y*6.+t*.45);
+       cell.x+=.5*mod(floor(cell.y),2.);
+       vec2 tile=abs(fract(cell)-.5);
+       band=smoothstep(.44,.49,max(tile.x,tile.y));
+       c=mix(tint,vec3(1.,.95,.73),band);
      }else{
        float wave=sin(8.*p.z+t*3.+f)+sin(9.*p.x+4.*p.y-t*2.);
        band=pow(1.-abs(sin(wave*1.6)),4.);
@@ -83,11 +89,11 @@ export function aura(root,id){
  field.add(shell)
  const move=filaments(field,id,12,16),wind=V(),up=V(0,1,0)
  return (p,t)=>{
-   let guard=p.guard||p.deflect>0
+   let mirror=p.reflectUntil>t,guard=mirror||p.guard||p.deflect>0
    field.visible=!!((guard||p.fly)&&!p.seated&&p.hp!==0)
    if(!field.visible)return
    shell.visible=!!guard
-   shell.material.uniforms.pulse.value=clamp((p.deflect||0)*2.4)
+   shell.material.uniforms.pulse.value=mirror?.89:clamp((p.deflect||0)*2.4)
    glint.material.opacity=(guard?.35:.21)+.045*sin(t*4)
    wind.copy(p.vel).applyAxisAngle(up,-root.rotation.y).multiplyScalar(-.052)
    move((pt,i,a)=>{
@@ -96,6 +102,7 @@ export function aura(root,id){
      if(id===1){h+=a*.78+.14*sin(z*8);r+=sin(13*z)*.064}
      if(id===2){r+=.105*sin(51*a+i+Math.floor(t*18)*3);h+=.12*cos(77*a+i*7)}
      if(id===3){h+=.24*sin(phase*1.8);phase+=a*2.65}
+     if(id===4){phase+=a*1.65;h+=.13*sin(z*3);r+=a*.18}
      if(id===0){phase+=a*3.4;h+=.18*sin(phase)}
      if(guard){
        let lat=1.21*sin(z*1.4+i*.45)
@@ -108,9 +115,23 @@ export function aura(root,id){
  }
 }
 
-const pool=[[],[],[],[]]
+const pool=heroes.map(()=>[])
+function shieldDisc(){
+ const plate=new T.Group()
+ const shape=new T.Shape()
+ shape.moveTo(0,1);shape.lineTo(.91,.63);shape.lineTo(.74,-.29)
+ shape.lineTo(0,-1.09);shape.lineTo(-.74,-.29);shape.lineTo(-.91,.63);shape.closePath()
+ const geo=new T.ExtrudeGeometry(shape,{depth:.083,bevelSegments:1,bevelThickness:.025,bevelSize:.031})
+ for(const [s,c,z] of [[1,0xffd173,0],[.84,0x463024,-.07],[.7,0xffa61e,-.14],[.43,0xfff6d4,-.21]]){
+   const face=new T.Mesh(geo,new T.MeshBasicMaterial({color:c,side:T.DoubleSide}))
+   face.scale.set(s,s,1);face.position.z=z;plate.add(face)
+ }
+ return plate
+}
 function newBall(id){
  const root=new T.Group(),skin=surface(id,false)
+ const disc=id===4?shieldDisc():null
+ if(disc)root.add(disc)
  root.add(skin)
  const fire=glow(heroes[id].color,3.65,.74,root)
  const core=glow(colors[id],1.46,.76,root)
@@ -119,8 +140,11 @@ function newBall(id){
  return {root,
    show(p,dir,r,t){
      root.position.copy(p);root.quaternion.setFromUnitVectors(axis,dir)
-     skin.scale.setScalar(r)
-     skin.rotation.y=t*3.2
+     if(disc){
+       disc.scale.setScalar(r*1.1);disc.rotation.z=t*5
+       skin.scale.set(r,r,r*.18)
+     }else skin.scale.setScalar(r)
+     skin.rotation.y=disc?0:t*3.2
      fire.scale.setScalar(r*(3.64+.15*sin(t*15)))
      core.scale.setScalar(r*(id===0?.84:1.65))
      move((pt,i,a)=>{

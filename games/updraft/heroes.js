@@ -6,6 +6,8 @@ export const heroes=[
  {file:'volt',name:'Volt',power:'Lightning',skill:'Dash',ability:'Flash forward up to 24 metres without crossing walls.',ball:'Lightning ball',blast:'Lightning bolt',hint:'A direct hit can stun city enemies.',
    extra:'Surge',cost:20,wait:12,detail:'Move faster and recover faster between blasts for 5 seconds.',color:0xb482ff,ink:'#cfadff'},
  {file:'marin',name:'Marin',power:'Water',skill:'Tide',ability:'Restore 45 stamina. Also heal 25 health and put out nearby fires outside Battle.',ball:'Waterball',blast:'Tidal surge',hint:'Knock enemies back and put out fires at the point of impact.',
-   extra:'Mist',cost:18,wait:11,detail:'Vanish from rival sight and radar for 5 seconds. Attacking or shielding reveals you. Shots can still connect.',color:0x31bcff,ink:'#74d5ff'}
+   extra:'Mist',cost:18,wait:11,detail:'Vanish from rival sight and radar for 5 seconds. Attacking or shielding reveals you. Shots can still connect.',color:0x31bcff,ink:'#74d5ff'},
+ {file:'aegis',name:'Aegis',power:'Shield',skill:'Prison',ability:'Fire a lock at an enemy within 95 m. A hit seals them in a steel cube for 4 seconds, or 3 seconds in Battle.',ball:'Shield disc',blast:'Shield blast',hint:'A charged shield flies farther and hits harder.',
+   extra:'Reflect',cost:24,wait:13,detail:'Return incoming attacks to their source for 5 seconds. You can keep moving and firing.',color:0xffc34a,ink:'#ffd77d'}
 ]
 export const heroOf=g=>heroes[g.hero]||heroes[0]

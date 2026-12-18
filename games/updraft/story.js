@@ -1,3 +1,5 @@
+import {startInvasion,invasionStep,removeAlien,clearInvasion} from './invasion.js'
+import {imprison,ricochet,updatePrisons} from './bastion.js'
 import {heroes} from './heroes.js'
 import {indoorCollision} from './interiors.js'
 import {launchBall,clearBalls,reach,fan} from './orbs.js'
@@ -51,8 +53,17 @@ function closeCase(g,success){
  }else g.note('Dispatch closed   /   No payout')
  g.incident=null;g.nextCrime=g.t+14;g.save()
 }
-function hurt(g,amt,from){
+export function hurt(g,amt,from){
  let p=g.p
+ if(p.reflectUntil>g.t&&p.hp>0){
+   if(from?.hp>0){
+     ricochet(g,p,from,amt)
+     const dir=aimAt(from).sub(eye(p)).normalize()
+     if(from.bot)hitRival(g,from,amt,dir,p,true)
+     else damage(g,from,amt,dir)
+   }
+   return
+ }
  if(p.guard||g.invul>0){
   if(p.guard){p.deflect=.52;p.xp=max(0,p.xp-amt*.49);sfx('block');ring(eye(p),forward(p),1.61,heroes[g.hero].color,.26)}
   return
@@ -64,7 +75,7 @@ const hostile=(g,o)=>o.role==='alien'||o.role==='meteor'||o.pursuit||!g.incident
 export function enemies(g){
  if(g.party?.battle)return [...g.party.avatar.values()].filter(o=>o.visible&&o.hp>0)
  if(g.room)return []
- return [...(g.bots||[]),...(g.event?.targets||[]),...(g.incident?.team||[]),...g.pursuit].filter(o=>o.hp>0&&!o.held&&!o.thrown&&hostile(g,o))
+ return [...(g.event?.invasion?[]:g.bots||[]),...(g.event?.targets||[]),...(g.incident?.team||[]),...g.pursuit].filter(o=>o.hp>0&&!o.held&&!o.thrown&&hostile(g,o))
 }
 function bodies(g){
  if(g.party?.battle)return enemies(g)
@@ -128,7 +139,11 @@ function damage(g,o,amt,vel){
  burst(at,o.model?amber:cyan,o.model?1.85:.82)
  sfx('thud')
  if(o.hp<=0){
-   if(o.model){burst(at,0xff8844,3.2);ring(at,up,14,amber,.68);sfx('heavy',.72);g.shake=.24;dispose(o.model)}
+   if(o.species){
+     removeAlien(o);g.event.kills++
+     ring(at,up,o.huge?18:5.7,0xff6384,.64);sfx('heavy',o.huge?.72:.21)
+     if(o.huge){g.shake=.24;g.note('Crown beast destroyed',1.6)}
+   }else if(o.model){burst(at,0xff8844,3.2);ring(at,up,14,amber,.68);sfx('heavy',.72);g.shake=.24;dispose(o.model)}
    else{ring(o.pos.clone().add(V(0,.29,0)),up,2.72,cyan);o.dead=g.t}
    if(o.pursuit)g.morale=max(-100,g.morale-5)
    if(g.incident?.side&&g.incident.team.every(e=>e.hp<=0||e.role==g.incident.side))closeCase(g,true)
@@ -144,6 +159,10 @@ function line(g,start,dir,kind,strength){
 }
 export function attackPath(g,kind='air',strength=0){
  const start=eye(g.p)
+ if(kind==='prison'){
+   const objects=enemies(g).filter(o=>o.role!=='meteor'),range=95,dir=sight(g,range,objects)
+   return {...ray(g,start,dir,range,objects,.52),start,palm:start.clone(),dir,strength:.39,kind,range,radius:.52}
+ }
  if(kind==='lift'||kind==='volley'){
    const lift=kind==='lift',objects=lift?liftables(g):bodies(g)
    const dir=sight(g,lift?92:85,objects)
@@ -155,7 +174,7 @@ export function attackPath(g,kind='air',strength=0){
 }
 function elemental(g,kind,shot){
  const {end,strength,dir,dest,hit}=shot
- const power=shot.volley?34:kind===1?51+105*strength:kind===2?46+104*strength:32+108*strength
+ const power=kind===4?48+109*strength:shot.volley?34:kind===1?51+105*strength:kind===2?46+104*strength:32+108*strength
  const shield=dest&&(dest.guard||dest.protectUntil>g.t)
  if(dest)damage(g,dest,Math.round(power),dir)
  if(hit&&kind!==3)damageBuilding(g,hit,end,Math.round(power*.88),true,kind===1)
@@ -199,10 +218,10 @@ function fire(g,hero,shot,announce=true){
 }
 export function secondary(g){
  const p=g.p,id=g.hero,h=heroes[id],back=id===0&&p.anchor?.until>g.t
- if(g.drive||g.room||g.seat||p.hp<=0||g.charge||p.captor||p.toss||p.held||g.party?.gone)return
- if(p.guard)return g.note('Lower your shield first',1)
+ if(p.prisonUntil>g.t||g.drive||g.room||g.seat||p.hp<=0||g.charge||p.captor||p.toss||p.held||g.party?.gone)return
+ if(p.guard&&id!==4)return g.note('Lower your shield first',1)
  if(g.cool>0)return
- g.extraReady??=[0,0,0,0]
+ g.extraReady??=heroes.map(()=>0)
  const wait=g.extraReady[id]-g.t
  if(!back&&wait>0)return g.note(h.extra+'  ·  '+Math.ceil(wait)+'s',.9)
  if(!back&&p.xp<h.cost)return g.note(h.extra+' needs '+h.cost+' XP',1.2)
@@ -222,16 +241,31 @@ export function secondary(g){
 export function signature(g){
  const p=g.p,id=g.hero,hero=heroes[id],battle=g.party?.battle
  if(g.drive||g.seat||p.hp<=0||g.charge||g.cool>0||g.party?.gone)return
- if((g.liftedUntil||0)>g.t)return
+ if(p.prisonUntil>g.t||(g.liftedUntil||0)>g.t)return
  if(p.guard){g.note('Lower your shield first',1.2);return}
  if(!id)return lift(g)
- g.skillReady??=[0,0,0,0]
+ g.skillReady??=heroes.map(()=>0)
  const wait=g.skillReady[id]-g.t
  if(wait>0){g.note(hero.skill+'  ·  '+Math.ceil(wait)+'s',.95);return}
- const cost=[16,24,16,25][id]
+ const cost=[16,24,16,25,22][id]
  if(p.xp<cost){g.note(hero.skill+' needs '+cost+' XP',1.5);return}
  const from=eye(p),to=from.clone()
- if(id===1){
+ if(id===4){
+   if(g.room)return g.note('Use Prison outside',1)
+   const shot=attackPath(g,'prison'),end=shot.palm.clone().addScaledVector(shot.dir,shot.range)
+   const outs=g.party?.mine?.outs
+   g.party?.cast(shot.palm,end,-15)
+   launchBall(g,id,{...shot,dest:null,hit:null,end,speed:78},hit=>{
+     if(p.hp<=0||g.party?.mine?.outs!==outs)return
+     const o=hit.dest
+     if(!o)return g.note('Prison missed',.9)
+     if(battle)return g.party.strike(o,'prison',0,hit)
+     if(o.teamTarget!=null&&g.party)return g.party.trapAlien(o.teamTarget)
+     if(!imprison(g,o))return g.note('Prison blocked',1)
+     if(o.kind==='person')provoke(g,o)
+     g.note('Steel prison  ·  4s',1.05)
+   },()=>enemies(g).filter(o=>o.role!=='meteor')).local=true
+ }else if(id===1){
    // The expanding ring telegraphs the zone. Leaving it or getting
    // behind cover before the crest arrives avoids the attack.
    const outs=g.party?.mine?.outs
@@ -270,16 +304,15 @@ export function signature(g){
    if(!battle)p.hp=min(p.max.hp,p.hp+25)
  }
  unmask(p);p.xp-=cost
- g.skillReady[id]=g.t+[8,7,4,12][id];g.cool=.42;g.revealUntil=g.t+2.2
+ g.skillReady[id]=g.t+[8,7,4,12,9][id];g.cool=.42;g.revealUntil=g.t+2.2
  p.action='air';p.duration=p.swing=.4;p.hand=1-p.hand
- specialFX(id,from,to)
- g.party?.cast(from,to,-1)
- g.note(['Force lift','Fire nova','Lightning dash','Tidal recovery'][id]+'  ·  −'+cost+' XP',1.17)
+ if(id!==4){specialFX(id,from,to);g.party?.cast(from,to,-1)}
+ g.note(['Force lift','Fire nova','Lightning dash','Tidal recovery','Steel prison'][id]+'  ·  −'+cost+' XP',1.17)
 }
 export function action(g,kind,charge=0){
  let p=g.p
  if(g.drive||g.seat||g.cool>0||g.charge||p.hp<=0)return
- if(p.captor||p.toss||g.party?.gone)return
+ if(p.prisonUntil>g.t||p.captor||p.toss||g.party?.gone)return
  if(kind==='extra')return secondary(g)
  if(kind==='skill')return signature(g)
  if(kind==='lift'&&g.hero)return
@@ -308,7 +341,7 @@ export function action(g,kind,charge=0){
    // Commit to the swing direction and origin. No 360-degree auto-hit.
    const dir=sight(g,10,bodies(g)),start=eye(p),outs=g.party?.mine?.outs
    after(g,heavy?.245:.115,()=>{
-     if(!p.hp||p.captor||g.party?.mine?.outs!==outs)return
+     if(!p.hp||p.captor||p.prisonUntil>g.t||g.party?.mine?.outs!==outs)return
      impact(g,hero,kind,line(g,start,dir,kind,0),g.cases)
    })
  }
@@ -394,7 +427,7 @@ function lift(g){
    const o=p.held,dir=forward(p)
    if(o.peer){
      if(!o.carried&&g.t<g.awaitLift)return g.note('Waiting for grip',.55)
-     if(o.carried)g.party.cast(eye(o),eye(o).addScaledVector(dir,20),-6-o.hero)
+     if(o.carried)g.party.cast(eye(o),eye(o).addScaledVector(dir,20),o.hero===4?-14:-6-o.hero)
      g.awaitLift=0
    }else{
      throwItem(g,o,dir,throwSpeed(o))
@@ -419,12 +452,12 @@ function lift(g){
    if(g.hero||p.held||p.hp<=0||p.guard||p.captor||g.drive||g.seat)return
    if(!o||o.kind!=='aircraft'&&aimAt(o).distanceTo(palm)>47||trace(eye(p),aimAt(o),.01).hit)
       return g.note('Lift missed  ·  Aim ahead of movement',1.18)
-   if(o.guard||o.protectUntil>g.t||o.safeUntil>performance.now())return g.note('Lift blocked',1.1)
+   if(o.prisonUntil>g.t||o.guard||o.protectUntil>g.t||o.safeUntil>performance.now())return g.note('Lift blocked',1.1)
    if(o.peer){
      if(!battle||!g.party.avatar.has(o.peer))return
-     g.party.cast(palm,aimAt(o),-2-o.hero)
+     g.party.cast(palm,aimAt(o),o.hero===4?-13:-2-o.hero)
      g.awaitLift=g.t+1.1;g.holdUntil=g.t+3.1
-     g.skillReady??=[0,0,0,0];g.skillReady[0]=g.t+8
+     g.skillReady??=heroes.map(()=>0);g.skillReady[0]=g.t+8
    }else{
      if(o.role==='civilian')offence(g,o,4)
      else if(o.kind==='person')provoke(g,o)
@@ -432,7 +465,7 @@ function lift(g){
        unmask(o);o.target=null;o.guard=false;o.charge=o.swing=0;o.vel.setScalar(0);o.impulse.setScalar(0)
        o.fly=true;o.grounded=false;g.holdUntil=g.t+2.8
        o.breakAt=g.t+1.55+(o.slot||0)*.29
-       g.skillReady??=[0,0,0,0];g.skillReady[0]=g.t+5
+       g.skillReady??=heroes.map(()=>0);g.skillReady[0]=g.t+5
      }
      o.held=true;o.spin=0
    }
@@ -550,7 +583,7 @@ function incoming(g,o,a,b,amount,color,delay){
  const dir=b.clone().sub(a).normalize(),end=b.clone().addScaledVector(dir,1)
  flashLine(a,b,color,delay)
  after(g,delay,()=>{
-   if(o.hp<=0||o.held||o.thrown||o.stun>0||o.role==='police'&&!stars(g))return
+   if(o.hp<=0||o.held||o.thrown||o.prisonUntil>g.t||o.stun>0||o.role==='police'&&!stars(g))return
    if(o.model?!g.event?.targets.includes(o):!g.incident?.team.includes(o)&&!g.pursuit.includes(o))return
    const hit=ray(g,a,dir,end.distanceTo(a),[g.p],.13)
    flashLine(a,hit.end,color,.085)
@@ -558,7 +591,7 @@ function incoming(g,o,a,b,amount,color,delay){
  })
 }
 function fight(g,o,dt){
- if(o.held||o.thrown)return
+ if(o.held||o.thrown||o.prisonUntil>g.t)return
  let a=g.incident,p=g.p,dist=p.pos.distanceTo(o.pos),active=o.pursuit||a?.side
  let opponent=active&&hostile(g,o)&&(o.role!=='police'||stars(g)>0),goal=opponent?p.pos:o.home
  o.stun-=dt;o.cool-=dt;o.attack=max(0,o.attack-3*dt)
@@ -619,6 +652,11 @@ export function startEvent(g,type,center=null){
  if(type==='ghost'){g.ghostUntil=g.t+112;g.waypoint={pos:ghostSite,label:'Park apparition'};g.note('Strange lights at Central Park');return}
  let p=g.p.pos,targets=[],isRock=type==='meteor'
  let x=center?.x??clamp(nearest(p.x),-E+106,E-106),z=center?.z??clamp(nearest(p.z)-L,-E+106,E-106)
+ if(type==='alien'&&!g.party){
+   startInvasion(g,x,z)
+   g.event.counter=(o,n)=>damage(g,o,n,up)
+   return
+ }
  if(isRock){
    targets.push({role:type,hp:188,pos:V(x-27,284,z),model:meteor()})
  }else{
@@ -657,21 +695,51 @@ export function squadWave(g){
     burst(o.pos,amber,3);ring(o.pos,up,12,cyan);dispose(o.model)
    }
    o.hp=hp[i]
+   const cell=squad.data.cell
+   if(o.hp>0&&cell?.[0]===i){
+     const remaining=cell[2]-Math.max(0,squad.age-squad.data.age)
+     if(remaining>0){
+       orbit(g.event,o,i,cell[1])
+       o.model.position.copy(o.pos)
+       imprison(g,o,remaining,true)
+     }
+   }
  }
+}
+function orbit(e,o,i,t){
+ o.pos.set(e.x+sin(t*.32+i)*8,71+12*i+sin(t*.43+i)*10,e.z+i*23+cos(t*.53)*9)
 }
 function rare(g,dt){
  if(g.party)squadWave(g)
- if(!g.party&&!g.event&&g.t>g.nextRare&&!g.drive&&!g.seat)startEvent(g,rand()<.5?'alien':'meteor')
+ if(!g.party&&!g.event&&g.t>g.nextRare&&!g.drive&&!g.seat)startEvent(g,!g.hasInvasion||rand()<.5?'alien':'meteor')
  let e=g.event
- if(e){
+ if(e?.invasion){
+   e.timer-=dt;e.age+=dt
+   if(invasionStep(g,dt,(victim,amount,source)=>{
+     if(victim===g.p)hurt(g,amount,source)
+     else hitRival(g,victim,amount,eye(victim).sub(source.pos).normalize(),source)
+   })){
+     clearInvasion(e);g.event=null;g.nextRare=g.t+265+rand()*230
+     if(g.waypoint?.label==='Sky rift')g.waypoint=null
+     if(!e.left){
+       g.cash+=640;g.morale=clamp(g.morale+30,-100,100);g.saves++
+       g.pay(640,30,'Rift sealed')
+     }else{
+       g.morale=max(-100,g.morale-7)
+       g.note('Overrun  ·  '+e.kills+' defeated  ·  −7 rep',4)
+     }
+     g.save()
+   }
+ }else if(e){
   if(!e.wave){e.timer-=dt;e.age+=dt}
   let left=0
   for(let [i,o] of e.targets.entries()){
    if(o.hp<=0)continue
    left++
+   if(o.prisonUntil>g.t)continue
    if(o.role==='meteor'){o.pos.y=2+282*clamp(e.timer/(e.wave?180:98));o.pos.x=e.x-27*clamp(e.timer/(e.wave?180:98));o.model.rotation.y=sin(e.age*.31)*.38}
    else{
-    o.pos.set(e.x+sin(e.age*.32+i)*8,71+12*i+sin(e.age*.43+i)*10,e.z+i*23+cos(e.age*.53)*9)
+    orbit(e,o,i,e.age)
     o.model.rotation.y+=dt*1.74;o.model.rotation.z=sin(e.age+i)*.17
     if((o.cool-=dt)<0){
       o.cool=3.6+rand()*2
@@ -709,7 +777,7 @@ function rare(g,dt){
 }
 export function tickIndoor(g,dt){physics(g,dt)}
 export function tickStory(g,dt){
- tickRivals(g,dt,hurt)
+ tickRivals(g,dt,hurt,damage)
  let a=g.incident,p=g.p
  if(!a&&g.t>g.nextCrime)startIncident(g)
  if(a){
@@ -744,12 +812,13 @@ export function drawStory(g){
    for(let o of a.team)if(o.hp>0)person(o,g.t)
  }
  for(let o of g.pursuit)person(o,g.t)
- if(g.event)for(let o of g.event.targets)if(o.hp>0)light(o.pos.x,o.pos.y-.9,o.pos.z,0x9fff5f,.47)
+ if(g.event)for(let o of g.event.targets)if(o.hp>0)light(o.pos.x,o.pos.y-.9,o.pos.z,o.species?0xff4958:0x9fff5f,.47)
 }
 export function clearStory(g,discard=true){
- clearBalls(g)
+ clearBalls(g);updatePrisons(g,true)
  if(discard)clearFleet(g)
- for(let o of g.event?.targets||[])if(o.hp>0)dispose(o.model)
+ if(g.event?.invasion)clearInvasion(g.event)
+ else for(let o of g.event?.targets||[])if(o.hp>0)dispose(o.model)
  if(g.ghost)dispose(g.ghost)
  if(g.p.held)resetObject(g.p.held);g.p.held=null
  for(let o of g.fling)resetObject(o)

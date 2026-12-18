@@ -21,7 +21,7 @@ export function launchBall(g,id,shot,impact,actors=null,volume=1){
    speed:shot.speed||speed(strength),owner:shot.owner||g.p,life:shot.owner?.life}
  ;(g.shots??=[]).push(f)
  ball.show(pos,dir,radius*.55,g.t)
- if(volume>0)sfx(['air','fireball','arc','water'][id],volume*.5)
+ if(volume>0)sfx(['air','fireball','arc','water','disc'][id],volume*.5)
  ring(pos,dir,.48+strength*.58,heroes[id].color,.22)
  return f
 }

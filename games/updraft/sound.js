@@ -56,6 +56,12 @@ export function sfx(key,k=1){
   case 'fireball':noise(770,83,.89,.77*k);tone(130,42,.63,.38*k);noise(3500,710,.71,.15*k,.13);break
   case 'arc':for(let i=0;i<4;i++){noise(4800,860,.098,.45*k,i*.067);tone(1045,67,.112,.104*k,'sawtooth',i*.06)}break
   case 'water':noise(580,4700,.52,.37*k);noise(2500,370,.64,.48*k,.09);for(let i=0;i<5;i++)tone(245+i*66,800+i*95,.077,.038*k,'sine',i*.053);break
+  case 'disc':tone(345,94,.33,.19*k,'triangle');tone(1650,780,.38,.08*k);noise(2600,670,.25,.23*k);break
+  case 'lock':for(let j=0;j<3;j++){tone(318+j*128,180,.27,.16*k,'triangle',j*.062);noise(3900,570,.17,.25*k,j*.062)}break
+  case 'mirror':for(let j=0;j<3;j++)tone(420+j*225,980+j*115,.62,.075*k,'sine',.05*j);break
+  case 'rift':tone(113,37,2.8,.22*k,'triangle',0,.5);tone(65,51,3.6,.33*k,'sine',0,.7);noise(135,660,2.1,.26*k);break
+  case 'laser':tone(1160,121,.29,.125*k,'triangle');noise(3100,480,.18,.13*k);break
+  case 'rocket':noise(250,1370,.68,.24*k);tone(103,268,.56,.11*k,'triangle');break
   case 'air':noise(2300,98,.51,.64*k);tone(182,41,.38,.39*k);tone(629,124,.24,.069*k,'triangle');noise(790,61,.61,.18*k,.12);break
   case 'jab':noise(760,126,.2,.32);tone(138,69,.19,.19);break
   case 'thud':tone(154,48,.26,.28*k);noise(1533,200,.246,.23*k);break

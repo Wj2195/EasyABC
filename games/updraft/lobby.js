@@ -121,16 +121,16 @@ export function setupLobby(onPlay,refresh){
    }
    if(name==='new')return show('new','Start over?','<p>This replaces your cloud save on every device.</p>'+action('fresh','Replace my save','primary')+action('back','Keep playing','subtle'))
    if(name==='choose')return show('choose','Fly solo',heroPicker(account.save?.soloHero||0))
-   if(name==='solo'||name==='fresh'||/^solo[0-3]$/.test(name)){
+   if(name==='solo'||name==='fresh'||/^solo[0-4]$/.test(name)){
      if(account.conflict)throw Error('Reload to continue from your latest cloud save.')
-     return load(name==='fresh',null,/^solo[0-3]$/.test(name)?Number(name[4]):undefined)
+     return load(name==='fresh',null,/^solo[0-4]$/.test(name)?Number(name[4]):undefined)
    }
    if(name==='create'||name==='battle'||name==='joinRoom'){
      if(account.conflict)throw Error('Reload to sync your latest wallet.')
      const creating=name!=='joinRoom'
      const code=el('roomCode').value.trim().toUpperCase()
      note(creating?'Creating room…':'Joining room…')
-     const state=await request(creating?'create':'join',{code,client:17,mode:name==='battle'?'battle':'coop'})
+     const state=await request(creating?'create':'join',{code,client:17,roster:heroes.length,mode:name==='battle'?'battle':'coop'})
      lobby.party=new Squad(state,renderTeam)
      return team()
    }

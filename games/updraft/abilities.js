@@ -12,7 +12,10 @@ export function unmask(o){
 }
 export function extraFX(id,a,b,volume=1){
  const color=heroes[id].color
- if(id===0){
+ if(id===4){
+   sfx('mirror',volume)
+   for(let i=0;i<4;i++)ring(a.clone().add(V(0,i*.43-.65,0)),up,1.82,color,.46+i*.095)
+ }else if(id===0){
    sfx('lift',volume*.55)
    if(a.distanceToSquared(b)>1){flashLine(a,b,color,.34);burst(a,color,.6)}
    for(let i=0;i<3;i++)ring(b.clone().add(V(0,i*.44-.65,0)),up,1.8-i*.22,color,.65)
@@ -43,13 +46,17 @@ export function utility(g,o,id){
    }else o.anchor={pos:o.pos.clone(),fly:o.fly,until:g.t+8,ring:g.t}
  }else if(id===2)o.surgeUntil=g.t+5
  else if(id===3)o.mistUntil=g.t+5
+ else if(id===4){
+   o.reflectUntil=g.t+5
+   if(o===g.p&&g.party?.battle)g.party.mirror()
+ }
  const to=eye(o)
  extraFX(id,from,to,o.bot?.16:1)
  if(o===g.p)g.party?.cast(from,to,-10)
  return true
 }
 export function clearPowers(p){
- p.anchor=null;p.surgeUntil=p.mistUntil=0
+ p.anchor=null;p.surgeUntil=p.mistUntil=p.reflectUntil=p.prisonUntil=0
 }
 export function updatePowers(g,p){
  if(p.anchor&&p.anchor.until<=g.t)p.anchor=null
@@ -71,7 +78,7 @@ export function holdPoint(holder){
  return c.hit?a.lerp(b,Math.max(0,c.t-.03)):b
 }
 export function catchHero(g,o,by,time=2.65){
- if(o.guard||o.hp<=0||o.protectUntil>g.t||o.captor||o.held||o.thrown)return false
+ if(o.prisonUntil>g.t||o.guard||o.hp<=0||o.protectUntil>g.t||o.captor||o.held||o.thrown)return false
  if(o===g.p&&(g.invul>0||g.drive||g.room||g.seat||g.party?.safe>0))return false
  unmask(o)
  o.captor=by;o.heldUntil=g.t+time;o.fly=true;o.grounded=false;o.vel.setScalar(0)
@@ -94,9 +101,10 @@ export function dropHero(g,o,dir=null){
 // Authoritative movement for the local victim. No teleport through walls.
 // Shield, a lost caster or an expired grip always gives control back.
 export function controlled(g,o,dt){
+ if(o.prisonUntil>g.t){o.vel.setScalar(0);return true}
  const by=o.captor
  if(by){
-   if(o.guard||by.hp<=0||by.visible===false||by.bot&&!g.bots?.includes(by)||by.peer&&!g.party?.avatar.has(by.peer)||
+   if(o.guard||by.hp<=0||by.prisonUntil>g.t||by.visible===false||by.bot&&!g.bots?.includes(by)||by.peer&&!g.party?.avatar.has(by.peer)||
       o.heldUntil<=g.t||by.pos.distanceToSquared(o.pos)>51*51||trace(eye(by),eye(o),.03).hit){
      dropHero(g,o);return false
    }

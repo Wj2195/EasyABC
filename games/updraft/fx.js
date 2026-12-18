@@ -47,7 +47,10 @@ export function flashLine(a,b,color,life=.21){
 // A shot also plays on other squad members' screens.
 export function powerFX(id,a,b,charge,volume=1){
  let dir=b.clone().sub(a).normalize(),color=heroes[id].color
- if(id===1){
+ if(id===4){
+  sfx('disc',volume)
+  for(let k=0;k<3;k++)ring(b,dir,(1.8+charge*3.7)*(1-.2*k),k===1?0xfff4d3:color,.33+k*.12)
+ }else if(id===1){
   sfx('fireball',volume)
   flashLine(a,b,0xffab4c,.42)
   for(let i=0;i<6;i++){

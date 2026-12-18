@@ -1,3 +1,5 @@
+import {defendCity} from './invasion.js'
+import {imprison,ricochet} from './bastion.js'
 import {V,clamp,cos,sin,turn,EDGE,nearest,STEP,hypot} from './engine.js'
 import {solidAt,trace,buildings} from './city.js'
 import {heroes} from './heroes.js'
@@ -30,19 +32,20 @@ function place(g,b,i){
 function rival(g,hero,i){
  const b={hero,name:heroes[hero].name,bot:true,kind:'hero',role:'rival',slot:i,
    vel:V(),impulse:V(),yaw:0,face:0,pitch:0,strafe:0,hand:0,action:'air',duration:.48,
-   id:1200+hero,skin:[0,2,1,3][hero],shirt:[0x697277,0x885747,0x525c80,0x41685f][hero],
+   id:1200+hero,skin:[0,2,1,3,0][hero],shirt:[0x697277,0x885747,0x525c80,0x41685f,0xa68657][hero],
    pants:0x243347,step:i,move:0}
  place(g,b,i)
  return b
 }
 export function createRivals(g){
  if(g.party)return
- g.bots=[0,1,2,3].filter(id=>id!==g.hero).map((id,i)=>rival(g,id,i))
+ g.bots=heroes.map((_,i)=>i).filter(id=>id!==g.hero).slice(0,3).map((id,i)=>rival(g,id,i))
 }
 export function swapRival(g,newHero){
  if(!g.bots||newHero===g.hero)return
- const i=g.bots.findIndex(b=>b.hero===newHero)
- if(i<0)return
+ let i=g.bots.findIndex(b=>b.hero===newHero)
+ if(i<0)i=g.bots.length-1
+ if(i<0){clearPowers(g.p);return}
  const old=g.bots[i],next=rival(g,g.hero,i)
  next.pos.copy(old.pos);next.home.copy(old.home)
  old.hp=0
@@ -63,8 +66,19 @@ export function drawRivals(g,models,dt){
    else if(near&&b.disguised)person(b,g.t)
  }
 }
-export function hitRival(g,b,amount,dir,attacker=g.p){
+export function hitRival(g,b,amount,dir,attacker=g.p,returned=false){
  if(b.hp<=0)return
+ if(b.reflectUntil>g.t&&!returned&&attacker.hp>0){
+   ricochet(g,b,attacker,amount)
+   if(attacker===g.p){
+     if(!attacker.guard&&g.invul<=0&&!(attacker.reflectUntil>g.t)){
+       attacker.hp=Math.max(0,attacker.hp-amount);g.damage=.42;g.lastHit=g.t;g.shake=.096
+       g.note('Aegis reflected your hit',1)
+     }
+   }else if(attacker.bot)hitRival(g,attacker,amount,dir.clone().negate(),b,true)
+   else if(attacker.role==='alien')g.event?.counter?.(attacker,amount)
+   return
+ }
  if(b.guard||b.protectUntil>g.t){
    b.deflect=.45;ring(eye(b),dir,1.53,heroes[b.hero].color)
    if(attacker===g.p)g.note(b.name+' blocked your hit',.95)
@@ -241,22 +255,23 @@ function shoot(g,b,o,hurt,kind='shot'){
  const dir=goal.sub(palm).normalize()
  dir.x+=(random()-.5)*.018;dir.y+=(random()-.5)*.021;dir.normalize()
  b.yaw=Math.atan2(dir.x,-dir.z);b.pitch=-Math.asin(clamp(dir.y,-1,1))
- const grip=kind==='lift',volley=kind==='volley'
+ const grip=kind==='lift',volley=kind==='volley',lock=kind==='prison'
  for(const angle of volley?fan:[0]){
    const axis=dir.clone().applyAxisAngle(V(0,1,0),angle)
-   const range=grip?46:volley?85:strength>.6?185:112
+   const range=lock?95:grip?46:volley?85:strength>.6?185:112
    launchBall(g,b.hero,{palm,end:palm.clone().addScaledVector(axis,range),range,dir:axis,owner:b,strength,
-     speed:grip?74:speed(strength),radius:grip?.44:undefined,grip},shot=>{
+     speed:lock?78:grip?74:speed(strength),radius:lock?.52:grip?.44:undefined,grip},shot=>{
        const victim=shot.dest
        if(!victim||!alive(g,b,life))return
-       if(grip){
+       if(lock){if(victim!==g.p||!g.invul)imprison(g,victim,3)}else if(grip){
          if(!b.held&&!b.captor&&!b.thrown&&catchHero(g,victim,b,1.45)){
             b.holding=victim;b.throwAt=g.t+.89
          }
        }else harm(g,b,victim,shot.dir,volley?17:strength>.6?34:20,hurt)
      },()=>targets(g,b),.12*clamp(1-g.p.pos.distanceTo(b.pos)/150))
  }
- b.xp-=grip?16:volley?22:strength>.6?24:10
+ if(lock)b.skillReady=g.t+9
+ b.xp-=lock?22:grip?16:volley?22:strength>.6?24:10
  if(grip)b.skillReady=g.t+8
  if(volley)b.extraReady=g.t+6
  b.cool=(1.5+random()*1.32)*(b.surgeUntil>g.t?.8:1)
@@ -267,6 +282,9 @@ function engage(g,b,o,d,hurt){
  const now=g.t
  if(b.extraReady<=now&&b.xp>=38&&((b.hero===0&&!b.anchor&&d>19)||(b.hero===2&&d>26))){
    utility(g,b,b.hero);b.extraReady=now+heroes[b.hero].wait;b.xp-=heroes[b.hero].cost
+ }
+ if(b.hero===4&&b.extraReady<=now&&b.xp>=34&&(o.charge>.1||b.hp<88||d<34)){
+   utility(g,b,4);b.extraReady=now+13;b.xp-=24
  }
  if(b.hero===3&&b.hp<81&&b.xp>=35&&b.skillReady<=now){
    b.hp=Math.min(120,b.hp+25);b.stamina=Math.min(100,b.stamina+45)
@@ -283,7 +301,8 @@ function engage(g,b,o,d,hurt){
          harm(g,b,v,eye(v).sub(start).normalize(),33,hurt)
      }
    })
- }else if(d<3.25&&b.stamina>=22){
+ }else if(b.hero===4&&b.skillReady<=now&&d<63&&b.xp>=22)shoot(g,b,o,hurt,'prison')
+ else if(d<3.25&&b.stamina>=22){
    const dir=eye(o).sub(start).normalize()
    b.action='uppercut';b.duration=b.swing=.56;b.hand=1-b.hand;b.cool=.95;b.stamina-=22
    after(g,.245,()=>{
@@ -315,7 +334,7 @@ function steer(g,b,dir,dt){
  if(dir.lengthSq()>1&&!b.target)b.yaw=turn(b.yaw,Math.atan2(dir.x,-dir.z),6,dt)
  b.face=b.yaw
 }
-export function tickRivals(g,dt,hurt){
+export function tickRivals(g,dt,hurt,damage){
  if(!g.bots||g.party||g.room)return
  let seen=0
  const t=g.t
@@ -326,6 +345,7 @@ export function tickRivals(g,dt,hurt){
    }
    if(b.target===g.p&&!exposed(g)){b.target=null;b.think=0}
    if(b.held||b.thrown)continue
+   if(b.prisonUntil>t){b.mode='imprisoned';b.guard=false;continue}
    if(b.pos.distanceToSquared(g.p.pos)>315**2&&b.home.distanceTo(g.p.pos)>205)place(g,b,b.slot)
    b.cool-=dt;b.think-=dt;b.stun-=dt
    b.swing=Math.max(0,b.swing-dt);b.deflect=Math.max(0,b.deflect-dt)
@@ -345,6 +365,7 @@ export function tickRivals(g,dt,hurt){
        dropHero(g,held,b.stun>0?null:dir);b.holding=null
      }
    }
+   if(g.event?.invasion&&damage){defendCity(g,b,dt,damage);continue}
    if(b.disguised){blendIn(g,b,dt);continue}
    if(b.think<=0||b.target?.hp<=0||b.target&&concealed(b.target,t))acquire(g,b)
    const o=b.target,at=b.pos
@@ -367,7 +388,7 @@ export function tickRivals(g,dt,hurt){
      dir.normalize()
      b.yaw=turn(b.yaw,Math.atan2(dir.x,-dir.z),10,dt)
      b.pitch=-Math.asin(clamp(dir.y,-1,1))
-     const desired=[22,12,32,37][b.hero]
+     const desired=[22,12,32,37,28][b.hero]
      const pursue=d>desired+16
      b.mode=pursue?'chase':o.guard?'flank':'duel'
      const side=sin(phase*2.1)*(o.guard?11:pursue?3:5.2)

@@ -1,3 +1,5 @@
+import {updatePrisons} from './bastion.js'
+import {heroes} from './heroes.js'
 import {stepBalls,clearBalls} from './orbs.js'
 import {aimAt,eye} from './paths.js'
 import {clearPowers,controlled,dropHero,updatePowers,concealed,unmask} from './abilities.js'
@@ -22,7 +24,7 @@ export function startingState(settings,notify,open,read=true){
  resetStructures()
  let g={settings,soloHero:0,fleet:createFleet(),seat:null,note:notify,open,room:null,drive:null,ride:null,waypoint:null,event:null,incident:null,ghost:null,pursuit:[],fling:[],
    shake:0,damage:0,reticle:0,t:0,cool:0,invul:4,heat:0,clearIn:starSeconds,lastHit:-4,honk:0,trafficNoise:0,noise:0,
-   nextRare:221,nextWeather:116,nextPursuit:0,ghostCooldown:-1,ghostUntil:0,whisper:0,vandal:0,nextRing:0,nextScuffle:0,nextCrime:0,
+   nextRare:105,nextWeather:116,nextPursuit:0,ghostCooldown:-1,ghostUntil:0,whisper:0,vandal:0,nextRing:0,nextScuffle:0,nextCrime:0,
    hour:17.24,day:1,weather:'Clear',weatherLock:false,cash:42,bank:0,morale:0,fares:0,cases:0,saves:0,lastSave:0,lookTime:0,
    p:{max:{hp:100,xp:100,stamina:100},pos:V(0,139,228),vel:V(),fly:true,grounded:false,guard:false,deflect:0,xp:100,stamina:100,restUntil:0,sleep:91,hp:100,yaw:.163,face:.163,pitch:.244,
       strafe:0,zoom:1,held:null,swing:0,duration:.3,hand:0,action:''},
@@ -49,7 +51,7 @@ export function startingState(settings,notify,open,read=true){
  if(data){
    let p=g.p
    for(let k of ['soloHero','cash','bank','morale','cases','fares','saves','hour','day','weather','heat','clearIn'])if(data[k]!==undefined)g[k]=data[k]
-   if(!Number.isInteger(g.soloHero)||g.soloHero<0||g.soloHero>3)g.soloHero=0
+   if(!Number.isInteger(g.soloHero)||g.soloHero<0||g.soloHero>=heroes.length)g.soloHero=0
    g.heat=stars(g) // Convert fractional heat in older saves to its displayed star count.
    g.clearIn=clamp(Number(g.clearIn)||starSeconds,.01,starSeconds)
    loadStructures(g,data.structures)
@@ -68,7 +70,7 @@ export function changeWeather(g,w){
  else g.weather=w
 }
 export function battleSpawn(g){
- const a=g.hero*Math.PI/2,x=24*sin(a),z=24*cos(a)
+ const a=g.hero*2*Math.PI/heroes.length,x=24*sin(a),z=24*cos(a)
  travel(g,V(x,0,z),Math.atan2(-x,z),136)
  const p=g.p
  g.liftedUntil=0;p.pitch=0;p.hp=p.max.hp;p.xp=p.max.xp;p.stamina=p.max.stamina;p.restUntil=0
@@ -93,7 +95,7 @@ export function marker(g){
  if(g.waypoint)return {...g.waypoint,color:'#62f9df'}
  if(g.event){
    let obj=g.event.targets.filter(o=>o.hp>0).sort((a,b)=>a.pos.distanceTo(g.p.pos)-b.pos.distanceTo(g.p.pos))[0]
-   if(obj)return {label:g.event.type==='meteor'?'Meteor':'Alien',pos:obj.pos,color:'#ffac5e'}
+   if(obj)return {label:obj.name||(g.event.type==='meteor'?'Meteor':'Alien'),pos:obj.pos,color:'#ffac5e'}
  }
  if(g.incident)return {pos:g.incident.pos,label:g.incident.title,color:'#ffb476'}
 }
@@ -132,8 +134,23 @@ export function route(g,id,warp){
  else if(id==='taxi'){dest=cab.pos;label='Taxi';at=dest.clone().add(V(2.3,0,0));yaw=-Math.PI/2}
  else if(id==='crime'&&g.incident){dest=g.incident.pos;label=g.incident.title;at=dest.clone().add(V(-1,0,dest.z>700?-17:17));height=6.5;yaw=dest.z>700?Math.PI:0}
  else if(id==='ghost'){dest=ghostSite;label='Park spirit';at=dest.clone().add(V(0,0,7))}
+ else if(id==='event'&&g.event?.invasion){
+   let e=g.event
+   dest=e.gate.position;label='Sky rift'
+   at=V(e.x,0,e.z+64);height=clamp(dest.y-54,62,220)
+   if(e.age>4){
+     const nearest=e.targets.filter(o=>o.hp>0).sort((a,b)=>a.pos.distanceToSquared(g.p.pos)-b.pos.distanceToSquared(g.p.pos))[0]
+     if(nearest){at.z=clamp(nearest.pos.z+32,e.z-85,e.z+85);height=clamp(nearest.pos.y+6,25,320)}
+   }
+ }
  else if(id==='event'&&g.event){dest=g.event.targets.find(o=>o.hp>0)?.pos;label='Emergency';if(!dest)return;at=dest.clone().add(V(0,0,41));height=dest.y+7;if(solidAt(at.x,at.z)?.h>height-2)at.x=nearest(at.x)}
  else return
+ if(warp&&id==='event'&&g.event?.invasion){
+   travel(g,at,yaw,height);align(g)
+   if(g.event.age<1)g.p.pitch=-.44
+   g.note('Sky rift  ·  '+(g.touch?'Tap the mission':'Press T')+' to face an alien',3)
+   return
+ }
  if(warp){travel(g,at,yaw,height);if(id==='crime'||id==='event')align(g);g.note(label+'   /   '+(a?'Use the entrance':id==='taxi'?'Start a shift':id==='crime'?'Pick a side':'Arrived'))}
  else{g.waypoint={pos:dest,label};g.note('Waypoint   /   '+label)}
 }
@@ -215,7 +232,7 @@ export function service(g,op){
 export function fly(g){
  if(g.seat)return leaveAir(g)
  const p=g.p
- if(g.room||g.drive||p.hp<=0||p.captor||p.toss)return
+ if(g.room||g.drive||p.hp<=0||p.captor||p.toss||p.prisonUntil>g.t)return
  p.fly=!p.fly;p.grounded=false
  if(p.fly){p.vel.y=max(p.vel.y,7.5);p.pos.y+=.29;ring(p.pos,V(0,1),3.89);sfx('lift')}
  else{p.vel.y=min(-3,p.vel.y);g.note('Descending   /   Tap Fly to hover',2)}
@@ -293,7 +310,7 @@ export function tick(g,dt,k){
    g.weather=w[floor(Math.random()*w.length)];g.nextWeather=g.t+85+Math.random()*105;g.note('Weather   /   '+g.weather)
  }
  g.shake=damp(g.shake,0,7,dt)
- updatePowers(g,p)
+ updatePowers(g,p);updatePrisons(g)
  if(g.party?.battle&&p.hp<=0){
    stepBalls(g,dt)
    if(p.swing||p.guard||g.charge||p.vel.lengthSq())release(g)
@@ -302,7 +319,7 @@ export function tick(g,dt,k){
  let guarding=p.guard
  if(!k.shield)p.drained=false
  if(p.xp<=3)p.drained=true
- p.guard=!!(k.shield&&!g.drive&&!g.seat&&!p.drained)
+ p.guard=!!(!(p.prisonUntil>g.t)&&k.shield&&!g.drive&&!g.seat&&!p.drained)
  if(!guarding&&p.guard)sfx('guard')
  if(p.guard||g.charge)unmask(p)
  if(g.t>p.restUntil)p.stamina=min(p.max.stamina,p.stamina+dt*(p.sleep<18?8:17))

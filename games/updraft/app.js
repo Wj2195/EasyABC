@@ -122,9 +122,9 @@ async function launch(fresh=false,party=null,hero){
    await waitFrame();initLife();setupActors();setupFX()
    models[0]=await actor;started=true
   }
-  if(models.length<4){
+  if(models.length<heroes.length){
    $('loadtxt').textContent='Assembling the squad'
-   const cast=await Promise.all([1,2,3].map(i=>makeBoy(i)))
+   const cast=await Promise.all(heroes.slice(1).map((_,i)=>makeBoy(i+1)))
    models.push(...cast)
   }
   if(g)clearStory(g)
@@ -399,11 +399,13 @@ function refreshPad(){
  }
  label('Flight',g.p.fly?'Land':'Fly')
  const extra=buttonElements.KeyF,hero=heroOf(g),back=g.p.anchor?.until>g.t
+ const active=Math.ceil((g.p.reflectUntil||0)-g.t)
  const cooldown=Math.ceil((g.extraReady?.[g.hero]||0)-g.t)
  if(extra){
    extra.style.setProperty('--ink',hero.ink)
-   extra.classList.toggle('recover',cooldown>0&&!back)
-   label('KeyF',back?'Return':cooldown>0?cooldown+'s':hero.extra)
+   extra.classList.toggle('recover',cooldown>0&&!back&&active<=0)
+   extra.classList.toggle('reflecting',active>0)
+   label('KeyF',active>0?'On '+active+'s':back?'Return':cooldown>0?cooldown+'s':hero.extra)
  }
  const waiting=Math.ceil((g.skillReady?.[g.hero]||0)-g.t)
  const special=buttonElements.KeyG
@@ -446,9 +448,10 @@ function controls(){
  let table=rows=>rows.map(([a,b])=>row(a,'<kbd>'+b+'</kbd>')).join('')
  return '<p>'+info+'</p>'+(touch?'<p>Move with the left stick. Drag the city view to turn and tap the mission panel to face your target. Tap Boost to toggle fast movement. Hold Blast or either power button, drag to aim and release to cast. Tap the radar to travel.</p>':'')+
  '<div class="cols"><div><h3>Movement</h3>'+table(a)+'</div><div><h3>Powers & choices</h3>'+table(b)+'</div></div>'+
+ '<h3>Sky rift · Solo invasion</h3><p>Open Pause and choose Alien invasion to fly to the rift. Three waves of winged hunters, bombers, leaping stalkers and giant Crown beasts attack the city. Your rivals join the defence. Red beams mark laser and rocket paths. Move, take cover or use Shield. Tap the mission panel or press T to face a visible enemy. Clear all three waves to earn $640.</p>'+
  '<h3>Solo rivals</h3><p>Rivals can chase, dodge, raise shields and retreat behind buildings. During recovery they may blend in as pedestrians and disappear from radar. Walk with powers off to stay hidden yourself. Your status appears beside the weather. Downed rivals return after 13 seconds.</p>'+
- '<h3>Charged spheres</h3><p>Aim ahead of a moving target. Every shot travels straight after release, so moving, flying or ducking behind a wall can make it miss. Tap Blast for a quick shot. Hold for 1.25 seconds and release a slower sphere that reaches 240 metres in solo and co-op, or 130 metres in Battle. Buildings stop the shot. Raise your shield before impact.</p>'+
- '<h3>Hero abilities</h3><p>Use G for the first ability and F for the second. On mobile, tap Fly below Boost to take off. Tap Land to descend, or tap Fly again to hover. The second power sits directly below Lift, Nova, Dash or Tide. Hold Up or Down to change altitude.</p>'+
+ '<h3>Charged blasts</h3><p>Aim ahead of a moving target. Every shot travels straight after release, so moving, flying or ducking behind a wall can make it miss. Tap Blast for a quick shot. Hold for 1.25 seconds and release a slower projectile that reaches 240 metres in solo and co-op, or 130 metres in Battle. Buildings stop the shot. Raise your shield before impact.</p>'+
+ '<h3>Hero abilities</h3><p>Use G for the first ability and F for the second. On mobile, tap Fly below Boost to take off. Tap Land to descend, or tap Fly again to hover. The second power sits directly below Lift, Nova, Dash, Tide or Prison. Hold Up or Down to change altitude.</p>'+
  heroes.map(h=>'<p><strong style="color:'+h.ink+'">'+h.name+' · '+h.ball+'</strong><br><b>'+h.skill+'</b> '+h.ability+'<br><b>'+h.extra+' · '+h.cost+' XP</b> '+h.detail+'</p>').join('')+
  '<h3>Hero switching and potions</h3><p>Choose Swap hero in solo or press X in flight. Your location, money and stats stay with you. Use your cash in either multiplayer mode. Tap Potions or press B to buy an instant refill or boost your maximum until you leave the room.</p>'+
  '<h3>Battle rooms</h3><p>Select Battle to fight up to three friends. Tap Face or press T to turn toward the nearest rival. Use Blast or Punch. Press K on a keyboard for a quick strike. Hold Shield to block and lower it to attack. After a knockout you respawn in four seconds with three seconds of protection. Tap the radar or press M to see scores. Menus leave you exposed.</p>'+
@@ -481,6 +484,7 @@ function pause(){
  '<p class="muted">'+(group.battle?'The fight continues in menus. Players rank by knockouts, then fewest outs.':'Squad time continues while the menu is open.')+'</p>':'')+
  '<p>Day '+g.day+'  /  '+clock(g.hour)+'  /  '+g.weather+'  /  '+(g.room?.name||district(g.p.pos))+'</p>'+
  primary('resume','Resume')+
+ (!group&&!g.drive&&!g.room&&!g.seat&&(!g.event||g.event.invasion)?button(g.event?'front':'event-alien',g.event?'Return to invasion':'Alien invasion',g.event?'Fly to battle':'3 waves · $640','rift'):'')+
  (group?button('potions','Potions','$'+g.cash+' · B','flask'):button('heroes','Swap hero',heroOf(g).name+' · X','switcher'))+
  (group?.battle?'':g.room?button('service',g.room.name,'Services','home'):button('map','City map','M','map'))+
  button('controls','Controls','H','controls')+button('settings','Settings','Weather & graphics','settings')+button('title',account.conflict?'Load newer save':group?'Save & leave room':'Save & exit','Title screen','save')+
@@ -500,7 +504,7 @@ function mapPage(){
  const flights=['heli','plane'].map(kind=>nearestAir(g,kind)).filter(Boolean).map(o=>[o.type,o.name,o.pos])
  let list=[...(a?[['crime',a.title,a.pos]]:[]),['taxi','Taxi shift',cab.pos],...flights,...places.map(x=>[x.id,x.title+(x.closed?' · Closed':''),x.door])]
  if(g.ghost)list.push(['ghost','Park spirit',ghostSite])
- if(q&&q.targets.some(x=>x.hp>0))list.unshift(['event',q.type==='meteor'?'Meteor':'Alien craft',q.targets.find(x=>x.hp>0).pos])
+ if(q&&q.targets.some(x=>x.hp>0))list.unshift(['event',q.invasion?'Sky rift':q.type==='meteor'?'Meteor':'Alien craft',q.targets.find(x=>x.hp>0).pos])
  if(!list.some(a=>a[0]===selection))selection=list[0][0]
  let cur=list.find(k=>k[0]===selection),air=flights.some(k=>k[0]===selection)
  let html='<div id="mapWrap"><div><canvas id="cityMap" aria-label="Map of Utropolis" width="790" height="790"></canvas><p class="muted">White arrow · You &nbsp; / &nbsp; Orange · Dispatch &nbsp; / &nbsp; Mint · Services &nbsp; / &nbsp; H · Helicopter &nbsp; / &nbsp; P · Plane</p></div>'+
@@ -508,7 +512,7 @@ function mapPage(){
  (g.drive?'<p>End your shift to use fast travel. Your fare is marked in yellow.</p>':'<div class="mapTools"><button class="plain" data-action="pin">'+(air?'Track aircraft':'Set waypoint')+'</button><button class="plain on" id="travel" data-action="travel">'+(air?'Ride now':'Travel now')+' '+icon('arrow')+'</button></div>')+
  (g.waypoint?'<div class="btns">'+plain('remove','Clear waypoint')+'</div>':'')+
  (g.party?'<h3>Squad</h3><p class="muted">Alien and meteor waves run automatically. Your teammates appear in their hero colours.</p>':'<h3>Rare encounters</h3><p class="muted">Events occur during play. Start one now to try it.</p>'+
- (g.event?'<p>Emergency active. Finish it to start another.</p>':g.drive?'<p>Available after this trip.</p>':'<div class="btns">'+plain('event-meteor','Meteor')+plain('event-alien','Alien attack')+plain('event-ghost','Ghost')+'</div>'))+'</div></div>'+primary('resume','Back to city')
+ (g.event?'<p>Emergency active. Finish it to start another.</p>':g.drive?'<p>Available after this trip.</p>':'<div class="btns">'+plain('event-meteor','Meteor')+plain('event-alien','Alien invasion')+plain('event-ghost','Ghost')+'</div>'))+'</div></div>'+primary('resume','Back to city')
  $('content').innerHTML=html;drawMap(g,true,g.drive?g.ride.dest:cur[2])
  $('cityMap').onclick=e=>{
   const [u,v]=pointAt(view,e.target.getBoundingClientRect(),e)
@@ -547,10 +551,10 @@ $('content').onclick=async e=>{
  let full=e.target.closest('button')?.dataset.action
  if(!full||busy)return
  let [id,name,kind]=full.split('-')
- if(id==='swap'&&screenName==='heroes'&&!g.party&&/^[0-3]$/.test(name)){
-   if(g.p.captor||g.p.toss){notify('Break free before swapping',1.2);resume();return}
+ if(id==='swap'&&screenName==='heroes'&&!g.party&&/^[0-4]$/.test(name)){
+   if(g.p.captor||g.p.toss||g.p.prisonUntil>g.t){notify('Break free before swapping',1.2);resume();return}
    if(g.p.held&&Number(name)!==g.hero){resetObject(g.p.held);g.p.held=null;g.airFocus=null}
-   boy.root.visible=false
+   for(const model of models)model.root.visible=false
    swapRival(g,Number(name))
    g.hero=g.soloHero=Number(name);boy=models[g.hero]
    if(touch)touchBar()
@@ -591,7 +595,8 @@ $('content').onclick=async e=>{
  else if(id==='dest'){selection=name;mapPage()}
  else if(id==='travel'||id==='pin'){if(g.seat&&id==='pin')interact(g);route(g,selection,id==='travel');resume()}
  else if(id==='remove'){g.waypoint=null;resume()}
- else if(id==='event'){startEvent(g,name);if(name==='ghost')route(g,'ghost',true);else route(g,'event',true);align(g);resume()}
+ else if(id==='front'&&g.event?.invasion){route(g,'event',true);resume()}
+ else if(id==='event'&&!g.party&&!g.event){startEvent(g,name);if(name==='ghost')route(g,'ghost',true);else route(g,'event',true);if(!g.event?.invasion)align(g);resume()}
  else if(id==='sky'||id==='time'){
   let y=$('panel').scrollTop
   if(id==='time')g.hour=({Morning:8,Noon:12.1,Evening:17.27,Night:22})[name]

@@ -16,7 +16,9 @@ const {setupFX}=await import('../fx.js')
 const {initLife}=await import('../life.js')
 const {stepBalls,clearBalls,launchBall}=await import('../orbs.js')
 const {startingState,tick,travel,service,fly}=await import('../play.js')
-const {action,attackPath,grabbable,tickStory}=await import('../story.js')
+const {action,attackPath,grabbable,tickStory,startEvent,clearStory,hurt}=await import('../story.js')
+const {imprison}=await import('../bastion.js')
+const {resetStructures}=await import('../structures.js')
 const {createRivals,tickRivals,findCover,exposed,hitRival}=await import('../rivals.js')
 const {eye}=await import('../paths.js')
 const {Squad,validPose}=await import('../squad.js')
@@ -33,7 +35,7 @@ function arena(id=0){
 function steps(g,n,run=null){
  for(let i=0;i<n;i++){g.t+=.025;run?.();stepBalls(g,.025)}
 }
-for(const hero of [0,1,2,3])for(const charge of [0,1]){
+for(const hero of [0,1,2,3,4])for(const charge of [0,1]){
  test('Fixed path, dodge and interception · hero '+hero+' charge '+charge,()=>{
    const g=arena(hero),[first,second,third]=g.bots
    const preview=attackPath(g,'air',charge)
@@ -166,7 +168,7 @@ test('Battle dodge on the receiving device, a confirmed hit, grip, throw and shi
    g.bots=null;g.p.pos.set(0,310,i?0:32)
    const room=new Squad({peer:members[i].peer,code:'LOCAL',stamp:1,members,mode:'battle',age:0},noop)
    clearInterval(room.timer)
-   room.attach(g,Array.from({length:4},()=>({root:{},update:noop})),noop)
+   room.attach(g,Array.from({length:5},()=>({root:{},update:noop})),noop)
    room.call=async op=>{if(op==='strike')hits++;return {}}
    room.poll=noop
    room.relay={ready:true,close:noop,watch:noop,
@@ -246,5 +248,114 @@ test('A released bot blast can be avoided by flying sideways during its flight',
  assert.equal(g.shots[0].owner,b)
  for(let i=0;i<30;i++){g.p.pos.x+=.4;steps(g,1,run)}
  assert.equal(damage,0)
+})
+
+
+test('Aegis sends a moving prison shot. A sidestep or a shield defeats it.',()=>{
+ for(const mode of ['dodge','shield','lock']){
+   const g=arena(4),[b]=g.bots
+   g.bots=[b]
+   assert.equal(attackPath(g,'prison').dest,b)
+   action(g,'skill')
+   assert.equal(g.p.xp,78);assert.equal(g.skillReady[4],9)
+   steps(g,6);assert(!g.locks?.size)
+   if(mode==='dodge')b.pos.x+=6
+   if(mode==='shield')b.guard=true
+   steps(g,50)
+   if(mode==='lock'){
+     const cage=g.locks.get(b)
+     assert.equal(cage.root.parent,scene)
+     assert(Math.abs(b.prisonUntil-cage.start-4)<.001)
+     const pos=b.pos.clone()
+     for(let i=0;i<80;i++)tick(g,.025,{})
+     assert(b.pos.equals(pos));assert.equal(b.mode,'imprisoned')
+     g.t=b.prisonUntil;tick(g,.025,{})
+     assert.equal(cage.root.parent,null)
+   }
+   assert(!g.locks?.size)
+   clearStory(g)
+ }
+})
+test('A prisoner cannot move, attack or shield until release',()=>{
+ const g=arena(4)
+ g.bots=[]
+ const p=g.p,pos=p.pos.clone()
+ assert(imprison(g,p,3,true))
+ for(let i=0;i<118;i++){
+   tick(g,.025,{z:1,boost:true,rise:true,shield:true})
+   action(g,'air');action(g,'skill');action(g,'extra')
+ }
+ assert(p.pos.equals(pos)&&!p.guard&&!g.shots?.length&&!p.reflectUntil)
+ for(let i=0;i<16;i++)tick(g,.025,{z:1})
+ assert(!p.pos.equals(pos))
+ action(g,'air');assert.equal(g.shots.length,1)
+ clearStory(g)
+})
+test('Reflect returns the full hit once, expires at five seconds and has a separate cooldown',()=>{
+ const g=arena(4),[b]=g.bots
+ action(g,'extra');assert.equal(g.p.xp,76)
+ assert.equal(g.p.reflectUntil,5);assert.equal(g.extraReady[4],13)
+ hurt(g,13,b);assert.equal(g.p.hp,100);assert.equal(b.hp,107)
+ g.t=4.99;hurt(g,7,b);assert.equal(b.hp,100)
+ g.t=5.01;hurt(g,10,b);assert.equal(g.p.hp,90);assert.equal(b.hp,100)
+ g.cool=0;action(g,'extra');assert.equal(g.p.xp,76)
+ action(g,'skill');assert.equal(g.p.xp,54)
+ clearStory(g)
+})
+function sky(){
+ const g=arena(4)
+ g.bots=[];g.p.pos.set(0,108,175)
+ startEvent(g,'alien',{x:0,z:112})
+ g.invul=100
+ return g
+}
+test('Invaders descend, jump, fire lasers and rockets, and damage the city without wanted stars',()=>{
+ const g=sky(),e=g.event
+ assert(e.invasion);assert.equal(e.targets.length,8)
+ const high=e.targets[0].pos.y
+ let laser=false,rocket=false,leap=false,danger=false
+ for(let i=0;i<750;i++){
+   tick(g,.025,{})
+   if(i===53)assert(e.targets[0].pos.y<high-18)
+   laser||=e.targets.some(o=>o.aim&&!o.aim.rocket)
+   rocket||=e.rockets.length>0
+   leap||=e.targets.some(o=>o.jumps&&o.vel.y>45)
+   danger||=e.dangerUntil>g.t
+ }
+ assert(laser&&rocket&&leap&&danger)
+ assert(e.hits>0);assert.equal(g.heat,0)
+ e.timer=.01;tick(g,.025,{})
+ assert(!g.event&&!e.gate.parent&&!e.rockets.length)
+ assert(e.targets.every(o=>!o.model.parent&&!o.aim));assert.equal(g.cash,42)
+ resetStructures();clearStory(g)
+})
+test('Three waves, giant creatures, alien prison, reflected kills and a single payout',()=>{
+ const g=sky(),e=g.event,first=e.targets[0]
+ assert(imprison(g,first))
+ const pos=first.pos.clone()
+ for(let i=0;i<48;i++)tick(g,.025,{})
+ assert(first.pos.equals(pos))
+ let giants=0
+ for(const [i,count] of [8,10,12].entries()){
+   assert.equal(e.round,i+1);assert.equal(e.targets.length,count)
+   g.p.reflectUntil=g.t+5
+   for(const o of e.targets){
+     if(o.huge){
+       giants++
+       assert(imprison(g,o))
+       const size=g.locks.get(o).size
+       const bounds=new T.Box3().setFromCenterAndSize(o.pos,V(2*size,2*size,2*size))
+       assert(bounds.containsBox(new T.Box3().setFromObject(o.model,true)))
+     }
+     hurt(g,o.hp,o)
+     assert.equal(o.hp,0)
+   }
+   g.p.xp=0
+   for(let n=0;n<125;n++)tick(g,.025,{})
+ }
+ assert.equal(giants,3);assert.equal(e.kills,30)
+ assert.equal(g.saves,1);assert.equal(g.cash,682);assert.equal(g.morale,30)
+ assert(!g.event&&!g.locks.size&&!e.gate.parent)
+ clearStory(g)
 })
 

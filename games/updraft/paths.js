@@ -34,7 +34,7 @@ export function sweep(a,end,actors,r=.12,exclude=null){
  for(const o of actors){
    if(!o||o===exclude||o.hp<=0||o.hidden||o.disabled||o.held||o.thrown||o.visible===false)continue
    const dx=o.pos.x-a.x,dz=o.pos.z-a.z,dy=o.pos.y-a.y
-   const body=o.kind==='aircraft'?o.radius:o.model?(o.role==='meteor'?4.1:3.9):o.kind==='car'?1.65:o.kind==='crate'?.75:0
+   const body=o.kind==='aircraft'?o.radius:o.model?(o.radius||(o.role==='meteor'?4.1:3.9)):o.kind==='car'?1.65:o.kind==='crate'?.75:0
    if(abs(dx)>length+body+r+1||abs(dz)>length+body+r+1||abs(dy)>length+body+r+2)continue
    const radius=(body||.47)+r,rr=radius*radius
    for(let j=0;j<(body?1:3);j++){

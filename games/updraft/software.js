@@ -218,7 +218,7 @@ export function software(canvas){
       let bs=m.geometry.boundingSphere
       if(bs&&bs.radius<300&&cam.distanceToSquared(bs.center)>630*630)return
       geometry(m,m.matrixWorld)
-    }else if(!m.material.isShaderMaterial&&clip.intersectsObject(m))geometry(m,m.matrixWorld)
+    }else if((!m.material.isShaderMaterial||m.material.userData?.softwareSolid)&&clip.intersectsObject(m))geometry(m,m.matrixWorld)
   })
   for(let m of contact)for(let i=0;i<m.count;i++){
    m.getMatrixAt(i,instance)

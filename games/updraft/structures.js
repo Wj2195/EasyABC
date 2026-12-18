@@ -205,7 +205,7 @@ export function tickStructures(g,dt){
    b.burn=max(0,b.burn-dt*(wet?2.2:1))
    b.hp=max(0,b.hp-dt*(wet?2.8:6))
    g.fireLevel=max(g.fireLevel,1-near/58)
-   if(near<4&&!p.guard&&g.invul<=0){p.hp=max(0,p.hp-6*dt);g.damage=.2}
+   if(near<4&&!p.guard&&!(p.reflectUntil>g.t)&&g.invul<=0){p.hp=max(0,p.hp-6*dt);g.damage=.2}
    if(!b.hp)fail(g,b)
    else if(!b.burn){b.fire?.remove();b.fire=null}
   }else if(b.flattening&&b.fall<1){
@@ -223,7 +223,7 @@ export function tickStructures(g,dt){
      let c=V(b.x,1,b.z)
      if(c.distanceTo(p.pos)<160){
        ring(c,V(0,1,0),b.w*.93,0xb1a99b,1.17)
-       if(c.distanceTo(p.pos)<29&&!p.guard&&g.invul<=0){p.hp=max(0,p.hp-18);g.damage=.4}
+       if(c.distanceTo(p.pos)<29&&!p.guard&&!(p.reflectUntil>g.t)&&g.invul<=0){p.hp=max(0,p.hp-18);g.damage=.4}
        g.shake=.42;sfx('heavy')
      }
    }

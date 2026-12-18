@@ -1,7 +1,7 @@
 # Run Blender from the game directory with --background -P source/portraits.py.
 import os,bpy,math
 from mathutils import Vector
-for form in ['kai','ember','volt','marin']:
+for form in ([os.environ['UPDRAFT_FORM']] if os.environ.get('UPDRAFT_FORM') else ['kai','ember','volt','marin','aegis']):
     os.environ['UPDRAFT_FORM']=form
     ns={}
     exec(open('source/kai.py').read(),ns)
@@ -39,7 +39,7 @@ for form in ['kai','ember','volt','marin']:
     side=Vector((0,1,0)).cross(back).normalized()
     cam.rotation_euler=Matrix((side,back.cross(side),back)).transposed().to_euler()
     if form=='ember':cam.location.y+=.044
-    glow={'kai':(.14,1,.89),'ember':(1,.2,.06),'volt':(.6,.27,1),'marin':(.13,.58,1)}[form]
+    glow={'aegis':(1,.62,.11),'kai':(.14,1,.89),'ember':(1,.2,.06),'volt':(.6,.27,1),'marin':(.13,.58,1)}[form]
     for pt,color,power,size in [((1,2.2,-1.6),(1,.86,.79),44,1.65),((-.88,1.56,-.7),(.53,.76,1),13,1.1),((-.4,2.1,.6),glow,74,.7),((1.25,1,.7),glow,52,.4)]:
         bpy.ops.object.light_add(type='AREA',location=pt)
         o=bpy.context.object

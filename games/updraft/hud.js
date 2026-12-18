@@ -9,6 +9,7 @@ import {target,grabbable,aimAt,attackPath,throwGuide} from './story.js'
 import {marker,when,clock,context} from './play.js'
 export const $=id=>document.getElementById(id)
 const paths={
+ rift:'M12 2 2 8l4 5 6 2 6-2 4-5-10-6ZM4 9l8 3 8-3M9 17l-3 4m9-4 3 4m-6-4v5',
  flask:'M8 2h8v3H8zM9 5v3c-8 4-7 14 3 14S23 12 15 8V5M5 13h14m-9 4h4m-2-2v4',
  switcher:'M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4',
  score:'M3 10h6v10H3zM9 4h6v16H9zM15 13h6v7h-6z',
@@ -122,7 +123,7 @@ function trajectory(g,line,preview){
  if(back||x<0||x>w||y<0||y>h)return
  if(hidden){sx=w*.42;sy=h*.75}
  const age=preview?0:clamp((g.t-line.born)/line.life)
- const cost=line.kind==='lift'?(line.range===92?24:g.party?.battle?16:12):line.kind==='volley'?22:9+Math.round(21*line.strength)
+ const cost=line.kind==='prison'?22:line.kind==='lift'?(line.range===92?24:g.party?.battle?16:12):line.kind==='volley'?22:9+Math.round(21*line.strength)
  const low=preview&&g.p.xp<cost
  const ink=low?gold:heroes[line.id??g.hero]?.ink||cyan
  const r=10+line.strength*3
@@ -161,6 +162,7 @@ function markWorld(g,m){
  let p=g.p,preview=g.aimSkill?.key
  const aiming=g.charge&&!g.drive&&!g.seat?attackPath(g,'air',p.charge):
    preview==='KeyF'&&g.hero===1?attackPath(g,'volley',.26):
+   preview==='KeyG'&&g.hero===4?attackPath(g,'prison'):
    preview==='KeyG'&&!g.hero&&!p.held?attackPath(g,'lift',.18):null
  let lock=aiming?aiming.dest:!g.drive&&!g.seat?target(g):null,dist=m?.pos.distanceTo(p.pos)
  ctx.clearRect(0,0,w,h)
@@ -172,7 +174,7 @@ function markWorld(g,m){
    let [x,y,behind]=project(o.pos.clone().add(V(0,2.4+min(d*.023,4),0)))
    if(behind||x<8||x>w-8||y<28||y>h-26)continue
    let hero=heroes[o.hero],inSight=o.target===p&&exposed(g),ink=inSight?'#ff927a':hero.ink
-   label(clamp(x,72,w-72),y-8,hero.name+' · BOT'+(o.guard?' · Shield':inSight?' · !':' · '+Math.round(d)+' m'),ink)
+   label(clamp(x,72,w-72),y-8,hero.name+(g.event?.invasion?' · ALLY':' · BOT')+(o.prisonUntil>g.t?' · Locked':o.reflectUntil>g.t?' · Reflect':o.guard?' · Shield':inSight?' · !':' · '+Math.round(d)+' m'),ink)
    ctx.fillStyle='#061620';ctx.fillRect(x-26,y+4,52,5)
    ctx.fillStyle=ink;ctx.fillRect(x-25,y+5,50*clamp(o.hp/o.maxHp),3)
    if(o===lock)circle(ctx,x,y+17,4,null,ink,2)
@@ -183,7 +185,7 @@ function markWorld(g,m){
    let [x,y,behind]=project(o.pos.clone().add(V(0,2.35+min(d*.018,5),0)))
    if(!behind&&x>16&&x<w-16&&y>24&&y<h-18){
      const shield=o.guard||o.safeUntil>performance.now()
-     label(clamp(x,76,w-76),y-8,o.id+' · '+(shield?'SHIELD':Math.round(d)+' m'),ink)
+     label(clamp(x,76,w-76),y-8,o.id+' · '+(o.prisonUntil>g.t?'LOCKED':o.reflectUntil>g.t?'REFLECT':shield?'SHIELD':Math.round(d)+' m'),ink)
      if(g.party.battle&&o===lock)circle(ctx,x,y+17,5,null,'#ff9a6e',2)
      ctx.fillStyle='#051a25';ctx.fillRect(x-24,y+5,48,5)
      ctx.fillStyle=ink;ctx.fillRect(x-23,y+6,46*clamp(o.hp/(o.maxHp||100)),3)
@@ -213,9 +215,11 @@ function markWorld(g,m){
     }
     label(x,y+42,'THROW',cyan)
   }
-  if(p.captor)label(x,y+62,'SHIELD TO ESCAPE',gold)
-  else if(p.mistUntil>g.t||p.surgeUntil>g.t||p.anchor?.until>g.t){
-    const left=Math.ceil(Math.max(p.mistUntil||0,p.surgeUntil||0,p.anchor?.until||0)-g.t)
+  if(g.event?.invasion&&g.event.dangerUntil>g.t)label(x,y-52,g.event.warning+'  ·  EVADE','#ff9e79')
+  if(p.prisonUntil>g.t)label(x,y+62,'PRISON · '+Math.ceil(p.prisonUntil-g.t)+'s',gold)
+  else if(p.captor)label(x,y+62,'SHIELD TO ESCAPE',gold)
+  else if(p.reflectUntil>g.t||p.mistUntil>g.t||p.surgeUntil>g.t||p.anchor?.until>g.t){
+    const left=Math.ceil(Math.max(p.reflectUntil||0,p.mistUntil||0,p.surgeUntil||0,p.anchor?.until||0)-g.t)
     label(x,y+65,(p.anchor?'RETURN':heroOf(g).extra.toUpperCase())+' · '+left+'s',heroOf(g).ink)
   }
   let lift=!aiming&&!p.held&&grabbable(g)
@@ -271,13 +275,13 @@ function markWorld(g,m){
   for(let o of [...(g.incident?.team||[]),...g.pursuit,...(g.event?.targets||[])]){
    let d=o.pos.distanceTo(p.pos)
    if(o.hp<=0||o.held||o.thrown||d>(o.model?160:73))continue
-   let v=o.pos.clone().add(V(0,o.model?5.2:2.26,0))
+   let v=o.pos.clone().add(V(0,o.species?o.radius+1.16:o.model?5.2:2.26,0))
    let [x,y,behind]=project(v)
    if(behind||x<0||x>w||y<0||y>h||trace(camera.position,v,.03).hit)continue
-   let col=o.model?gold:o.role==='police'?'#65baff':'#ff7165'
-   if(o===lock&&!aiming){
-    circle(ctx,x,y+11,8,null,col,2)
-    if(d<48||o.model)label(x,y-17,o.jetpack?'JETPACK':o.role.toUpperCase(),col)
+   let col=o.prisonUntil>g.t?'#ffdb78':o.species?o.huge?'#ff8a54':'#ff6186':o.model?gold:o.role==='police'?'#65baff':'#ff7165'
+   if((o===lock||o.huge||o.prisonUntil>g.t)&&!aiming){
+    if(o===lock)circle(ctx,x,y+11,8,null,col,2)
+    if(d<48||o.model)label(x,y-17,o.prisonUntil>g.t?'LOCKED · '+Math.ceil(o.prisonUntil-g.t)+'s':o.jetpack?'JETPACK':(o.name||o.role).toUpperCase(),col)
    }
    ctx.fillStyle='#091922d9';ctx.fillRect(x-15,y-2,30,6)
    ctx.fillStyle=col;ctx.fillRect(x-14,y,28*clamp(o.hp/(o.maxHp||(o.role==='meteor'?188:100))),3)
@@ -343,7 +347,7 @@ export function drawMap(g,large=false,focus=null){
  for(let b of g.bots||[])if(b.hp>0&&!concealed(b,g.t))dot(b.pos,heroes[b.hero].ink,heroes[b.hero].name[0],large?12:13)
  if(g.party)for(let other of g.party.avatar.values())if(!other.room&&!concealed(other,g.t)&&(!g.party.battle||other.visible))dot(other.pos,heroes[other.hero].ink,heroes[other.hero].name[0],large?12:14)
  if(g.incident)dot(g.incident.pos,gold,'!',large?11:15)
- if(g.event)for(let o of g.event.targets)if(o.hp>0)dot(o.pos,'#ff625d','!',14)
+ if(g.event)for(let o of g.event.targets)if(o.hp>0)dot(o.pos,o.huge?'#ffa03b':'#ff625d',o.huge?'★':'!',o.huge?19:14)
  if(g.ghost)dot(g.ghost.position,'#d0bdff','?',13)
  if(dest)circle(c,x(dest.x),y(dest.z),large?17:20,null,'#fff',3)
  if(!large)for(let o of [...(g.incident?.team||[]),...g.pursuit])if(o.hp>0)dot(o.pos,o.role==='police'?'#44adff':'#ff5243','',5.8)
@@ -370,6 +374,11 @@ function prompts(g){
   tag='Taxi shift';title=g.ride.onboard?'Drop off  ·  $'+g.ride.fare:'Pick up passenger';body=g.touch?'Hold Gas, steer with the stick. Brake in the yellow ring.':'W/S drive · A/D steer. Brake with Space in the yellow ring.'
  }else if(g.waypoint){
   tag='Waypoint';title=g.waypoint.label;body=g.waypoint.air?'Fly close and use Ride to board.':'Follow the mint marker. Open the map to change course.'
+ }else if(g.event?.invasion){
+  const e=g.event
+  tag='Sky rift  /  '+Math.ceil(e.timer)+'s'
+  title='Wave '+e.round+' / 3  ·  '+e.left+' left'
+  body=e.next?'Reinforcements incoming':(g.touch?'Tap here':'Press T')+' to face an alien. Dodge red beams.'
  }else if(g.event){
   tag=(g.event.wave?'Wave '+g.event.wave:'Emergency')+'   /   '+Math.ceil(g.event.timer)+'s'
   title=g.event.type==='meteor'?'Meteor inbound':'Alien incursion'

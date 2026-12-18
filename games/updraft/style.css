@@ -399,7 +399,7 @@ input[type=checkbox]{width:19px;height:19px}
 .invite b{color:white;font:18px DM,monospace;letter-spacing:.11em;user-select:all;-webkit-user-select:all}
 .invite .copy{padding:8px 13px;border-radius:6px;background:#154144;color:#a2fff1;font:700 14px Space,Arial;min-height:36px}
 #roomCount{margin-left:auto;color:var(--a)}
-#heroGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:17px 0}
+#heroGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:17px 0}
 .hero{display:flex;flex-direction:column;text-align:left;align-items:stretch;border-radius:12px;border:1px solid #bed0dc4d;background:#091a27;overflow:hidden;padding-bottom:12px;position:relative}
 .hero:not(:disabled):hover{transform:translateY(-3px);border-color:var(--ink)}
 .hero .portrait{position:relative;overflow:hidden;height:clamp(115px,24vh,225px);background:radial-gradient(ellipse at 45% 100%,color-mix(in srgb,var(--ink) 46%,transparent),transparent 82%),linear-gradient(125deg,#162e3b,#0e1c28);margin-bottom:9px}
@@ -481,7 +481,7 @@ button.choose img{height:38px;width:32px;object-fit:cover;object-position:center
 #stage.phone #hud #inGameTools{flex-direction:column-reverse;gap:6px}
 #stage.phone #hud #inGameTools #quick{height:46px;width:45px;flex-direction:column;padding:2px 0;gap:1px;font-size:10px}
 #stage.phone #quick svg{width:19px;height:19px}
-#stage.phone #content #heroGrid.picker{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+#stage.phone #content #heroGrid.picker{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}
 #stage.phone #content #heroGrid.picker .portrait{height:clamp(66px,calc(var(--unit)*31),145px);margin-bottom:3px}
 #stage.phone #heroGrid.picker :is(.castName,.castPower,.owner){margin-left:8px;margin-right:5px}
 #stage.phone #heroGrid.picker .castName{font-size:17px}
@@ -540,3 +540,10 @@ button.choose img{height:38px;width:32px;object-fit:cover;object-position:center
 #stage.phone #touch button:is([data-key=KeyF],[data-key=KeyG]).recover{opacity:.78}
 #stage.phone #touch button[data-key=KeyF]{background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--ink) 17%,#0c202c),#051523df)}
 #stage.phone #touch button[data-key=KeyF].down{background:var(--ink)}
+
+#stage.phone #touch button[data-key=KeyF].reflecting{background:#ffd579;color:#11263a;border-color:#fff5d9;box-shadow:0 0 15px #ffc14388}
+#stage.phone .team #heroGrid,#stage.phone .choose #heroGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#stage.phone #heroGrid .hero :is(.owner,.castName,.castPower){margin-inline:6px}
+#stage.phone #heroGrid .hero .castPower{font-size:clamp(8px,1.45vw,11px);letter-spacing:0}
+#stage.phone #heroGrid .hero .castName{font-size:clamp(14px,2.5vw,19px)}
+#stage.phone #heroGrid .hero.chosen:after{width:18px;height:18px;line-height:18px;top:4px;right:4px}
