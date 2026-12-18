@@ -1,4 +1,4 @@
-import {imprison,ricochet} from './bastion.js'
+import {imprison,ricochet,prisonFX} from './bastion.js'
 import {key,request,token} from './account.js'
 import {sfx} from './sound.js'
 import {heroes} from './heroes.js'
@@ -271,7 +271,8 @@ export class Squad{
      }else if(r.hit>0){
        this.g.reticle=.26
        this.g.note(r.ko?'KO  ·  '+o.id+'   /   '+this.mine.kos+' total':o.id+'   −'+r.hit+' HP',r.ko?2:0.78)
-     }else if(r.hit===0)this.g.note('Blocked  ·  '+o.id,.85)
+     }else if(kind==='prison')this.g.note('Prison blocked',1)
+     else if(r.hit===0)this.g.note('Blocked  ·  '+o.id,.85)
    }catch{if(!this.closed)this.g.note('Battle connection interrupted',1.3)}
  }
  async mirror(){
@@ -287,7 +288,7 @@ export class Squad{
    try{
      const r=await this.call('trap_alien',{wave:this.data.wave,target,pose:this.pack()})
      if(!this.closed&&r.trapped)this.relay.message('prison',{})
-     if(!this.closed)this.g.note(r.trapped?'Steel prison  ·  4s':'Prison missed',1.1)
+     if(!this.closed)this.g.note(r.trapped?'Steel prison  ·  4s':'Prison unavailable',1.1)
    }catch{if(!this.closed)this.g.note('Reconnecting to squad…',1)}
  }
  hit(target,damage){
@@ -347,13 +348,14 @@ export class Squad{
            if(o.hero===4&&!this.battle)o.reflectUntil=g.t+5
          }
          else if(f<=-2&&f>=-9||f===-13||f===-14)this.liftFrom(o,palm,end,f)
-         else if(f>=0||f===-11&&o.hero===1||f===-12&&o.hero===0||f===-15&&o.hero===4){
-            const grip=f===-12,volley=f===-11,prison=f===-15
+         else if(f===-15&&o.hero===4)prisonFX(palm,end,.22)
+         else if(f>=0||f===-11&&o.hero===1||f===-12&&o.hero===0){
+            const grip=f===-12,volley=f===-11
             const actors=this.battle?()=>[g.p,...this.avatar.values()]:null
             for(const angle of volley?fan:[0]){
               const heading=dir.clone().normalize().applyAxisAngle(V(0,1,0),angle)
               launchBall(g,o.hero,{palm,end,dir:heading,owner:o,range,grip,
-                strength:prison?.39:grip?.18:volley?.26:clamp(f),speed:prison?78:grip?74:undefined,radius:prison?.52:grip?.44:undefined},null,actors,angle?.05:.3)
+                strength:grip?.18:volley?.26:clamp(f),speed:grip?74:undefined,radius:grip?.44:undefined},null,actors,angle?.05:.3)
             }
          }
        }

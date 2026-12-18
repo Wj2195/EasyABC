@@ -21,7 +21,7 @@ const {imprison}=await import('../bastion.js')
 const {resetStructures}=await import('../structures.js')
 const {createRivals,tickRivals,findCover,exposed,hitRival}=await import('../rivals.js')
 const {eye}=await import('../paths.js')
-const {Squad,validPose}=await import('../squad.js')
+const {Squad,validPose,pose}=await import('../squad.js')
 scene.fog=new T.FogExp2();makeSky();lighting(17,'Clear',4);makeCity();initLife();setupFX()
 Math.random=rng(4495)
 function arena(id=0){
@@ -251,30 +251,77 @@ test('A released bot blast can be avoided by flying sideways during its flight',
 })
 
 
-test('Aegis sends a moving prison shot. A sidestep or a shield defeats it.',()=>{
- for(const mode of ['dodge','shield','lock']){
-   const g=arena(4),[b]=g.bots
-   g.bots=[b]
-   assert.equal(attackPath(g,'prison').dest,b)
-   action(g,'skill')
-   assert.equal(g.p.xp,78);assert.equal(g.skillReady[4],9)
-   steps(g,6);assert(!g.locks?.size)
-   if(mode==='dodge')b.pos.x+=6
-   if(mode==='shield')b.guard=true
-   steps(g,50)
-   if(mode==='lock'){
-     const cage=g.locks.get(b)
-     assert.equal(cage.root.parent,scene)
-     assert(Math.abs(b.prisonUntil-cage.start-4)<.001)
-     const pos=b.pos.clone()
-     for(let i=0;i<80;i++)tick(g,.025,{})
-     assert(b.pos.equals(pos));assert.equal(b.mode,'imprisoned')
-     g.t=b.prisonUntil;tick(g,.025,{})
-     assert.equal(cage.root.parent,null)
-   }
-   assert(!g.locks?.size)
-   clearStory(g)
- }
+test('Prison alone auto-locks and binds a moving rival immediately, then releases after four seconds',()=>{
+ const g=arena(4),[b]=g.bots
+ g.bots=[b];b.pos.x=12;b.vel.set(21,14,-5)
+ assert(!attackPath(g,'air',1).dest)
+ assert.equal(attackPath(g,'prison').dest,b)
+ action(g,'skill')
+ assert.equal(g.p.xp,78);assert.equal(g.skillReady[4],9)
+ assert(!g.shots?.length)
+ const cage=g.locks.get(b),pos=b.pos.clone()
+ assert.equal(cage.root.parent,scene);assert.equal(b.prisonUntil,4)
+ for(let i=0;i<158;i++)tick(g,.025,{})
+ assert(b.pos.equals(pos));assert.equal(b.mode,'imprisoned')
+ g.t=b.prisonUntil;tick(g,.025,{})
+ assert.equal(cage.root.parent,null);assert(!g.locks.size)
+ clearStory(g)
+})
+test('Prison prioritises the reticle, skips hidden and protected targets and spends nothing on an empty cast',()=>{
+ const g=arena(4),[near,centre,last]=g.bots
+ near.pos.set(15,310,29);last.pos.z=-120
+ assert.equal(attackPath(g,'prison').dest,centre)
+ centre.guard=true
+ assert.equal(attackPath(g,'prison').dest,near)
+ near.mistUntil=5
+ assert(!attackPath(g,'prison').dest)
+ action(g,'skill')
+ assert.equal(g.p.xp,100);assert.equal(g.cool,0);assert(!g.skillReady[4])
+ centre.guard=false;centre.protectUntil=1
+ assert(!attackPath(g,'prison').dest)
+ centre.protectUntil=0;centre.disguised=true
+ assert(!attackPath(g,'prison').dest)
+ const w=buildings.find(w=>w.h>45&&w.b-w.a<76)
+ g.p.pos.set(w.a-4,32,w.z);g.p.yaw=Math.PI/2
+ last.pos.set(w.b+4,32,w.z)
+ assert(!attackPath(g,'prison').dest)
+ last.pos.set(w.a-2,32,w.z)
+ action(g,'skill');assert(g.locks.has(last))
+ clearStory(g)
+})
+test('Battle Prison sends the selected peer directly. A normal shot still needs collision confirmation.',async()=>{
+ const g=arena(4),other=arena(1)
+ g.bots=null;other.p.pos.set(8,310,0);other.p.vel.x=29
+ const members=[4,1].map((hero,i)=>({id:'user'+i,hero,peer:'p'+i,playing:true,hp:100,safe:0,outs:0,kos:0,wins:0}))
+ const room=new Squad({peer:'p0',code:'LOCAL',members,mode:'battle',age:0,stamp:1},noop)
+ clearInterval(room.timer)
+ room.attach(g,Array.from({length:5},()=>({root:{},update:noop})),noop)
+ room.relay={ready:true,send:noop,watch:noop,close:noop,message:noop}
+ const calls=[]
+ let checks=0
+ room.confirmHit=async()=>{checks++;return false}
+ room.call=async(op,body)=>{calls.push([op,body.kind,body.target]);return {trapped:true}}
+ room.receive('p1',pose(other,1,[]),true);room.frame(.02)
+ action(g,'skill');await Promise.resolve()
+ assert.equal(checks,0);assert.deepEqual(calls,[['strike','prison','p1']])
+ const foe=room.avatar.get('p1')
+ g.p.pos.x=foe.pos.x;g.cool=0;action(g,'air')
+ steps(g,16);await Promise.resolve()
+ assert.equal(checks,1);assert.equal(calls.length,1)
+ room.stop();clearStory(g)
+})
+test('Co-op Prison chooses a moving shared alien and leaves teammates alone',()=>{
+ const g=arena(4)
+ g.bots=null;g.p.pos.set(0,64,40)
+ let index
+ g.party={avatar:new Map(),cast:noop,trapAlien:i=>index=i}
+ startEvent(g,'alien',{x:0,z:0})
+ for(const [i,o] of g.event.targets.entries()){o.teamTarget=i;o.pos.x=10}
+ const pick=attackPath(g,'prison').dest
+ action(g,'skill')
+ assert(Number.isInteger(index));assert.equal(pick.teamTarget,index)
+ assert(!g.locks?.size)
+ clearStory(g)
 })
 test('A prisoner cannot move, attack or shield until release',()=>{
  const g=arena(4)
@@ -356,6 +403,37 @@ test('Three waves, giant creatures, alien prison, reflected kills and a single p
  assert.equal(giants,3);assert.equal(e.kills,30)
  assert.equal(g.saves,1);assert.equal(g.cash,682);assert.equal(g.morale,30)
  assert(!g.event&&!g.locks.size&&!e.gate.parent)
+ clearStory(g)
+})
+
+
+test('During the same invasion, rivals duel, hit alien targets and retaliate only against an exposed attacker',()=>{
+ const g=arena(4),[a,b]=g.bots
+ g.bots=[a,b];g.p.pos.set(0,275,21)
+ startEvent(g,'alien',{x:0,z:0})
+ const e=g.event,[alien,...others]=e.targets
+ for(const o of others)o.pos.x=180
+ a.pos.set(0,275,-10);b.pos.set(0,275,0)
+ alien.pos.set(10,276,0)
+ for(const o of g.bots){o.skillReady=o.extraReady=100;o.cool=0;o.vel.setScalar(0)}
+ tickRivals(g,.025,hurt)
+ assert.equal(a.target,b);assert.equal(b.target,alien)
+ steps(g,8)
+ assert(b.hp<120&&alien.hp<alien.maxHp)
+ assert.equal(g.p.hp,100);assert.equal(g.reticle,0)
+ hitRival(g,a,5,V(1,0,0),g.p)
+ tickRivals(g,.025,hurt);assert.equal(a.target,g.p)
+ g.p.fly=false;g.p.grounded=true
+ tickRivals(g,.025,hurt);assert.notEqual(a.target,g.p)
+ clearStory(g)
+})
+test('Bot Aegis uses the same instant Prison on a moving rival. Other heroes can keep fighting.',()=>{
+ const g=arena(1),[a,b]=g.bots
+ g.bots=[a,b];g.p.fly=false
+ a.hero=4;a.cool=a.skillReady=a.think=0;b.vel.x=20
+ tickRivals(g,.025,hurt)
+ assert.equal(a.target,b);assert.equal(b.prisonUntil,3)
+ assert(!g.shots?.length);assert.equal(a.xp,78)
  clearStory(g)
 })
 

@@ -2,7 +2,7 @@
 
 An original solo, co-op and four-player PvP 3D browser game set in Utropolis, from EasyABC Games.
 
-[Play Updraft 2.0](https://wj2195.github.io/EasyABC/games/updraft/?v=20)
+[Play Updraft 2.1](https://wj2195.github.io/EasyABC/games/updraft/?v=21)
 
 ## Start
 
@@ -22,11 +22,13 @@ Under **Create room**, pick **Battle** for PvP or **Co-op** for shared emergenci
 | Marin | Waterball | Tide restores 45 stamina and outside Battle also heals 25 HP and puts out fires | Mist hides you from rivals and radar for 5 seconds. Attacking or shielding breaks it. |
 | Aegis | Shield disc | Prison locks one enemy in a steel cube for 4 seconds, or 3 in Battle. It costs 22 XP and reaches 95 metres. | Reflect returns incoming damage to the attacker for 5 seconds and costs 24 XP. You can keep flying and firing. |
 
-**Aim ahead of a moving target.** Tap Blast for a quick shot. Hold and release for a slower projectile. At full charge, after 1.25 seconds, it costs 30 XP and reaches 240 metres in solo or Co-op, or 130 metres in Battle. The guide previews what is in the path now. After release, shots fly straight. Dodge sideways, change altitude, use a shield or take cover. A different person can cross the path and intercept the shot. Punches and Nova also give you time to get clear. Mist hides your position but you can still get hit.
+**Only Prison auto-locks.** Gold brackets mark the selected enemy. Press **G** or tap **Prison** for an instant capture. The targeting system favours the enemy near the reticle and can pick a nearby enemy if no one is in front of you. Hold and drag Prison on a phone to see the target name and range before releasing. Walls, raised shields, disguise and spawn protection prevent a lock. A cast with no eligible enemy costs no XP and starts no cooldown.
+
+**Aim ahead of a moving target with Blast.** Tap Blast for a quick shot. Hold and release for a slower projectile. At full charge, after 1.25 seconds, it costs 30 XP and reaches 240 metres in solo or Co-op, or 130 metres in Battle. The guide previews what is in the path now. After release, shots fly straight. Dodge sideways, change altitude, use a shield or take cover. A different person can cross the path and intercept the shot. Punches and Nova also give you time to get clear. Mist hides your position but you can still get hit.
 
 ## Sky rift
 
-In solo, open **Pause → Alien invasion** outdoors or choose **Alien invasion** on the map. The first automatic emergency is also an invasion. The three rival heroes fight alongside you for the duration. Tap the mission panel or press **T** to turn towards an alien. Red lines warn of a laser or rocket attack. Change altitude, step behind a tower or raise your shield. Aegis can use Reflect to send the damage back.
+In solo, open **Pause → Alien invasion** outdoors or choose **Alien invasion** on the map. The first automatic emergency is also an invasion. The three rival heroes keep duelling each other as they fight the aliens. They can dodge rockets, shield against lasers and take cover to recover. If you attack a rival, expect them to retaliate while you are visible. Tap the mission panel or press **T** to turn towards an alien. Red lines warn of a laser or rocket attack. Change altitude, step behind a tower or raise your shield. Aegis can use Reflect to send the damage back.
 
 You have 4 minutes and 45 seconds to defeat 30 aliens across three waves. Razorwings dive from the rift, Bombardiers fire rockets and Vault stalkers leap between streets. Giant Crown beasts join waves two and three. Their attacks can ignite buildings and bring them down. Each wave break restores up to 18 health and 35 XP. Close the rift for $640, 30 reputation and up to 60 XP.
 
@@ -38,7 +40,7 @@ In Co-op the squad spawns over Central. Work together on three-minute alien and 
 
 ## Battle
 
-Fight up to three other players. All five heroes are available on version 2.0. Everyone in a room needs the updated version to select Aegis. Tap **Face** or press **T** to turn toward the nearest visible opponent once. Keep aiming as they move. Hold Blast for a more powerful hit. Use Punch at close range or press K on a keyboard for a quick strike. Hold Shield to block and lower it to attack. Press **M** or tap the radar for the live standings. Knockouts determine rank, with fewer outs breaking ties. Players respawn after four seconds with three seconds of protection. Scores last for this room visit. The room keeps running while menus are open.
+Fight up to three other players. All five heroes are available on version 2.1. Everyone in a room needs the updated version to select Aegis. Tap **Face** or press **T** to turn toward the nearest visible opponent once. Keep aiming as they move. Hold Blast for a more powerful hit. Use Punch at close range or press K on a keyboard for a quick strike. Hold Shield to block and lower it to attack. Press **M** or tap the radar for the live standings. Knockouts determine rank, with fewer outs breaking ties. Players respawn after four seconds with three seconds of protection. Scores last for this room visit. The room keeps running while menus are open.
 
 Battle uses a separate city session for the fight. Jobs, civilians, vehicles and travel are available in solo and Co-op. Battle does not change solo health, wanted stars, structures or location. The player's cash carries over both ways.
 

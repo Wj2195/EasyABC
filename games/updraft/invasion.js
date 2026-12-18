@@ -6,7 +6,6 @@ import {ray,eye,surface} from './paths.js'
 import {burst,ring,flashLine,dispose} from './fx.js'
 import {sfx} from './sound.js'
 import {concealed} from './abilities.js'
-import {launchBall} from './orbs.js'
 
 // Three escalating formations. Model radius is used by both the
 // shoulder-camera preview and the projectile's swept collision test.
@@ -51,10 +50,9 @@ export function startInvasion(g,x,z){
    timer:285,age:0,playerNext:0,cityNext:0,hits:0,breaches:0,kills:0}
  g.waypoint=null;g.spotted=0;g.hasInvasion=true
  for(const b of g.bots||[]){
-   b.target=null;b.memory=null;b.cover=null;b.route=null;b.think=0;b.defendAt=g.t+4+b.slot
-   b.flee=b.disguised=false
+   b.think=0;b.huntAt=g.t+.8+b.slot*.45;b.duelAt=g.t+b.slot*2.2
  }
- wave(g,e);g.note('Sky rift  ·  Defend Utropolis with the other heroes',3.2)
+ wave(g,e);g.note('Sky rift  ·  Watch for rival heroes and invaders',3.2)
 }
 function warning(o,from,to,rocket){
  const diff=to.clone().sub(from),length=diff.length()
@@ -209,33 +207,6 @@ function leap(g,e,o,dt){
    }
  }
  o.face=turn(o.face,Math.atan2(g.p.pos.x-p.x,p.z-g.p.pos.z),5,dt)
-}
-// Rivals call a truce for the emergency. They cover the airspace and
-// fire intercepting shots that can miss. The hero still has to lead the fight.
-export function defendCity(g,b,dt,damage){
- const e=g.event
- if(b.prisonUntil>g.t||b.held||b.thrown||b.captor||b.hp<=0)return
- b.mode='defend';b.guard=false;b.target=null;b.charge=0
- const a=e.age*.19+b.slot*tau/3
- const goal=V(e.x+51*cos(a),66+9*sin(a*2),e.z+51*sin(a))
- const dir=goal.sub(b.pos).multiplyScalar(1.8).clampLength(0,27)
- if(ground(b.pos.x+dir.x*.16,b.pos.z+dir.z*.16,1)+2>b.pos.y)dir.y=25
- b.vel.lerp(dir,1-Math.exp(-dt*4))
- if(ground(b.pos.x+b.vel.x*dt,b.pos.z+b.vel.z*dt,.7)+.5<b.pos.y){
-   b.pos.x+=b.vel.x*dt;b.pos.z+=b.vel.z*dt
- }
- b.pos.y=max(ground(b.pos.x,b.pos.z,.7)+.8,b.pos.y+b.vel.y*dt)
- b.fly=true;b.grounded=false;b.disguised=false
- if(b.defendAt>g.t)return
- b.defendAt=g.t+3.25+Math.random()*1.4
- const targets=e.targets.filter(o=>o.hp>0&&o.pos.distanceTo(b.pos)<105&&!trace(eye(b),o.pos).hit)
- if(!targets.length)return
- const o=targets[b.slot%targets.length],palm=eye(b),d=o.pos.clone().sub(palm).normalize()
- b.yaw=b.face=Math.atan2(d.x,-d.z);b.pitch=-Math.asin(clamp(d.y,-1,1))
- b.action='air';b.duration=b.swing=.34
- launchBall(g,b.hero,{palm,dir:d,end:palm.clone().addScaledVector(d,108),range:108,owner:b,strength:.25},r=>{
-   if(g.event===e&&r.dest)damage(g,r.dest,14,r.dir)
- },()=>g.event===e?e.targets:[],.05)
 }
 export function invasionStep(g,dt,hit){
  const e=g.event

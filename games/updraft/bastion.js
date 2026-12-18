@@ -1,11 +1,47 @@
-// Aegis. A lock attaches to a body only after the moving disc collides.
+// Prison binds the selected enemy at cast time. All other shots use swept collisions.
 import {Batch,T,V,scene,clamp,sin} from './engine.js'
 import {mesh} from './actors.js'
-import {aimAt} from './paths.js'
+import {aimAt,eye,forward} from './paths.js'
+import {trace} from './city.js'
+import {concealed} from './abilities.js'
 import {ring,flashLine,burst} from './fx.js'
 import {sfx} from './sound.js'
 
 const gold=0xffcc55,up=V(0,1,0)
+const prisonRange=95
+export function canLock(g,o){
+ if(!o||o.hp<=0||o.role==='meteor'||o.role==='civilian'||o.visible===false||o.hidden||
+    o.held||o.thrown||o.captor||o.carried||o.guard||o.prisonUntil>g.t||o.protectUntil>g.t||
+    o.reflectUntil>g.t||concealed(o,g.t)||o===g.p&&g.invul>0)return false
+ if(o.peer&&(o.safeUntil>performance.now()||performance.now()-o.at>2300))return false
+ return true
+}
+export function prisonPath(g,actors){
+ const p=g.p,start=eye(p),s=g.sight
+ const current=s&&s.yaw===p.yaw&&s.pitch===p.pitch&&s.at.distanceToSquared(p.pos)<.25
+ const origin=current?s.origin:start,look=current?s.dir:forward(p)
+ let best=Infinity,dest=null,end=start.clone().addScaledVector(look,prisonRange)
+ for(const o of actors){
+   if(!canLock(g,o))continue
+   const at=aimAt(o),distance=start.distanceTo(at)
+   if(distance>prisonRange)continue
+   const toward=at.clone().sub(origin).normalize().dot(look)
+   // Don't automatically take a criminal job for a police officer at the edge of view.
+   if(o.role==='police'&&!o.pursuit&&!g.incident?.side&&toward<.998)continue
+   // Favour the reticle. If the player faces away, still catch a nearby threat.
+   const score=toward>.57?(1-toward)*190+distance*.035:100+distance
+   if(score>=best||trace(start,at,.015).hit)continue
+   best=score;dest=o;end=at
+ }
+ return {kind:'prison',dest,start,palm:start.clone(),end,dir:end.clone().sub(start).normalize(),
+   contact:!!dest,range:prisonRange,strength:.39}
+}
+export function prisonFX(from,to,volume=.5){
+ const axis=to.clone().sub(from).normalize()
+ flashLine(from,to,gold,.21)
+ for(const t of [.04,.47,.92])ring(from.clone().lerp(to,t),axis,.47+t*.63,gold,.21+t*.13)
+ sfx('disc',volume)
+}
 let frame,trim
 function bars(){
  if(!frame){
@@ -33,7 +69,7 @@ function bars(){
  return root
 }
 export function imprison(g,o,seconds=4,confirmed=false){
- if(!o||o.hp<=0||o.role==='meteor'||!confirmed&&(o.guard||o.protectUntil>g.t||o.captor||o.held||o.thrown||o.reflectUntil>g.t))return false
+ if(!o||o.hp<=0||o.role==='meteor'||!confirmed&&!canLock(g,o))return false
  const locks=g.locks??=new Map()
  o.prisonUntil=g.t+seconds
  o.toss=null
