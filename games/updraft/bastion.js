@@ -1,4 +1,4 @@
-// Prison binds the selected enemy at cast time. All other shots use swept collisions.
+// Abilities bind once at cast time. Blast and melee still use swept collisions.
 import {Batch,T,V,scene,clamp,sin} from './engine.js'
 import {mesh} from './actors.js'
 import {aimAt,eye,forward} from './paths.js'
@@ -8,23 +8,22 @@ import {ring,flashLine,burst} from './fx.js'
 import {sfx} from './sound.js'
 
 const gold=0xffcc55,up=V(0,1,0)
-const prisonRange=95
-export function canLock(g,o){
+export function canLock(g,o,attack=false){
  if(!o||o.hp<=0||o.role==='meteor'||o.role==='civilian'||o.visible===false||o.hidden||
-    o.held||o.thrown||o.captor||o.carried||o.guard||o.prisonUntil>g.t||o.protectUntil>g.t||
-    o.reflectUntil>g.t||concealed(o,g.t)||o===g.p&&g.invul>0)return false
+    o.held||o.thrown||o.captor||o.carried||o.protectUntil>g.t||
+    !attack&&(o.guard||o.prisonUntil>g.t||o.reflectUntil>g.t)||concealed(o,g.t)||o===g.p&&g.invul>0)return false
  if(o.peer&&(o.safeUntil>performance.now()||performance.now()-o.at>2300))return false
  return true
 }
-export function prisonPath(g,actors){
+export function lockPath(g,actors,kind,range=95){
  const p=g.p,start=eye(p),s=g.sight
  const current=s&&s.yaw===p.yaw&&s.pitch===p.pitch&&s.at.distanceToSquared(p.pos)<.25
  const origin=current?s.origin:start,look=current?s.dir:forward(p)
- let best=Infinity,dest=null,end=start.clone().addScaledVector(look,prisonRange)
+ let best=Infinity,dest=null,end=start.clone().addScaledVector(look,range)
  for(const o of actors){
-   if(!canLock(g,o))continue
+   if(!canLock(g,o,true))continue
    const at=aimAt(o),distance=start.distanceTo(at)
-   if(distance>prisonRange)continue
+   if(distance>range)continue
    const toward=at.clone().sub(origin).normalize().dot(look)
    // Don't automatically take a criminal job for a police officer at the edge of view.
    if(o.role==='police'&&!o.pursuit&&!g.incident?.side&&toward<.998)continue
@@ -33,8 +32,8 @@ export function prisonPath(g,actors){
    if(score>=best||trace(start,at,.015).hit)continue
    best=score;dest=o;end=at
  }
- return {kind:'prison',dest,start,palm:start.clone(),end,dir:end.clone().sub(start).normalize(),
-   contact:!!dest,range:prisonRange,strength:.39}
+ return {kind,lock:true,dest,start,palm:start.clone(),end,dir:end.clone().sub(start).normalize(),
+   contact:!!dest,range,strength:.39}
 }
 export function prisonFX(from,to,volume=.5){
  const axis=to.clone().sub(from).normalize()

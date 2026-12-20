@@ -1,3 +1,4 @@
+import {blastRadius} from './combat.js'
 import {concealed} from './abilities.js'
 import {exposed} from './rivals.js'
 import {heroes,heroOf} from './heroes.js'
@@ -158,16 +159,16 @@ function trajectory(g,line,preview){
  }
  ctx.restore()
 }
-// The gold corners preview only Prison. The white blast reticle stays on the aim line.
-function prisonMarker(g,line,held){
- const o=line.dest,ink=heroes[4].ink
+// The corners belong to the selected power. Blast always uses the centre reticle.
+function powerMarker(g,line,held){
+ const o=line.dest,ink=heroes[g.hero].ink,name=line.name.toUpperCase()
  if(!o){
-   if(held)label(w*.5,h*.5+41,'NO TARGET  ·  95 m',ink)
+   if(held)label(w*.5,h*.5+41,'NO LOCK  ·  '+line.range+' m',ink)
    return
  }
  const [x,y,back]=project(line.end)
  if(back||x<19||x>w-19||y<22||y>h-22){
-   if(held)point(line.end,'PRISON',ink,true)
+   if(held)point(line.end,name,ink,true)
    return
  }
  const r=held?19:14
@@ -178,16 +179,15 @@ function prisonMarker(g,line,held){
  }
  ctx.stroke();ctx.restore()
  if(held){
-   const title=o.name||o.id||o.role.toUpperCase()
-   label(clamp(x,85,w-85),y>h-58?y-35:y+35,'PRISON · '+title+' · '+Math.round(line.start.distanceTo(line.end))+' m',ink)
+   const title=o.name||o.id||(o.role||o.kind||'target').toUpperCase()
+   label(clamp(x,85,w-85),y>h-58?y-35:y+35,name+' · '+title+' · '+Math.round(line.start.distanceTo(line.end))+' m',ink)
  }
 }
 function markWorld(g,m){
  let p=g.p,preview=g.aimSkill?.key
  const aiming=g.charge&&!g.drive&&!g.seat?attackPath(g,'air',p.charge):
-   preview==='KeyF'&&g.hero===1?attackPath(g,'volley',.26):
-   preview==='KeyG'&&g.hero===4?attackPath(g,'prison'):
-   preview==='KeyG'&&!g.hero&&!p.held?attackPath(g,'lift',.18):null
+   preview==='KeyF'&&!p.held&&!(p.anchor?.until>g.t)?attackPath(g,'extra'):
+   preview==='KeyG'&&!p.held?attackPath(g,'skill'):null
  let lock=aiming?aiming.dest:!g.drive&&!g.seat?target(g):null,dist=m?.pos.distanceTo(p.pos)
  ctx.clearRect(0,0,w,h)
  if(!g.room)optics(g)
@@ -198,7 +198,7 @@ function markWorld(g,m){
    let [x,y,behind]=project(o.pos.clone().add(V(0,2.4+min(d*.023,4),0)))
    if(behind||x<8||x>w-8||y<28||y>h-26)continue
    let hero=heroes[o.hero],inSight=o.target===p&&exposed(g),ink=inSight?'#ff927a':hero.ink
-   label(clamp(x,72,w-72),y-8,hero.name+' · BOT'+(o.prisonUntil>g.t?' · Locked':o.reflectUntil>g.t?' · Reflect':o.guard?' · Shield':inSight?' · !':' · '+Math.round(d)+' m'),ink)
+   label(clamp(x,72,w-72),y-8,hero.name+' · BOT'+(o.prisonUntil>g.t?' · Locked':o.reflectUntil>g.t||o.hero===4&&o.guard?' · Reflect':o.guard?' · Shield':inSight?' · !':' · '+Math.round(d)+' m'),ink)
    ctx.fillStyle='#061620';ctx.fillRect(x-26,y+4,52,5)
    ctx.fillStyle=ink;ctx.fillRect(x-25,y+5,50*clamp(o.hp/o.maxHp),3)
    if(o===lock)circle(ctx,x,y+17,4,null,ink,2)
@@ -209,7 +209,7 @@ function markWorld(g,m){
    let [x,y,behind]=project(o.pos.clone().add(V(0,2.35+min(d*.018,5),0)))
    if(!behind&&x>16&&x<w-16&&y>24&&y<h-18){
      const shield=o.guard||o.safeUntil>performance.now()
-     label(clamp(x,76,w-76),y-8,o.id+' · '+(o.prisonUntil>g.t?'LOCKED':o.reflectUntil>g.t?'REFLECT':shield?'SHIELD':Math.round(d)+' m'),ink)
+     label(clamp(x,76,w-76),y-8,o.id+' · '+(o.prisonUntil>g.t?'LOCKED':o.reflectUntil>g.t||o.hero===4&&o.guard?'REFLECT':shield?'SHIELD':Math.round(d)+' m'),ink)
      if(g.party.battle&&o===lock)circle(ctx,x,y+17,5,null,'#ff9a6e',2)
      ctx.fillStyle='#051a25';ctx.fillRect(x-24,y+5,48,5)
      ctx.fillStyle=ink;ctx.fillRect(x-23,y+6,46*clamp(o.hp/(o.maxHp||100)),3)
@@ -222,18 +222,23 @@ function markWorld(g,m){
   ctx.shadowColor='#08151d';ctx.shadowBlur=3
   for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(x,y,8+g.reticle*20,i*tau/4-.42,i*tau/4+.42);ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke()}
   ctx.shadowBlur=0
-  if(aiming?.kind==='prison')prisonMarker(g,aiming,true)
+  if(aiming?.lock)powerMarker(g,aiming,true)
   else if(aiming)trajectory(g,aiming,true)
   else if(g.blastTrail)trajectory(g,g.blastTrail,false)
-  if(g.hero===4&&!aiming&&!p.guard&&p.hp>0&&!g.room&&!p.captor&&!p.toss&&p.xp>=22&&
-     !(p.prisonUntil>g.t)&&!(g.skillReady?.[4]>g.t))prisonMarker(g,attackPath(g,'prison'),false)
+  if(!aiming&&!preview&&!p.guard&&p.hp>0&&!p.held&&!g.room&&!p.captor&&!p.toss&&!(p.prisonUntil>g.t)){
+    const ready=!(g.skillReady?.[g.hero]>g.t)&&p.xp>=[g.party?.battle?16:12,24,16,25,22][g.hero]
+    const extra=!(g.extraReady?.[g.hero]>g.t)&&p.xp>=heroOf(g).cost&&!(p.anchor?.until>g.t)
+    const primary=ready&&attackPath(g,'skill')
+    if(primary?.dest)powerMarker(g,primary,false)
+    else if(extra&&(!ready||g.hero===0))powerMarker(g,attackPath(g,'extra'),false)
+  }
   if(p.charge>0){
     let full=p.charge>=1,ink=p.xp<9+Math.round(p.charge*21)?'#ffb572':full?'#f4ffca':cyan
     circle(ctx,x,y,22,null,'#08131fb5',6)
     ctx.beginPath();ctx.arc(x,y,22,-Math.PI/2,tau*p.charge-Math.PI/2)
     ctx.lineWidth=3.5;ctx.strokeStyle=ink;ctx.stroke()
-    label(x,y+41,p.xp<9+Math.round(p.charge*21)?'LOW XP':full?'RELEASE':Math.floor(p.charge*100)+'%',ink)
-  }else if(p.guard)label(x,y+42,'SHIELD',cyan)
+    label(x,y+41,p.xp<9+Math.round(p.charge*21)?'LOW XP':(full?'RELEASE':Math.floor(p.charge*100)+'%')+'  ·  '+Math.round(blastRadius(p.charge))+' m',ink)
+  }else if(p.guard)label(x,y+42,g.hero===4?'REFLECT  ·  100%':'SHIELD  ·  75%',heroOf(g).ink)
   if(p.held){
     const arc=throwGuide(g)
     for(let i=1;i<arc.length;i++){

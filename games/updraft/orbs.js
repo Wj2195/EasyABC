@@ -1,7 +1,8 @@
 import {V,clamp,min} from './engine.js'
 import {ballMesh} from './energy.js'
 import {heroes} from './heroes.js'
-import {ring,burst,flashLine} from './fx.js'
+import {blastRadius} from './combat.js'
+import {ring,explosionFX,flashLine} from './fx.js'
 import {sfx} from './sound.js'
 import {radiusFor,surface,sweep,stepMoves} from './paths.js'
 
@@ -38,7 +39,6 @@ export function stepBalls(g,dt){
    const body=f.actors&&sweep(pos,cut.end,f.actors(),f.radius,f.owner)
    const result=body||cut
    f.remaining-=step
-   f.onPass?.(pos,result.end)
    pos.copy(result.end)
    const r=f.radius*(.55+.45*clamp(f.age*10))
    ball.show(pos,dir,r,g.t)
@@ -48,9 +48,9 @@ export function stepBalls(g,dt){
    }
    if(!result.contact&&f.remaining>.001)continue
    list.splice(i,1);ball.release()
-   if(result.contact){
-     ring(pos,dir,1.15+shot.strength*2.3,heroes[id].color,.39)
-     burst(pos,heroes[id].color,.45+.55*shot.strength)
+   if(result.contact&&!shot.grip){
+     const audible=clamp(1-g.p.pos.distanceTo(pos)/175)
+     explosionFX(id,pos,dir,blastRadius(shot.strength),f.local?.84:audible*.42)
    }
    if(shot.grip)flashLine(shot.palm,pos,heroes[0].color,.18)
    f.impact?.({...shot,dest:null,hit:null,...result,dir:dir.clone(),arrived:true})

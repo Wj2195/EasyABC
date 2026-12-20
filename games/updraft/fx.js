@@ -2,6 +2,7 @@ import {T,V,scene,U,camera,tau,sin,cos,abs,min,max,clamp,glow,canvas,texture,rng
 import {heroes,heroOf} from './heroes.js'
 import {light} from './actors.js'
 import {lamps} from './city.js'
+import {blastRadius} from './combat.js'
 import {sfx} from './sound.js'
 const fx=[],rand=rng(741765),marks=[],up=V(0,1),forward=V(0,0,1)
 const halo=new T.RingGeometry(.93,1,72),rock=new T.DodecahedronGeometry(1,0)
@@ -43,6 +44,42 @@ export function burst(p,col=0x85fffc,size=1){
 export function flashLine(a,b,color,life=.21){
  let line=chain([a.clone(),b.clone()],color)
  fx.push({mesh:line,life,age:0,free:true,update(k){line.material.opacity=1-k}})
+}
+const shellGeometry=new T.SphereGeometry(1,24,16)
+export function explosionFX(id,point,dir,radius,volume){
+ const color=heroes[id].color
+ const material=new T.MeshBasicMaterial({color,transparent:true,depthWrite:false,
+   side:T.DoubleSide,blending:T.AdditiveBlending})
+ const mesh=new T.Mesh(shellGeometry,material)
+ mesh.userData.shockwave=true
+ mesh.position.copy(point);mesh.scale.setScalar(.08);scene.add(mesh)
+ fx.push({mesh,life:.37+radius*.015,age:0,update(t){
+   mesh.scale.setScalar(radius*(1-(1-t)**3))
+   material.opacity=.36*(1-t)**2
+ }})
+ ring(point,up,radius,color,.66)
+ ring(point,dir,radius,0xf9ffff,.48)
+ burst(point,color,.72+radius*.085)
+ if(volume>.015)sfx('detonate',volume*(.42+radius*.044))
+}
+// Two abilities share a lock, but each retains its own presentation.
+export function lockFX(id,extra,from,to,volume=1){
+ if(id===1&&!extra){
+   flashLine(from,to,heroes[id].color,.32);specialFX(1,to,to,volume)
+ }else if(id===1){
+   const side=to.clone().sub(from).cross(up).normalize()
+   for(const i of [-1,0,1]){
+     const bend=from.clone().lerp(to,.45).addScaledVector(side,i*3.2)
+     bend.y+=i===0?3:.4
+     flashLine(from,bend,0xff932f,.31);flashLine(bend,to,0xffcf76,.36)
+     ring(bend,to.clone().sub(bend),1.16,0xff7322,.41)
+   }
+   explosionFX(1,to,to.clone().sub(from).normalize(),blastRadius(.26),volume)
+   sfx('fireball',.35*volume)
+ }else{
+   if(id===4)flashLine(from,to,heroes[4].color,.34)
+   powerFX(id,from,to,.38,volume*.52)
+ }
 }
 // A shot also plays on other squad members' screens.
 export function powerFX(id,a,b,charge,volume=1){

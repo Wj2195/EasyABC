@@ -20,7 +20,7 @@ export function initLife(){
   }
  }
  for(let pt of cabSpots){
-  cabs.push({pos:pt,face:pt.x-nearest(pt.x)<0?Math.PI:0,type:'taxi',color:carColor('taxi'),parked:true})
+  cabs.push({kind:'car',pos:pt,face:pt.x-nearest(pt.x)<0?Math.PI:0,type:'taxi',color:carColor('taxi'),parked:true})
  }
  for(let pos of props)items.push({pos,home:pos.clone(),face:rand()*.25,kind:'crate'})
  for(let i=0;i<264;i++){

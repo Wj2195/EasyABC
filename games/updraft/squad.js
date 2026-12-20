@@ -8,7 +8,7 @@ import {trace} from './city.js'
 import {launchBall,fan} from './orbs.js'
 import {eye,sweep} from './paths.js'
 import {catchHero,dropHero,extraFX,concealed} from './abilities.js'
-import {specialFX} from './fx.js'
+import {lockFX,specialFX} from './fx.js'
 const topic=peer=>'realtime:updraft16-'+peer
 const round=n=>Math.round(n*100)/100
 const xyz=p=>p.toArray().map(round)
@@ -210,12 +210,12 @@ export class Squad{
  // live position. A shield breaks it without waiting for a server round trip.
  liftFrom(o,from,to,code){
    const g=this.g,p=g.p
-   if(!this.battle||o.hero!==0||!o.hp||!p.hp||p.guard||o.prisonUntil>g.t||this.safe>0)return
+   if(!this.battle||o.hero!==0||!o.hp||!p.hp||p.guard||p.reflectUntil>g.t||o.prisonUntil>g.t||this.safe>0)return
    if(code===(g.hero===4?-14:-6-g.hero)&&p.captor===o&&to.distanceTo(from)<21&&from.distanceTo(eye(p))<15){
      dropHero(g,p,to.clone().sub(from));this.guardChanged();return
    }
-   if(code!==(g.hero===4?-13:-2-g.hero)||g.t<(o.liftReady||0)||to.distanceTo(eye(p))>1.28)return
-   if(from.distanceTo(o.pos)>39||from.distanceTo(to)>47.2||trace(eye(o),eye(p),.04).hit)return
+   if(code!==(g.hero===4?-13:-2-g.hero)||g.t<(o.liftReady||0))return
+   if(from.distanceTo(o.pos)>39||from.distanceTo(to)>47.2||from.distanceTo(eye(p))>51||trace(from,to,.015).hit)return
    if(catchHero(g,p,o)){o.liftReady=g.t+7.5;this.guardChanged()}
  }
  // On a live connection let the defender confirm that their local body
@@ -232,7 +232,7 @@ export class Squad{
    const q=data.line
    if(!Array.isArray(q)||q.length!==7||!q.every(n=>Number.isFinite(n)&&Math.abs(n)<1600))return
    const p=this.g.p,a=V(...q.slice(0,3)),b=V(...q.slice(3,6)),r=q[6]
-   const ok=!!(p.hp>0&&o.hp>0&&(!p.guard||p.reflectUntil>this.g.t)&&this.safe<=0&&
+   const ok=!!(p.hp>0&&o.hp>0&&this.safe<=0&&
      (r===16?eye(p).distanceTo(a)<=16&&!trace(a,eye(p),.01).hit:
      r>=0&&r<=1.1&&a.distanceTo(b)<5&&sweep(a,b,[p],r)))
    this.relay.message('verdict',{id:data.id,to:peer,hit:ok})
@@ -247,7 +247,7 @@ export class Squad{
      const timer=setTimeout(()=>{
        // Older clients and interrupted connections fall back to the most
        // recent pose. Never accept a frozen or disconnected target.
-       const ok=now()-o.at<1000&&o.visible&&(!o.guard||o.reflectUntil>this.g.t)&&
+       const ok=now()-o.at<1000&&o.visible&&
           (impact.zone?eye(o).distanceTo(a)<=16:!!sweep(a,b,[o],r))
        done(ok)
      },340)
@@ -256,23 +256,39 @@ export class Squad{
    })
  }
  async strike(o,kind,strength,impact){
-   if(!this.battle||this.closed||!o?.peer||this.g.p.hp<=0||!o.hp||o.guard&&!(o.reflectUntil>this.g.t))return
-   if(impact&&this.relay.ready&&now()-o.lastWS<1400&&!await this.confirmHit(o,impact))return
-   if(this.closed||!this.g.p.hp||this.avatar.get(o.peer)!==o||!o.hp||now()-o.at>2300)return
+   if(!this.battle||this.closed||this.g.p.hp<=0)return
+   const direct=kind==='air'||kind==='jab'||kind==='uppercut'
+   const eligible=v=>v?.peer&&this.avatar.get(v.peer)===v&&v.hp>0&&now()-v.at<=2300
+   if(o&&!eligible(o))return
+   const pose=this.pack(),outs=this.mine.outs
+   // Only a travelling shot or a melee swing needs a second collision
+   // check. A rejected contact must not become a phantom explosion.
+   if(direct&&o&&impact&&this.relay.ready&&now()-o.lastWS<1400&&!await this.confirmHit(o,impact))return
+   if(this.closed||!this.g.p.hp||outs!==this.mine.outs||o&&!eligible(o))return
+   const nearby=(impact?.nearby||[]).filter(eligible).map(v=>v.peer)
+   if(!o&&!nearby.length)return
+   const center=impact?.end?xyz(impact.end):undefined
    try{
-     let r=await this.call('strike',{target:o.peer,kind,strength:round(strength),pose:this.pack()})
+     const r=await this.call('strike',{target:o?.peer,kind,strength:round(strength),pose,nearby,center})
      if(this.closed)return
+     if(kind==='extra'&&this.g.hero===4&&!r.mirror)this.g.p.reflectUntil=this.g.t+(this.mine.reflect||0)
+     const info=[]
      if(r.trapped){
        this.relay.message('prison',{})
-       this.g.note('Steel prison  ·  '+o.id+'  ·  3s',1.1)
-     }else if(r.reflected>0){
-       ricochet(this.g,o,this.g.p,r.reflected)
-       this.g.note(o.id+' reflected '+r.reflected+' damage',1.2)
-     }else if(r.hit>0){
+       info.push('Steel prison  ·  '+o.id+'  ·  3s')
+     }
+     if(r.hit>0){
        this.g.reticle=.26
-       this.g.note(r.ko?'KO  ·  '+o.id+'   /   '+this.mine.kos+' total':o.id+'   −'+r.hit+' HP',r.ko?2:0.78)
-     }else if(kind==='prison')this.g.note('Prison blocked',1)
-     else if(r.hit===0)this.g.note('Blocked  ·  '+o.id,.85)
+       const who=r.count>1?r.count+' hits':this.avatar.get(r.first)?.id||o?.id||'Splash'
+       info.push(who+'  −'+r.hit+' HP'+(r.kos?'  ·  '+r.kos+' KO':''))
+     }
+     if(r.reflected>0){
+       const source=this.avatar.get(r.by)||o
+       if(source)ricochet(this.g,source,this.g.p,r.reflected)
+       info.push('Reflected  −'+r.reflected+' HP')
+     }
+     if(info.length)this.g.note(info.join('  /  '),r.ko?2:1.2)
+     else if(r.hit===0)this.g.note('Protected',.85)
    }catch{if(!this.closed)this.g.note('Battle connection interrupted',1.3)}
  }
  async mirror(){
@@ -291,9 +307,9 @@ export class Squad{
      if(!this.closed)this.g.note(r.trapped?'Steel prison  ·  4s':'Prison unavailable',1.1)
    }catch{if(!this.closed)this.g.note('Reconnecting to squad…',1)}
  }
- hit(target,damage){
+ hit(target,damage,nearby=[]){
    if(this.gone)return
-   this.call('hit',{wave:this.data.wave,target,damage:Math.round(damage),pose:this.pack()})
+   this.call('hit',{wave:this.data.wave,target,damage:Math.round(damage),nearby,pose:this.pack()})
     .catch(()=>this.g.note('Reconnecting to squad…',1))
  }
  receive(peer,q,live){
@@ -347,11 +363,18 @@ export class Squad{
            extraFX(o.hero,palm,end,.26)
            if(o.hero===4&&!this.battle)o.reflectUntil=g.t+5
          }
-         else if(f<=-2&&f>=-9||f===-13||f===-14)this.liftFrom(o,palm,end,f)
+         else if(f===-16||f===-17){
+           lockFX(o.hero,f===-17,palm,end,.34)
+           if(f===-17&&o.hero!==1)extraFX(o.hero,palm,palm,.2)
+           if(f===-16&&o.hero===3)specialFX(3,palm,palm,.2)
+         }else if(f<=-2&&f>=-9||f===-13||f===-14){
+           if(f===-13||f>=-5)lockFX(0,false,palm,end,.23)
+           this.liftFrom(o,palm,end,f)
+         }
          else if(f===-15&&o.hero===4)prisonFX(palm,end,.22)
          else if(f>=0||f===-11&&o.hero===1||f===-12&&o.hero===0){
             const grip=f===-12,volley=f===-11
-            const actors=this.battle?()=>[g.p,...this.avatar.values()]:null
+            const actors=this.battle?()=>[g.p,...this.avatar.values()]:()=>g.event?.targets||[]
             for(const angle of volley?fan:[0]){
               const heading=dir.clone().normalize().applyAxisAngle(V(0,1,0),angle)
               launchBall(g,o.hero,{palm,end,dir:heading,owner:o,range,grip,

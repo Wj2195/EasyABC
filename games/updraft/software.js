@@ -264,6 +264,11 @@ export function software(canvas){
        let grad=context.createRadialGradient(x,y,0,x,y,r*.58)
        grad.addColorStop(0,color);grad.addColorStop(.24,color+'73');grad.addColorStop(1,color+'00')
        context.fillStyle=grad;context.fillRect(x-r,y-r,2*r,2*r)
+      }else if(m.userData.shockwave){
+       const wave=context.createRadialGradient(x,y,0,x,y,r)
+       wave.addColorStop(0,color+'20');wave.addColorStop(.84,color+'77')
+       wave.addColorStop(.96,color);wave.addColorStop(1,color+'00')
+       context.fillStyle=wave;context.fillRect(x-r,y-r,2*r,2*r)
       }else if(m.geometry.type==='RingGeometry'||m.material.isShaderMaterial){
        context.lineWidth=2;context.globalAlpha*=.6;context.beginPath();context.arc(x,y,r,0,tau);context.stroke()
       }else if(m.geometry.type==='PlaneGeometry'&&m.material.map){

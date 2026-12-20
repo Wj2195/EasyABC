@@ -13,7 +13,7 @@ globalThis.localStorage={getItem(){return null},setItem:noop}
 const {V,scene,T,makeSky,lighting,rng}=await import('../engine.js')
 const {makeCity,buildings,trace,solidAt}=await import('../city.js')
 const {setupFX}=await import('../fx.js')
-const {initLife}=await import('../life.js')
+const {initLife,items,cabs}=await import('../life.js')
 const {stepBalls,clearBalls,launchBall}=await import('../orbs.js')
 const {startingState,tick,travel,service,fly}=await import('../play.js')
 const {action,attackPath,grabbable,tickStory,startEvent,clearStory,hurt}=await import('../story.js')
@@ -54,19 +54,20 @@ for(const hero of [0,1,2,3,4])for(const charge of [0,1]){
    assert.equal(first.hp,120);assert.equal(second.hp,before);assert.equal(third.hp,120)
  })
 }
-test('A shield raised in flight blocks a shot. Cover is solid.',()=>{
+test('A shield raised in flight absorbs 75% of a shot. Cover is solid.',()=>{
  const g=arena(1),[b]=g.bots
  action(g,'air',1);steps(g,9);b.guard=true;steps(g,28)
- assert.equal(b.hp,120)
+ const remaining=120-Math.round(156*.67)*.25
+ assert.equal(b.hp,remaining)
  const w=buildings.find(w=>w.h>60)
  g.p.pos.set(w.a-5,28,w.z);b.pos.set(w.b+3,28,w.z);b.guard=false
  g.p.yaw=Math.PI/2;g.cool=0
  const preview=attackPath(g,'air',1)
  assert.equal(preview.hit,w);action(g,'air',1);steps(g,25)
- assert.equal(b.hp,120);assert(w.burn>0)
+ assert.equal(b.hp,remaining);assert(w.burn>0)
 })
-test('Melee and Nova resolve after wind-up against current positions',()=>{
- for(const [kind,delay] of [['jab',6],['uppercut',11],['skill',16]]){
+test('Melee swings resolve after wind-up against current positions',()=>{
+ for(const [kind,delay] of [['jab',6],['uppercut',11]]){
    const g=arena(1),[b]=g.bots
    b.pos.copy(g.p.pos).z-=2
    action(g,kind);assert.equal(b.hp,120)
@@ -75,12 +76,12 @@ test('Melee and Nova resolve after wind-up against current positions',()=>{
    assert(b.hp<120)
  }
 })
-test('Lift can miss, be shielded or hold and throw a rival, without resetting its life',()=>{
+test('Lift hits a moving rival. Shield resists the hold, and Throw remains directed.',()=>{
  const g=arena(),[b]=g.bots
  assert.equal(grabbable(g),b)
- action(g,'skill');b.pos.x=4;steps(g,30);assert(!g.p.held)
- b.pos.x=0;b.guard=true;g.cool=0;action(g,'skill');steps(g,30);assert(!g.p.held)
- b.guard=false;g.cool=0;action(g,'skill');steps(g,30);assert.equal(g.p.held,b)
+ b.guard=true;action(g,'skill');assert(!g.p.held);assert(b.hp<120&&b.hp>114)
+ b.guard=false;g.cool=0;g.t+=5.1;b.pos.x=4;action(g,'skill')
+ assert.equal(g.p.held,b);assert(!g.shots?.length)
  const life=b.life
  steps(g,19,()=>tickStory(g,.025))
  assert(b.pos.distanceTo(g.p.pos)<6)
@@ -95,8 +96,9 @@ test('Four new powers, independent cooldowns, flight, landing and food without h
  action(g,'extra');assert(g.p.anchor)
  g.p.pos.x+=22;g.cool=0;action(g,'extra');assert(g.p.pos.equals(origin));assert(!g.p.anchor)
  g.cool=0;action(g,'extra');assert(!g.p.anchor)
- g.hero=1;action(g,'extra');assert.equal(g.shots.length,3)
- assert.equal(new Set(g.shots.map(s=>s.dir.x)).size,3)
+ const before=g.bots[0].hp
+ g.hero=1;action(g,'extra');assert.equal(g.bots[0].hp,before-Math.round(87*.67))
+ assert(!g.shots?.length)
  clearBalls(g);g.hero=2;g.cool=0;action(g,'extra')
  assert(g.p.surgeUntil>g.t)
  g.bots=[];for(let i=0;i<28;i++)tick(g,.025,{z:1})
@@ -226,16 +228,14 @@ test('Shoulder camera aims through the reticle at short and long distances, incl
    steps(g,130);assert.equal(b.hp,120)
  }
 })
-test('Bot lift, flight, counterplay and a real change of direction after release',()=>{
+test('Bot Lift locks instantly and a raised shield frees the player',()=>{
  const g=arena(1),kai=g.bots[0]
  kai.pos.set(0,310,0);kai.hero=0;kai.cool=0;kai.skillReady=0;kai.think=0
  g.bots=[kai]
  const update=()=>tickRivals(g,.025,noop)
  steps(g,1,update)
- assert(g.shots[0]?.shot.grip)
- g.p.pos.x=8;steps(g,26,update);assert(!g.p.captor)
- g.p.pos.x=0;kai.pos.set(0,310,2);kai.cool=0;kai.skillReady=0
- steps(g,22,update);assert.equal(g.p.captor,kai)
+ assert(!g.shots?.length);assert.equal(g.p.captor,kai)
+ g.p.pos.x=8;steps(g,5,update);assert.equal(g.p.captor,kai)
  tick(g,.025,{shield:true});assert(!g.p.captor)
 })
 test('A released bot blast can be avoided by flying sideways during its flight',()=>{
@@ -251,7 +251,7 @@ test('A released bot blast can be avoided by flying sideways during its flight',
 })
 
 
-test('Prison alone auto-locks and binds a moving rival immediately, then releases after four seconds',()=>{
+test('Prison auto-locks and binds a moving rival immediately, then releases after four seconds',()=>{
  const g=arena(4),[b]=g.bots
  g.bots=[b];b.pos.x=12;b.vel.set(21,14,-5)
  assert(!attackPath(g,'air',1).dest)
@@ -272,6 +272,8 @@ test('Prison prioritises the reticle, skips hidden and protected targets and spe
  near.pos.set(15,310,29);last.pos.z=-120
  assert.equal(attackPath(g,'prison').dest,centre)
  centre.guard=true
+ assert.equal(attackPath(g,'prison').dest,centre)
+ centre.protectUntil=1
  assert.equal(attackPath(g,'prison').dest,near)
  near.mistUntil=5
  assert(!attackPath(g,'prison').dest)
@@ -342,9 +344,10 @@ test('Reflect returns the full hit once, expires at five seconds and has a separ
  const g=arena(4),[b]=g.bots
  action(g,'extra');assert.equal(g.p.xp,76)
  assert.equal(g.p.reflectUntil,5);assert.equal(g.extraReady[4],13)
- hurt(g,13,b);assert.equal(g.p.hp,100);assert.equal(b.hp,107)
- g.t=4.99;hurt(g,7,b);assert.equal(b.hp,100)
- g.t=5.01;hurt(g,10,b);assert.equal(g.p.hp,90);assert.equal(b.hp,100)
+ const afterCast=b.hp;assert(afterCast<120)
+ hurt(g,13,b);assert.equal(g.p.hp,100);assert.equal(b.hp,afterCast-13)
+ g.t=4.99;hurt(g,7,b);assert.equal(b.hp,afterCast-20)
+ g.t=5.01;hurt(g,10,b);assert.equal(g.p.hp,90);assert.equal(b.hp,afterCast-20)
  g.cool=0;action(g,'extra');assert.equal(g.p.xp,76)
  action(g,'skill');assert.equal(g.p.xp,54)
  clearStory(g)
@@ -437,3 +440,98 @@ test('Bot Aegis uses the same instant Prison on a moving rival. Other heroes can
  clearStory(g)
 })
 
+
+for(const id of [0,1,2,3,4]){
+ test('Instant G and F locks on a moving opponent and original effects · hero '+id,()=>{
+   for(const key of ['skill','extra']){
+     const g=arena(id),[target]=g.bots
+     g.bots=[target];target.pos.set(9,311,1);target.vel.x=44
+     if(id===3){g.p.hp=54;g.p.stamina=28}
+     assert.equal(attackPath(g,key).dest,target);assert(!attackPath(g,'air').dest)
+     const start=g.p.pos.clone()
+     action(g,key)
+     const hp=target.hp
+     assert(hp<120);assert(!g.shots?.length)
+     if(key==='extra'){
+       if(id===0)assert(g.p.anchor)
+       if(id===2)assert.equal(g.p.surgeUntil,5)
+       if(id===3)assert.equal(g.p.mistUntil,5)
+       if(id===4)assert.equal(g.p.reflectUntil,5)
+     }else{
+       if(id===0)assert.equal(g.p.held,target)
+       if(id===2)assert.equal(g.p.pos.distanceTo(start),24)
+       if(id===3){assert.equal(g.p.hp,79);assert.equal(g.p.stamina,73)}
+       if(id===4)assert.equal(target.prisonUntil,4)
+     }
+     target.pos.x+=100;steps(g,20);assert.equal(target.hp,hp)
+     clearStory(g)
+   }
+ })
+ for(const f of [0,1])test('One contact, one hit per target and radial falloff · hero '+id+' charge '+f,()=>{
+   const g=arena(id),[a,b,c]=g.bots
+   b.pos.copy(a.pos);b.pos.x=f?9:3
+   c.pos.copy(a.pos);c.pos.x=f?13:6
+   action(g,'air',f);steps(g,40)
+   const damage=[38,51,46,32,48][id]+f*[114,105,104,108,109][id]
+   assert.equal(a.hp,120-Math.round(damage*.67))
+   assert(a.hp<b.hp&&b.hp<120);assert.equal(c.hp,120);assert.equal(g.p.hp,100)
+   assert(!g.shots.length)
+   clearStory(g)
+ })
+}
+test('The ground, a parked taxi, a crate and a facade all trigger nearby damage',()=>{
+ const g=arena(0),[b]=g.bots
+ g.bots=[b];g.fleet=[]
+ const shoot=()=>{g.cool=0;g.p.xp=100;b.hp=120;action(g,'air');steps(g,25);assert(b.hp<120)}
+ g.p.pos.set(0,10,0);g.p.pitch=Math.PI/2;b.pos.set(3,.1,0)
+ assert(!attackPath(g,'air').dest);shoot()
+ g.p.pitch=0
+ for(const obj of [cabs[0],items.find(o=>o.kind==='crate')]){
+   const old=obj.pos.clone();obj.pos.set(0,10,-10);b.pos.set(3,10,-9)
+   assert.equal(attackPath(g,'air').dest,obj)
+   shoot()
+   assert.equal(g.fling.includes(obj),!obj.parked)
+   obj.pos.copy(old);obj.thrown=false;g.fling=[]
+ }
+ const w=buildings.find(w=>w.h>60)
+ g.p.pos.set(w.a-6,31,w.z);g.p.yaw=Math.PI/2;b.pos.set(w.a-1,31,w.z+3)
+ assert.equal(attackPath(g,'air').hit,w);shoot()
+ clearStory(g)
+})
+test('Ordinary guards reduce damage. Aegis returns direct and area hits once, even against another shield.',()=>{
+ for(const id of [0,1,2,3,4]){
+   const g=arena(id),[b]=g.bots
+   g.p.guard=true;hurt(g,20,b)
+   assert.equal(g.p.hp,id===4?100:95)
+   assert.equal(b.hp,id===4?100:120)
+   if(id===4){
+     b.hero=4;b.guard=true
+     hurt(g,20,b);assert.equal(g.p.hp,100);assert.equal(b.hp,100)
+     hitRival(g,b,20,V(0,0,1));assert.equal(b.hp,100);assert.equal(g.p.hp,100)
+   }
+   clearStory(g)
+ }
+ const g=arena(1),[a,b,c]=g.bots
+ b.hero=4;b.guard=true;b.pos.copy(a.pos);b.pos.x=3
+ c.guard=true;c.pos.copy(a.pos);c.pos.x=-3
+ action(g,'air');steps(g,30)
+ assert.equal(b.hp,120);assert(a.hp<c.hp&&c.hp<120)
+ assert(g.p.hp<100);assert.equal(100-g.p.hp,4*(120-c.hp))
+ clearStory(g)
+})
+test('No lock through cover or disguise, no charge on an empty attack, utility powers still work',()=>{
+ for(const id of [0,1,2,3,4]){
+   const g=arena(id),[b]=g.bots
+   g.bots=[b];b.disguised=true
+   assert(!attackPath(g,'skill').dest);assert(!attackPath(g,'extra').dest)
+   b.disguised=false
+   const w=buildings.find(w=>w.h>60)
+   g.p.pos.set(w.a-2,31,w.z);b.pos.set(w.b+2,31,w.z)
+   assert(!attackPath(g,'skill').dest);assert(!attackPath(g,'extra').dest)
+   action(g,'extra')
+   if(id===1)assert.equal(g.p.xp,100)
+   else assert(g.p.xp<100)
+   assert.equal(b.hp,120)
+   clearStory(g)
+ }
+})

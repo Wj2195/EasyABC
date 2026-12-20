@@ -53,6 +53,7 @@ export function sfx(key,k=1){
   case 'charge':tone(132,475,.8,.059,'sine',0,.26);tone(265,952,.78,.028,'sine',0,.24);break
   case 'ready':tone(741,992,.16,.066);tone(1100,1322,.28,.044,'sine',.05);break
   case 'surge':tone(134,28,1.09,.58);tone(640,70,.59,.16,'triangle');noise(2212,56,.97,.83);noise(290,58,1.2,.7,.16);break
+  case 'detonate':tone(126,33,.44,.31*k);noise(1760,88,.46,.45*k);noise(345,52,.68,.41*k,.045);break
   case 'fireball':noise(770,83,.89,.77*k);tone(130,42,.63,.38*k);noise(3500,710,.71,.15*k,.13);break
   case 'arc':for(let i=0;i<4;i++){noise(4800,860,.098,.45*k,i*.067);tone(1045,67,.112,.104*k,'sawtooth',i*.06)}break
   case 'water':noise(580,4700,.52,.37*k);noise(2500,370,.64,.48*k,.09);for(let i=0;i<5;i++)tone(245+i*66,800+i*95,.077,.038*k,'sine',i*.053);break

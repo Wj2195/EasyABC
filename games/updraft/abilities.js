@@ -34,7 +34,7 @@ export function extraFX(id,a,b,volume=1){
 }
 // Both bots and players mark a real safe location. Check it again at recall
 // in case a collapsed building has been rebuilt there.
-export function utility(g,o,id){
+export function utility(g,o,id,locked=false){
  const from=eye(o)
  if(id===0){
    if(o.anchor?.until>g.t){
@@ -48,11 +48,11 @@ export function utility(g,o,id){
  else if(id===3)o.mistUntil=g.t+5
  else if(id===4){
    o.reflectUntil=g.t+5
-   if(o===g.p&&g.party?.battle)g.party.mirror()
+   if(o===g.p&&g.party?.battle&&!locked)g.party.mirror()
  }
  const to=eye(o)
  extraFX(id,from,to,o.bot?.16:1)
- if(o===g.p)g.party?.cast(from,to,-10)
+ if(o===g.p&&!locked)g.party?.cast(from,to,-10)
  return true
 }
 export function clearPowers(p){
@@ -78,7 +78,7 @@ export function holdPoint(holder){
  return c.hit?a.lerp(b,Math.max(0,c.t-.03)):b
 }
 export function catchHero(g,o,by,time=2.65){
- if(o.prisonUntil>g.t||o.guard||o.hp<=0||o.protectUntil>g.t||o.captor||o.held||o.thrown)return false
+ if(o.prisonUntil>g.t||o.guard||o.reflectUntil>g.t||o.hp<=0||o.protectUntil>g.t||o.captor||o.held||o.thrown)return false
  if(o===g.p&&(g.invul>0||g.drive||g.room||g.seat||g.party?.safe>0))return false
  unmask(o)
  o.captor=by;o.heldUntil=g.t+time;o.fly=true;o.grounded=false;o.vel.setScalar(0)

@@ -2,7 +2,7 @@
 
 An original solo, co-op and four-player PvP 3D browser game set in Utropolis, from EasyABC Games.
 
-[Play Updraft 2.1](https://wj2195.github.io/EasyABC/games/updraft/?v=21)
+[Play Updraft 2.2](https://wj2195.github.io/EasyABC/games/updraft/?v=22)
 
 ## Start
 
@@ -16,15 +16,19 @@ Under **Create room**, pick **Battle** for PvP or **Co-op** for shared emergenci
 
 | Hero | Charged blast | G ability | F ability |
 |---|---|---|---|
-| Kai | Pressure sphere | Lift and throw a rival, a person or an object | Recall marks a spot for 8 seconds. Press again to return. |
-| Ember | Fireball | Nova erupts after a short warning. In Battle it targets the nearest rival in the ring. Shields block it. | Volley fires three separate fireballs in a fan. |
-| Volt | Lightning ball | Dash up to 24 metres, stopping at obstacles | Surge speeds up movement and shortens recovery between shots for 5 seconds. |
-| Marin | Waterball | Tide restores 45 stamina and outside Battle also heals 25 HP and puts out fires | Mist hides you from rivals and radar for 5 seconds. Attacking or shielding breaks it. |
-| Aegis | Shield disc | Prison locks one enemy in a steel cube for 4 seconds, or 3 in Battle. It costs 22 XP and reaches 95 metres. | Reflect returns incoming damage to the attacker for 5 seconds and costs 24 XP. You can keep flying and firing. |
+| Kai | Pressure sphere | Lift strikes and grabs a rival. Aim again to throw. | Recall sends a pressure pulse and marks your location. Tap again within 8 seconds to return. |
+| Ember | Fireball | Nova ignites a 16 m ring around the target. | Volley converges on the target in a single explosion. |
+| Volt | Lightning ball | Dash zaps the target and moves you forward up to 24 m. | Surge hits with lightning and boosts movement and firing speed for 5 seconds. |
+| Marin | Waterball | Tide hits with a wave and restores 45 stamina. Outside Battle it also heals 25 HP and puts out nearby fires. | Mist hits with water and hides you for 5 seconds. Attacking or shielding breaks the cloak. |
+| Aegis | Shield disc | Prison hits and traps a target for 4 seconds, or 3 in Battle. | Reflect strikes and returns incoming hits for 5 seconds while you keep firing. |
 
-**Only Prison auto-locks.** Gold brackets mark the selected enemy. Press **G** or tap **Prison** for an instant capture. The targeting system favours the enemy near the reticle and can pick a nearby enemy if no one is in front of you. Hold and drag Prison on a phone to see the target name and range before releasing. Walls, raised shields, disguise and spawn protection prevent a lock. A cast with no eligible enemy costs no XP and starts no cooldown.
+**Both power buttons auto-lock.** Aim near an exposed enemy and press **G** or **F**. On a phone, hold and drag either power to move the targeting brackets. Movement cannot dodge the cast. Walls, disguise and spawn protection prevent a lock. Most locks reach 95 m. Lift reaches rivals within 46 m. With no target, you can still use movement, healing and defensive effects. Throw and Return finish their original casts.
 
-**Aim ahead of a moving target with Blast.** Tap Blast for a quick shot. Hold and release for a slower projectile. At full charge, after 1.25 seconds, it costs 30 XP and reaches 240 metres in solo or Co-op, or 130 metres in Battle. The guide previews what is in the path now. After release, shots fly straight. Dodge sideways, change altitude, use a shield or take cover. A different person can cross the path and intercept the shot. Punches and Nova also give you time to get clear. Mist hides your position but you can still get hit.
+**Hold Shield** to absorb 75% of the damage. Aegis absorbs 100% and returns it to the attacker once. Active shields resist Lift and Prison.
+
+**Blast explodes on impact.** The radius grows from 5 to 12 m with charge. Damage drops toward the edge and solid walls provide cover. Bystanders and nearby vehicles can get caught in an explosion. Your own blast and co-op allies are exempt from splash damage.
+
+**Aim ahead of a moving target with Blast.** Tap Blast for a quick shot. Hold and release for a slower projectile. At full charge, after 1.25 seconds, it costs 30 XP and reaches 240 metres in solo or Co-op, or 130 metres in Battle. The guide previews what is in the path now. After release, shots fly straight. Dodge sideways, change altitude, use a shield or take cover. A different person can cross the path and intercept the shot. Punches also give you time to get clear. Mist hides your position but you can still get hit.
 
 ## Sky rift
 
@@ -40,7 +44,7 @@ In Co-op the squad spawns over Central. Work together on three-minute alien and 
 
 ## Battle
 
-Fight up to three other players. All five heroes are available on version 2.1. Everyone in a room needs the updated version to select Aegis. Tap **Face** or press **T** to turn toward the nearest visible opponent once. Keep aiming as they move. Hold Blast for a more powerful hit. Use Punch at close range or press K on a keyboard for a quick strike. Hold Shield to block and lower it to attack. Press **M** or tap the radar for the live standings. Knockouts determine rank, with fewer outs breaking ties. Players respawn after four seconds with three seconds of protection. Scores last for this room visit. The room keeps running while menus are open.
+Fight up to three other players. Have everyone refresh to version 2.2 for the updated combat rules. Tap **Face** or press **T** to turn toward the nearest visible opponent once. Keep aiming as they move. Hold Blast for a more powerful hit. Use Punch at close range or press K on a keyboard for a quick strike. Hold Shield to reduce damage and lower it to attack. Press **M** or tap the radar for the live standings. Knockouts determine rank, with fewer outs breaking ties. Players respawn after four seconds with three seconds of protection. Scores last for this room visit. The room keeps running while menus are open.
 
 Battle uses a separate city session for the fight. Jobs, civilians, vehicles and travel are available in solo and Co-op. Battle does not change solo health, wanted stars, structures or location. The player's cash carries over both ways.
 
@@ -99,7 +103,7 @@ Completed progress, wallet, bank, stats and location are saved to your player ID
 
 Hover and ordinary flight are free. Boosted flight uses 12 stamina per second and sprinting uses 6. A regular strike costs 9 stamina and a heavy punch costs 24 stamina plus 10 XP. Shield, Lift and Blast also spend XP. Both gauges replenish during a break. Taxi fares award 20 XP, police and crew jobs award 35, and stopping an emergency awards 60. Each base gauge holds up to 100.
 
-As Kai, aim for the mint Lift label. Press G or tap Lift to send a grip toward a rival, person, car or crate within 46 metres. A rival can dodge the grip. Once you catch someone, aim along the dotted arc and use Throw or Blast before they break free. Raise Shield to escape a grip. Co-op teammates are protected. Aircraft have a 92 metre lift range. Holding an object drains XP. Hurting civilians lowers reputation and attracts police. Knocked-down civilians recover over time.
+As Kai, aim for the mint Lift label. Press G or tap Lift to lift a rival, person, car or crate within 46 metres. Once you catch someone, aim along the dotted arc and use Throw or Blast before they break free. Raise Shield to escape a grip. Co-op teammates are protected. Aircraft have a 92 metre lift range. Holding an object drains XP. Hurting civilians lowers reputation and attracts police. Knocked-down civilians recover over time.
 
 ## Air traffic
 
@@ -115,6 +119,6 @@ Run `node --test source/combat.test.mjs` with Node 22 or later. These offline ch
 
 ## Production
 
-Apply the database migrations in order, starting with `source/online.sql` for a new database, followed by `source/battles.sql` for Battle and potions. The production project keeps the Updraft 2.0 Aegis migration in its private database migration history. That migration adds the fifth hero, Prison and Reflect to four-player rooms. Skip migrations already applied. The server tracks Battle health, KOs, room limits and purchase receipts. This is casual play. Movement, solo earnings and aim originate in the browser.
+Apply the database migrations in order, starting with `source/online.sql` for a new database, followed by `source/battles.sql` for Battle and potions. The private database migration history also contains the Updraft 2.0 Aegis and 2.2 combat migrations. They add the fifth hero, Prison, Reflect, splash damage and lock-on powers to rooms. Skip migrations already applied. The server tracks Battle health, KOs, room limits and purchase receipts. This is casual play. Movement, solo earnings and aim originate in the browser.
 
 Run Blender 4.3 in background mode from this folder with the script source/kai.py to rebuild the compressed, indexed 14-part character mesh. Rebuild Aegis and his portrait with `UPDRAFT_FORM=aegis blender -b -P source/portraits.py`. Cities, alien creatures, sky, vehicles, NPCs, effects and audio are generated at runtime. The original title illustration is encoded as WebP. Three.js, DM Mono and Space Grotesk retain their licenses in vendor. The open-source [Storm Passage](https://github.com/heldeneye/storm-passage) project was a reference for chase cameras, weather and encounters.

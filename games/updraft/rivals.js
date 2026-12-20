@@ -1,9 +1,10 @@
 import {imprison,prisonFX,canLock,ricochet} from './bastion.js'
+import {area,blastRadius,reflects,throughShield} from './combat.js'
 import {V,clamp,cos,sin,turn,EDGE,nearest,STEP,hypot} from './engine.js'
 import {solidAt,trace,buildings} from './city.js'
 import {heroes} from './heroes.js'
-import {ring,burst,specialFX} from './fx.js'
-import {launchBall,speed,fan} from './orbs.js'
+import {ring,burst,specialFX,lockFX} from './fx.js'
+import {launchBall,speed} from './orbs.js'
 import {aimAt,eye,forward,after,ray} from './paths.js'
 import {controlled,catchHero,dropHero,concealed,unmask,utility,updatePowers,clearPowers} from './abilities.js'
 import {person} from './actors.js'
@@ -67,10 +68,13 @@ export function drawRivals(g,models,dt){
 }
 export function hitRival(g,b,amount,dir,attacker=g.p,returned=false){
  if(b.hp<=0)return
- if(b.reflectUntil>g.t&&!returned&&attacker.hp>0){
+ if(b.protectUntil>g.t)return
+ if(reflects(g,b)){
+   if(returned||!(attacker?.hp>0))return
    ricochet(g,b,attacker,amount)
    if(attacker===g.p){
-     if(!attacker.guard&&g.invul<=0&&!(attacker.reflectUntil>g.t)){
+     if(g.invul<=0&&!reflects(g,attacker)){
+       amount=throughShield(g,attacker,amount)
        attacker.hp=Math.max(0,attacker.hp-amount);g.damage=.42;g.lastHit=g.t;g.shake=.096
        g.note('Aegis reflected your hit',1)
      }
@@ -78,10 +82,9 @@ export function hitRival(g,b,amount,dir,attacker=g.p,returned=false){
    else if(attacker.role==='alien')g.event?.counter?.(attacker,amount)
    return
  }
- if(b.guard||b.protectUntil>g.t){
+ if(b.guard){
    b.deflect=.45;ring(eye(b),dir,1.53,heroes[b.hero].color)
-   if(attacker===g.p)g.note(b.name+' blocked your hit',.95)
-   return
+   amount=throughShield(g,b,amount)
  }
  unmask(b)
  b.hp=Math.max(0,b.hp-amount)
@@ -229,12 +232,13 @@ function navigate(g,b,goal,pace){
  }
  return b.route.to.clone().sub(pos).multiplyScalar(3.2).clampLength(0,pace)
 }
-function shelter(g,b){
+function shelter(g,b,hurt){
  const now=g.t,threat=b.target?aimAt(b.target):b.memory?.pos.clone().add(V(0,1,0))||eye(b)
  if(!b.cover||now>b.replan){
    b.cover=findCover(b,threat);b.replan=now+4.6;b.route=null
  }
  if(b.hero===3&&b.hp<95&&b.xp>=25&&b.skillReady<=now){
+   bind(g,b,b.target,false,hurt)
    b.hp=Math.min(120,b.hp+25);b.stamina=Math.min(100,b.stamina+45)
    b.xp-=25;b.skillReady=now+12;specialFX(3,eye(b),eye(b),.15)
  }
@@ -242,7 +246,7 @@ function shelter(g,b){
    utility(g,b,0);b.cover=null;b.route=null;return V()
  }
  if(b.hero===3&&b.extraReady<=now&&b.xp>=18&&b.target&&!b.guard){
-   utility(g,b,3);b.extraReady=now+11;b.xp-=18
+   bind(g,b,b.target,true,hurt);utility(g,b,3);b.extraReady=now+11;b.xp-=18
  }
  const safe=!b.target||!!trace(eye(b),threat).hit||b.mistUntil>now
  const grounded=b.pos.y<.6&&!solidAt(b.pos.x,b.pos.z,.55)
@@ -280,8 +284,23 @@ function harm(g,b,victim,dir,points,hurt){
    if(g.event?.invasion&&g.event.targets.includes(victim))g.event.counter(victim,Math.round(points*.65),dir)
  }else hitRival(g,victim,points,dir,b)
 }
-function shoot(g,b,o,hurt,kind='shot'){
- const strength=kind==='volley'?.26:kind==='lift'?.18:b.heavy?.87:.18
+function bind(g,b,o,extra,hurt){
+ if(!visible(g,b,o)||!canLock(g,o,true))return
+ const id=b.hero,a=eye(b),v=aimAt(o),delta=v.clone().sub(a)
+ if(delta.length()>(id===0&&!extra?46:95))return
+ const dir=delta.normalize()
+ if(id===4&&!extra)prisonFX(a,v,.15)
+ else lockFX(id,extra,a,v,.18)
+ const points=(extra?[19,34,21,17,21]:[12,33,24,18,12])[id]
+ const victims=id===1?area(g,v,extra?blastRadius(.26):16,targets(g,b),o,b,dir):[{o,scale:1,away:dir}]
+ for(const h of victims)harm(g,b,h.o,h.away,Math.round(points*h.scale),hurt)
+ if(id===0&&!extra&&!o.species&&b.hp>0&&catchHero(g,o,b,1.45)){
+   b.holding=o;b.throwAt=g.t+.89
+ }
+ if(id===4&&!extra&&imprison(g,o,o.species?4:3)&&o.bot){o.focus=b;o.focusUntil=o.prisonUntil+3}
+}
+function shoot(g,b,o,hurt,world){
+ const strength=b.heavy?.87:.18
  const life=b.life,palm=eye(b),goal=aimAt(o),d=palm.distanceTo(goal)
  // A brief lead based on observed motion, with imperfect prediction. Once
  // released, even a fully charged sphere travels on this original heading.
@@ -289,58 +308,46 @@ function shoot(g,b,o,hurt,kind='shot'){
  const dir=goal.sub(palm).normalize()
  dir.x+=(random()-.5)*.018;dir.y+=(random()-.5)*.021;dir.normalize()
  b.yaw=Math.atan2(dir.x,-dir.z);b.pitch=-Math.asin(clamp(dir.y,-1,1))
- const grip=kind==='lift',volley=kind==='volley'
- for(const angle of volley?fan:[0]){
-   const axis=dir.clone().applyAxisAngle(V(0,1,0),angle)
-   const range=grip?46:volley?85:strength>.6?185:112
-   launchBall(g,b.hero,{palm,end:palm.clone().addScaledVector(axis,range),range,dir:axis,owner:b,strength,
-     speed:grip?74:speed(strength),radius:grip?.44:undefined,grip},shot=>{
-       const victim=shot.dest
-       if(!victim||!alive(g,b,life))return
-       if(grip){
-         if(!b.held&&!b.captor&&!b.thrown&&catchHero(g,victim,b,1.45)){
-            b.holding=victim;b.throwAt=g.t+.89
-         }
-       }else harm(g,b,victim,shot.dir,volley?17:strength>.6?34:20,hurt)
-     },()=>targets(g,b,grip),.12*clamp(1-g.p.pos.distanceTo(b.pos)/150))
- }
- b.xp-=grip?16:volley?22:strength>.6?24:10
- if(grip)b.skillReady=g.t+8
- if(volley)b.extraReady=g.t+6
+ const range=strength>.6?185:112
+ const actors=()=>world?world.blastBodies(g,b):targets(g,b)
+ launchBall(g,b.hero,{palm,end:palm.clone().addScaledVector(dir,range),range,dir,owner:b,strength},shot=>{
+   if(!shot.contact||!g.bots?.includes(b)||b.life!==life)return
+   if(world)return world.detonate(g,b.hero,shot,b)
+   for(const h of area(g,shot.end,blastRadius(strength),actors(),shot.dest,b,dir))
+     harm(g,b,h.o,h.away,Math.round((strength>.6?34:20)*h.scale),hurt)
+ },actors,.12*clamp(1-g.p.pos.distanceTo(b.pos)/150))
+ b.xp-=strength>.6?24:10
  b.cool=(1.5+random()*1.32)*(b.surgeUntil>g.t?.8:1)
  b.heavy=b.xp>=26&&random()<.47;b.swing=b.duration=.45;b.hand=1-b.hand;b.action='air';b.charge=0
 }
-function engage(g,b,o,d,hurt){
- if(b.guard||o.guard||o.protectUntil>g.t||b.stun>0||b.evadeUntil>g.t||b.holding||b.mistUntil>g.t||o.captor)return
+function engage(g,b,o,d,hurt,world){
+ if(b.guard||reflects(g,o)||o.protectUntil>g.t||b.stun>0||b.evadeUntil>g.t||b.holding||b.mistUntil>g.t||o.captor)return
  const now=g.t
  if(b.extraReady<=now&&b.xp>=38&&((b.hero===0&&!b.anchor&&d>19)||(b.hero===2&&d>26))){
-   utility(g,b,b.hero);b.extraReady=now+heroes[b.hero].wait;b.xp-=heroes[b.hero].cost
+   bind(g,b,o,true,hurt);utility(g,b,b.hero);b.extraReady=now+heroes[b.hero].wait;b.xp-=heroes[b.hero].cost
  }
  if(b.hero===4&&b.extraReady<=now&&b.xp>=34&&(o.charge>.1||b.hp<88||d<34)){
-   utility(g,b,4);b.extraReady=now+13;b.xp-=24
+   bind(g,b,o,true,hurt);utility(g,b,4);b.extraReady=now+13;b.xp-=24
  }
  if(b.hero===3&&b.hp<81&&b.xp>=35&&b.skillReady<=now){
+   bind(g,b,o,false,hurt)
    b.hp=Math.min(120,b.hp+25);b.stamina=Math.min(100,b.stamina+45)
    b.xp-=25;b.skillReady=now+12;specialFX(3,eye(b),eye(b),.15);b.cool=.54;return
  }
  if(b.cool>0||!visible(g,b,o))return
  const start=eye(b),life=b.life
- if(b.hero===1&&d<14&&b.xp>=24&&b.skillReady<=now){
-   specialFX(1,start,start,.21);b.cool=1.6;b.skillReady=now+7;b.xp-=24
-   after(g,.37,()=>{
-     if(!alive(g,b,life))return
-     for(const v of targets(g,b)){
-       const pos=aimAt(v)
-       if(pos.distanceTo(start)<=16&&!trace(start,pos,.02).hit)
-         harm(g,b,v,pos.sub(start).normalize(),33,hurt)
-     }
-   })
+ if(b.hero===1&&d<28&&b.xp>=24&&b.skillReady<=now){
+   bind(g,b,o,false,hurt);b.cool=1.6;b.skillReady=now+7;b.xp-=24
+ }else if(b.hero===2&&d>23&&d<70&&b.xp>=36&&b.skillReady<=now){
+   bind(g,b,o,false,hurt)
+   const dir=aimAt(o).sub(start).normalize()
+   const next=b.pos.clone().addScaledVector(dir,Math.min(19,d-8))
+   if(!trace(b.pos,next,.62).hit&&next.y>1)b.pos.copy(next)
+   b.cool=.98;b.skillReady=now+6;b.xp-=16
  }else if(b.hero===4&&b.skillReady<=now&&start.distanceTo(aimAt(o))<=95&&b.xp>=22&&canLock(g,o)){
-   if(!imprison(g,o,o.species?4:3))return
-   prisonFX(start,aimAt(o),.15)
+   bind(g,b,o,false,hurt)
    b.skillReady=now+9;b.xp-=22;b.cool=1.48
    b.action='air';b.duration=b.swing=.4;b.hand=1-b.hand;b.charge=0
-   if(o.bot){o.focus=b;o.focusUntil=o.prisonUntil+3}
  }else if(d<3.25&&b.stamina>=22){
    const dir=aimAt(o).sub(start).normalize()
    b.action='uppercut';b.duration=b.swing=.56;b.hand=1-b.hand;b.cool=.95;b.stamina-=22
@@ -349,9 +356,11 @@ function engage(g,b,o,d,hurt){
      const hit=ray(g,start,dir,4.6,targets(g,b),.85)
      if(hit.dest)harm(g,b,hit.dest,dir,28,hurt)
    })
- }else if(b.hero===0&&!o.species&&!(o.prisonUntil>now)&&b.skillReady<=now&&d<39&&b.xp>=16)shoot(g,b,o,hurt,'lift')
- else if(b.hero===1&&d<60&&b.xp>=22&&b.extraReady<=now)shoot(g,b,o,hurt,'volley')
- else if(d<(b.heavy?143:100)&&b.xp>=(b.heavy?24:10))shoot(g,b,o,hurt)
+ }else if(b.hero===0&&!(o.prisonUntil>now)&&b.skillReady<=now&&d<39&&b.xp>=16){
+   bind(g,b,o,false,hurt);b.skillReady=now+8;b.cool=1.8;b.xp-=16
+ }else if(b.hero===1&&d<60&&b.xp>=22&&b.extraReady<=now){
+   bind(g,b,o,true,hurt);b.extraReady=now+6;b.cool=1.65;b.xp-=22
+ }else if(d<(b.heavy?143:100)&&b.xp>=(b.heavy?24:10))shoot(g,b,o,hurt,world)
  if(g.event?.invasion&&b.cool>0){
    if(o.species)b.huntAt=now+3.4
    else b.duelAt=now+5.8+random()*1.7
@@ -377,7 +386,7 @@ function steer(g,b,dir,dt){
  if(dir.lengthSq()>1&&!b.target)b.yaw=turn(b.yaw,Math.atan2(dir.x,-dir.z),6,dt)
  b.face=b.yaw
 }
-export function tickRivals(g,dt,hurt){
+export function tickRivals(g,dt,hurt,world){
  if(!g.bots||g.party||g.room)return
  let seen=0
  const t=g.t
@@ -421,7 +430,7 @@ export function tickRivals(g,dt,hurt){
    let dir=V()
    b.strafe=0;b.charge=0
    if(b.flee){
-     dir=shelter(g,b)
+     dir=shelter(g,b,hurt)
      if(b.disguised){blendIn(g,b,dt);continue}
      if(!o&&t-b.lastHit>2.5)b.hp=Math.min(120,b.hp+dt*3)
    }else if(o){
@@ -439,7 +448,7 @@ export function tickRivals(g,dt,hurt){
      dir.multiplyScalar(clamp((d-desired)*.64,-10,27))
         .add(V(cos(b.yaw)*side,1.7*sin(phase*1.8)+(o.pos.y<2?3.3:0),sin(b.yaw)*side))
      if(!b.guard&&!o.guard&&b.cool>0&&b.cool<.65)b.charge=clamp(1-b.cool/.65)*(b.heavy?.87:.18)
-     engage(g,b,o,d,hurt)
+     engage(g,b,o,d,hurt,world)
    }else if(g.event?.invasion){
      // Regroup at the breach when sight is lost or a new wave is forming.
      const e=g.event,a=e.age*.19+b.slot*2.09
