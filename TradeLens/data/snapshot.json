@@ -1,7 +1,7 @@
 {
   "app": "TradeLens Online",
   "version": "1.6.0",
-  "updated_at": "2026-12-25T08:08:50Z",
+  "updated_at": "2026-12-25T08:15:17Z",
   "model": "9-feature technical analog; walk-forward diagnostics; separate scheduled news warnings",
   "provider": "Unofficial Yahoo Finance",
   "settings": {
@@ -52,10 +52,6 @@
       "GBP/USD",
       "USD/JPY",
       "GBP/JPY",
-      "EUR/GBP",
-      "EUR/JPY",
-      "EUR/CHF",
-      "EUR/AUD",
       "EUR/CAD",
       "EUR/NZD",
       "GBP/CHF",
@@ -75,15 +71,19 @@
       "AUD/USD",
       "NZD/USD",
       "USD/CHF",
-      "USD/CAD"
+      "USD/CAD",
+      "EUR/GBP",
+      "EUR/JPY",
+      "EUR/CHF",
+      "EUR/AUD"
     ],
     "errors": [],
     "alerts_sent": 1,
     "news_alerts_sent": 0,
-    "previous_scan_gap_seconds": 365,
+    "previous_scan_gap_seconds": 360,
     "schedule_delayed": false,
-    "fresh_pairs": 24,
-    "stale_timeframes": 4,
+    "fresh_pairs": 26,
+    "stale_timeframes": 2,
     "telegram_configured": true
   },
   "news": {
@@ -930,24 +930,10 @@
     "ranking": "Top 3 distinct owners by reported total gain on the public leaderboard; advertisements excluded. Full-account returns may include Gold or other assets. Displayed trades are forex only. This is not a worldwide or risk-adjusted ranking.",
     "status": "Expert source unavailable / layout changed",
     "usable": false,
-    "checked_at": "2026-12-25T08:08:50.983106Z",
+    "checked_at": "2026-12-25T08:15:17.758351Z",
     "accounts": []
   },
   "history": [
-    {
-      "pair": "CAD/CHF",
-      "bias": "SELL",
-      "rule": "at_least_10_of_12",
-      "agreement": 11,
-      "total": 12,
-      "horizons": [
-        1,
-        3,
-        6,
-        12
-      ],
-      "at": "2026-12-25T05:39:26Z"
-    },
     {
       "pair": "EUR/USD",
       "bias": "SELL",
@@ -1633,6 +1619,20 @@
         12
       ],
       "at": "2026-12-25T08:08:50Z"
+    },
+    {
+      "pair": "NZD/CAD",
+      "bias": "SELL",
+      "rule": "at_least_10_of_12",
+      "agreement": 10,
+      "total": 12,
+      "horizons": [
+        1,
+        3,
+        6,
+        12
+      ],
+      "at": "2026-12-25T08:15:17Z"
     }
   ],
   "rows": {
@@ -1640,7 +1640,7 @@
       "pair": "EUR/USD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:24Z",
+      "checked_at": "2026-12-25T08:14:49Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -3411,7 +3411,7 @@
       "pair": "GBP/USD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:25Z",
+      "checked_at": "2026-12-25T08:14:50Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -5179,21 +5179,14 @@
       "pair": "AUD/USD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:47Z",
+      "checked_at": "2026-12-25T08:15:09Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
-          "price": 0.6525285243988037,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 0.6525711417198181,
           "candles": [
-            {
-              "t": 1798127100,
-              "o": 0.6529119610786438,
-              "h": 0.6529119610786438,
-              "l": 0.651932954788208,
-              "c": 0.651932954788208
-            },
             {
               "t": 1798128000,
               "o": 0.6519755125045776,
@@ -5606,58 +5599,65 @@
               "h": 0.6525285243988037,
               "l": 0.6525285243988037,
               "c": 0.6525285243988037
+            },
+            {
+              "t": 1798185600,
+              "o": 0.6525285243988037,
+              "h": 0.6525711417198181,
+              "l": 0.6525285243988037,
+              "c": 0.6525711417198181
             }
           ],
           "forecasts": {
             "1": {
-              "up": 25.012,
-              "down": 37.091,
-              "sideways": 37.897,
+              "up": 23.288,
+              "down": 40.54,
+              "sideways": 36.172,
               "bias": "SELL",
-              "signal": 37.091,
-              "gap": 12.08,
-              "direction_leads": false,
-              "top_outcome": "SIDEWAYS",
-              "price": 0.652529,
+              "signal": 40.54,
+              "gap": 17.252,
+              "direction_leads": true,
+              "top_outcome": "SELL",
+              "price": 0.652571,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 36.998,
-              "down": 29.88,
-              "sideways": 33.122,
-              "bias": "BUY",
-              "signal": 36.998,
-              "gap": 7.118,
+              "up": 35.337,
+              "down": 35.685,
+              "sideways": 28.978,
+              "bias": "SELL",
+              "signal": 35.685,
+              "gap": 0.348,
               "direction_leads": true,
-              "top_outcome": "BUY",
-              "price": 0.652529,
+              "top_outcome": "SELL",
+              "price": 0.652571,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 32.676,
-              "down": 24.749,
-              "sideways": 42.575,
-              "bias": "BUY",
-              "signal": 32.676,
-              "gap": 7.927,
-              "direction_leads": false,
-              "top_outcome": "SIDEWAYS",
-              "price": 0.652529,
+              "up": 32.822,
+              "down": 39.479,
+              "sideways": 27.699,
+              "bias": "SELL",
+              "signal": 39.479,
+              "gap": 6.658,
+              "direction_leads": true,
+              "top_outcome": "SELL",
+              "price": 0.652571,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 27.312,
-              "down": 27.501,
-              "sideways": 45.187,
+              "up": 24.111,
+              "down": 33.523,
+              "sideways": 42.366,
               "bias": "SELL",
-              "signal": 27.501,
-              "gap": 0.19,
+              "signal": 33.523,
+              "gap": 9.412,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.652529,
+              "price": 0.652571,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -5665,89 +5665,89 @@
           "validation": {
             "1": {
               "samples": 40,
-              "direction_hits": 15,
-              "direction_hit_rate": 37.5,
-              "significant_move_hit_rate": 22.5,
+              "direction_hits": 14,
+              "direction_hit_rate": 35.0,
+              "significant_move_hit_rate": 20.0,
               "momentum_baseline_hit_rate": 10.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 27,
-                  "hits": 10
+                  "samples": 26,
+                  "hits": 9
                 },
                 "SELL": {
-                  "samples": 13,
+                  "samples": 14,
                   "hits": 5
                 }
               },
               "small_sample": true,
-              "first_origin": 1798144200,
-              "last_outcome": 1798184700,
+              "first_origin": 1798145100,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 14,
-              "direction_hit_rate": 35.0,
-              "significant_move_hit_rate": 32.5,
-              "momentum_baseline_hit_rate": 40.0,
+              "direction_hits": 22,
+              "direction_hit_rate": 55.0,
+              "significant_move_hit_rate": 35.0,
+              "momentum_baseline_hit_rate": 32.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 32,
-                  "hits": 12
+                  "samples": 18,
+                  "hits": 11
                 },
                 "SELL": {
-                  "samples": 8,
-                  "hits": 2
+                  "samples": 22,
+                  "hits": 11
                 }
               },
               "small_sample": true,
-              "first_origin": 1798072200,
-              "last_outcome": 1798184700,
+              "first_origin": 1798073100,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
               "samples": 40,
-              "direction_hits": 17,
-              "direction_hit_rate": 42.5,
-              "significant_move_hit_rate": 32.5,
-              "momentum_baseline_hit_rate": 45.0,
+              "direction_hits": 13,
+              "direction_hit_rate": 32.5,
+              "significant_move_hit_rate": 20.0,
+              "momentum_baseline_hit_rate": 37.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 24,
-                  "hits": 10
+                  "samples": 13,
+                  "hits": 5
                 },
                 "SELL": {
-                  "samples": 16,
-                  "hits": 7
+                  "samples": 27,
+                  "hits": 8
                 }
               },
               "small_sample": true,
-              "first_origin": 1797964200,
-              "last_outcome": 1798184700,
+              "first_origin": 1797965100,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
               "samples": 40,
-              "direction_hits": 18,
-              "direction_hit_rate": 45.0,
-              "significant_move_hit_rate": 27.5,
-              "momentum_baseline_hit_rate": 25.0,
+              "direction_hits": 20,
+              "direction_hit_rate": 50.0,
+              "significant_move_hit_rate": 25.0,
+              "momentum_baseline_hit_rate": 32.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 22,
-                  "hits": 10
+                  "samples": 11,
+                  "hits": 8
                 },
                 "SELL": {
-                  "samples": 18,
-                  "hits": 8
+                  "samples": 29,
+                  "hits": 12
                 }
               },
               "small_sample": true,
-              "first_origin": 1797571800,
-              "last_outcome": 1798184700,
+              "first_origin": 1797572700,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -6906,22 +6906,16 @@
           "reason": "Timeframes disagree"
         },
         "3": {
-          "bias": "BUY",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "All 3 timeframes agree; low strength / sideways risk",
-          "minimum_signal": 22.542,
-          "minimum_gap": 1.921
+          "bias": "MIXED",
+          "aligned": false,
+          "eligible": false,
+          "reason": "Timeframes disagree"
         },
         "6": {
-          "bias": "BUY",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "All 3 timeframes agree; low strength / sideways risk",
-          "minimum_signal": 28.116,
-          "minimum_gap": 7.342
+          "bias": "MIXED",
+          "aligned": false,
+          "eligible": false,
+          "reason": "Timeframes disagree"
         },
         "12": {
           "bias": "MIXED",
@@ -6931,40 +6925,33 @@
         }
       },
       "full_alignment": {
-        "bias": "BUY",
-        "aligned": true,
-        "eligible": true,
-        "agreement": 10,
+        "bias": "MIXED",
+        "aligned": false,
+        "eligible": false,
+        "agreement": 8,
         "total": 12,
-        "buy_count": 10,
-        "sell_count": 2,
+        "buy_count": 8,
+        "sell_count": 4,
         "tie_count": 0,
         "minimum_agreement": 10,
-        "direction_leads_count": 1,
+        "direction_leads_count": 0,
         "low_strength": true,
-        "reason": "10/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "8/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
     "NZD/USD": {
       "pair": "NZD/USD",
-      "ready": false,
-      "status": "Incomplete / old",
-      "checked_at": "2026-12-25T08:08:48Z",
+      "ready": true,
+      "status": "Updated",
+      "checked_at": "2026-12-25T08:15:10Z",
       "timeframes": {
         "15m": {
-          "status": "Old / closed",
-          "candle_epoch": 1798182000,
-          "candle_time": "2026-12-25T07:00:00Z",
-          "price": 0.5394906997680664,
+          "status": "Updated",
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 0.5398985147476196,
           "candles": [
-            {
-              "t": 1798128900,
-              "o": 0.5394325256347656,
-              "h": 0.5396071672439575,
-              "l": 0.5394034385681152,
-              "c": 0.5396071672439575
-            },
             {
               "t": 1798129800,
               "o": 0.539548933506012,
@@ -7377,6 +7364,13 @@
               "h": 0.5394906997680664,
               "l": 0.5394906997680664,
               "c": 0.5394906997680664
+            },
+            {
+              "t": 1798185600,
+              "o": 0.5398985147476196,
+              "h": 0.5398985147476196,
+              "l": 0.5398985147476196,
+              "c": 0.5398985147476196
             }
           ],
           "forecasts": {
@@ -7389,46 +7383,46 @@
               "gap": 8.229,
               "direction_leads": true,
               "top_outcome": "SELL",
-              "price": 0.539491,
+              "price": 0.539899,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 30.291,
-              "down": 40.32,
-              "sideways": 29.389,
+              "up": 28.788,
+              "down": 44.147,
+              "sideways": 27.064,
               "bias": "SELL",
-              "signal": 40.32,
-              "gap": 10.028,
+              "signal": 44.147,
+              "gap": 15.359,
               "direction_leads": true,
               "top_outcome": "SELL",
-              "price": 0.539491,
+              "price": 0.539899,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 26.822,
-              "down": 36.895,
-              "sideways": 36.283,
+              "up": 31.187,
+              "down": 45.479,
+              "sideways": 23.333,
               "bias": "SELL",
-              "signal": 36.895,
-              "gap": 10.073,
+              "signal": 45.479,
+              "gap": 14.292,
               "direction_leads": true,
               "top_outcome": "SELL",
-              "price": 0.539491,
+              "price": 0.539899,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 24.301,
-              "down": 18.089,
-              "sideways": 57.61,
+              "up": 26.932,
+              "down": 26.553,
+              "sideways": 46.515,
               "bias": "BUY",
-              "signal": 24.301,
-              "gap": 6.211,
+              "signal": 26.932,
+              "gap": 0.379,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.539491,
+              "price": 0.539899,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -7436,89 +7430,89 @@
           "validation": {
             "1": {
               "samples": 40,
-              "direction_hits": 10,
-              "direction_hit_rate": 25.0,
+              "direction_hits": 9,
+              "direction_hit_rate": 22.5,
               "significant_move_hit_rate": 22.5,
               "momentum_baseline_hit_rate": 5.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 34,
-                  "hits": 10
+                  "samples": 33,
+                  "hits": 9
                 },
                 "SELL": {
-                  "samples": 6,
+                  "samples": 7,
                   "hits": 0
                 }
               },
               "small_sample": true,
-              "first_origin": 1798146000,
-              "last_outcome": 1798182000,
+              "first_origin": 1798146900,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 17,
-              "direction_hit_rate": 42.5,
-              "significant_move_hit_rate": 25.0,
-              "momentum_baseline_hit_rate": 37.5,
+              "direction_hits": 19,
+              "direction_hit_rate": 47.5,
+              "significant_move_hit_rate": 40.0,
+              "momentum_baseline_hit_rate": 47.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 23,
-                  "hits": 11
+                  "samples": 28,
+                  "hits": 12
                 },
                 "SELL": {
-                  "samples": 17,
-                  "hits": 6
+                  "samples": 12,
+                  "hits": 7
                 }
               },
               "small_sample": true,
-              "first_origin": 1798074000,
-              "last_outcome": 1798182000,
+              "first_origin": 1798074900,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
               "samples": 40,
-              "direction_hits": 17,
-              "direction_hit_rate": 42.5,
-              "significant_move_hit_rate": 27.5,
+              "direction_hits": 20,
+              "direction_hit_rate": 50.0,
+              "significant_move_hit_rate": 30.0,
               "momentum_baseline_hit_rate": 45.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 17,
-                  "hits": 7
+                  "samples": 15,
+                  "hits": 8
                 },
                 "SELL": {
-                  "samples": 23,
-                  "hits": 10
+                  "samples": 25,
+                  "hits": 12
                 }
               },
               "small_sample": true,
-              "first_origin": 1797966000,
-              "last_outcome": 1798182000,
+              "first_origin": 1797966900,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
               "samples": 39,
-              "direction_hits": 19,
-              "direction_hit_rate": 48.7,
+              "direction_hits": 18,
+              "direction_hit_rate": 46.2,
               "significant_move_hit_rate": 25.6,
-              "momentum_baseline_hit_rate": 33.3,
+              "momentum_baseline_hit_rate": 30.8,
               "by_direction": {
                 "BUY": {
-                  "samples": 28,
-                  "hits": 16
+                  "samples": 18,
+                  "hits": 10
                 },
                 "SELL": {
-                  "samples": 11,
-                  "hits": 3
+                  "samples": 21,
+                  "hits": 8
                 }
               },
               "small_sample": true,
-              "first_origin": 1797571800,
-              "last_outcome": 1798182000,
+              "first_origin": 1797572700,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -8671,35 +8665,46 @@
       },
       "alignments": {
         "1": {
-          "bias": "WAIT",
+          "bias": "MIXED",
           "aligned": false,
           "eligible": false,
-          "reason": "15m: Old / closed"
+          "reason": "Timeframes disagree"
         },
         "3": {
-          "bias": "WAIT",
+          "bias": "MIXED",
           "aligned": false,
           "eligible": false,
-          "reason": "15m: Old / closed"
+          "reason": "Timeframes disagree"
         },
         "6": {
-          "bias": "WAIT",
+          "bias": "MIXED",
           "aligned": false,
           "eligible": false,
-          "reason": "15m: Old / closed"
+          "reason": "Timeframes disagree"
         },
         "12": {
-          "bias": "WAIT",
-          "aligned": false,
-          "eligible": false,
-          "reason": "15m: Old / closed"
+          "bias": "BUY",
+          "aligned": true,
+          "eligible": true,
+          "strong": false,
+          "reason": "All 3 timeframes agree; low strength / sideways risk",
+          "minimum_signal": 26.932,
+          "minimum_gap": 0.379
         }
       },
       "full_alignment": {
-        "bias": "WAIT",
+        "bias": "MIXED",
         "aligned": false,
         "eligible": false,
-        "reason": "15m: missing, stale or unavailable"
+        "agreement": 7,
+        "total": 12,
+        "buy_count": 7,
+        "sell_count": 5,
+        "tie_count": 0,
+        "minimum_agreement": 10,
+        "direction_leads_count": 0,
+        "low_strength": true,
+        "reason": "7/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
@@ -8707,7 +8712,7 @@
       "pair": "USD/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:26Z",
+      "checked_at": "2026-12-25T08:14:51Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -10484,21 +10489,14 @@
       "pair": "USD/CHF",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:49Z",
+      "checked_at": "2026-12-25T08:15:11Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
+          "candle_epoch": 1798185532,
+          "candle_time": "2026-12-25T07:58:52Z",
           "price": 0.8611000180244446,
           "candles": [
-            {
-              "t": 1798124400,
-              "o": 0.8618299961090088,
-              "h": 0.862339973449707,
-              "l": 0.8615900278091431,
-              "c": 0.8618500232696533
-            },
             {
               "t": 1798125300,
               "o": 0.8618500232696533,
@@ -10911,16 +10909,23 @@
               "h": 0.8626000285148621,
               "l": 0.8611000180244446,
               "c": 0.8611000180244446
+            },
+            {
+              "t": 1798185532,
+              "o": 0.8611000180244446,
+              "h": 0.8611000180244446,
+              "l": 0.8611000180244446,
+              "c": 0.8611000180244446
             }
           ],
           "forecasts": {
             "1": {
-              "up": 31.209,
-              "down": 25.793,
-              "sideways": 42.998,
+              "up": 36.382,
+              "down": 18.907,
+              "sideways": 44.711,
               "bias": "BUY",
-              "signal": 31.209,
-              "gap": 5.416,
+              "signal": 36.382,
+              "gap": 17.474,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 0.8611,
@@ -10928,12 +10933,12 @@
               "nearest_analogs": 50
             },
             "3": {
-              "up": 26.147,
-              "down": 18.586,
-              "sideways": 55.267,
+              "up": 34.736,
+              "down": 20.5,
+              "sideways": 44.764,
               "bias": "BUY",
-              "signal": 26.147,
-              "gap": 7.561,
+              "signal": 34.736,
+              "gap": 14.236,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 0.8611,
@@ -10941,12 +10946,12 @@
               "nearest_analogs": 50
             },
             "6": {
-              "up": 28.311,
-              "down": 23.58,
-              "sideways": 48.11,
+              "up": 28.164,
+              "down": 21.653,
+              "sideways": 50.183,
               "bias": "BUY",
-              "signal": 28.311,
-              "gap": 4.731,
+              "signal": 28.164,
+              "gap": 6.511,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 0.8611,
@@ -10954,12 +10959,12 @@
               "nearest_analogs": 42
             },
             "12": {
-              "up": 17.52,
+              "up": 29.374,
               "down": 22.973,
-              "sideways": 59.507,
-              "bias": "SELL",
-              "signal": 22.973,
-              "gap": 5.453,
+              "sideways": 47.653,
+              "bias": "BUY",
+              "signal": 29.374,
+              "gap": 6.401,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 0.8611,
@@ -10970,14 +10975,14 @@
           "validation": {
             "1": {
               "samples": 40,
-              "direction_hits": 14,
-              "direction_hit_rate": 35.0,
-              "significant_move_hit_rate": 25.0,
-              "momentum_baseline_hit_rate": 22.5,
+              "direction_hits": 13,
+              "direction_hit_rate": 32.5,
+              "significant_move_hit_rate": 22.5,
+              "momentum_baseline_hit_rate": 20.0,
               "by_direction": {
                 "BUY": {
                   "samples": 34,
-                  "hits": 11
+                  "hits": 10
                 },
                 "SELL": {
                   "samples": 6,
@@ -10985,74 +10990,74 @@
                 }
               },
               "small_sample": true,
-              "first_origin": 1798141500,
-              "last_outcome": 1798184700,
+              "first_origin": 1798142400,
+              "last_outcome": 1798185532,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 17,
-              "direction_hit_rate": 42.5,
-              "significant_move_hit_rate": 22.5,
-              "momentum_baseline_hit_rate": 50.0,
+              "direction_hits": 24,
+              "direction_hit_rate": 60.0,
+              "significant_move_hit_rate": 32.5,
+              "momentum_baseline_hit_rate": 40.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 36,
-                  "hits": 15
+                  "samples": 20,
+                  "hits": 10
                 },
                 "SELL": {
-                  "samples": 4,
-                  "hits": 2
+                  "samples": 20,
+                  "hits": 14
                 }
               },
               "small_sample": true,
-              "first_origin": 1798069500,
-              "last_outcome": 1798184700,
+              "first_origin": 1798070400,
+              "last_outcome": 1798185532,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
               "samples": 40,
-              "direction_hits": 20,
-              "direction_hit_rate": 50.0,
-              "significant_move_hit_rate": 20.0,
-              "momentum_baseline_hit_rate": 55.0,
+              "direction_hits": 21,
+              "direction_hit_rate": 52.5,
+              "significant_move_hit_rate": 27.5,
+              "momentum_baseline_hit_rate": 47.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 22,
-                  "hits": 12
+                  "samples": 27,
+                  "hits": 14
                 },
                 "SELL": {
-                  "samples": 18,
-                  "hits": 8
+                  "samples": 13,
+                  "hits": 7
                 }
               },
               "small_sample": true,
-              "first_origin": 1797961500,
-              "last_outcome": 1798184700,
+              "first_origin": 1797962400,
+              "last_outcome": 1798185532,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
               "samples": 40,
-              "direction_hits": 17,
-              "direction_hit_rate": 42.5,
-              "significant_move_hit_rate": 20.0,
-              "momentum_baseline_hit_rate": 47.5,
+              "direction_hits": 22,
+              "direction_hit_rate": 55.0,
+              "significant_move_hit_rate": 22.5,
+              "momentum_baseline_hit_rate": 37.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 27,
+                  "samples": 22,
                   "hits": 11
                 },
                 "SELL": {
-                  "samples": 13,
-                  "hits": 6
+                  "samples": 18,
+                  "hits": 11
                 }
               },
               "small_sample": true,
-              "first_origin": 1797565500,
-              "last_outcome": 1798184700,
+              "first_origin": 1797566400,
+              "last_outcome": 1798185532,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -12222,7 +12227,7 @@
           "eligible": true,
           "strong": false,
           "reason": "All 3 timeframes agree; low strength / sideways risk",
-          "minimum_signal": 28.311,
+          "minimum_signal": 28.164,
           "minimum_gap": 2.79
         },
         "12": {
@@ -12236,15 +12241,15 @@
         "bias": "MIXED",
         "aligned": false,
         "eligible": false,
-        "agreement": 8,
+        "agreement": 9,
         "total": 12,
-        "buy_count": 8,
-        "sell_count": 4,
+        "buy_count": 9,
+        "sell_count": 3,
         "tie_count": 0,
         "minimum_agreement": 10,
         "direction_leads_count": 0,
         "low_strength": true,
-        "reason": "8/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "9/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
@@ -12252,21 +12257,14 @@
       "pair": "USD/CAD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:50Z",
+      "checked_at": "2026-12-25T08:15:12Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
           "price": 1.433899998664856,
           "candles": [
-            {
-              "t": 1798128000,
-              "o": 1.434540033340454,
-              "h": 1.4348700046539307,
-              "l": 1.4337999820709229,
-              "c": 1.4346599578857422
-            },
             {
               "t": 1798128900,
               "o": 1.4346400499343872,
@@ -12679,16 +12677,23 @@
               "h": 1.4348000288009644,
               "l": 1.4337999820709229,
               "c": 1.433899998664856
+            },
+            {
+              "t": 1798185600,
+              "o": 1.433899998664856,
+              "h": 1.4341000318527222,
+              "l": 1.433899998664856,
+              "c": 1.433899998664856
             }
           ],
           "forecasts": {
             "1": {
-              "up": 23.402,
-              "down": 18.219,
-              "sideways": 58.38,
+              "up": 25.126,
+              "down": 19.953,
+              "sideways": 54.921,
               "bias": "BUY",
-              "signal": 23.402,
-              "gap": 5.183,
+              "signal": 25.126,
+              "gap": 5.172,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 1.4339,
@@ -12696,12 +12701,12 @@
               "nearest_analogs": 50
             },
             "3": {
-              "up": 17.827,
-              "down": 16.166,
-              "sideways": 66.008,
+              "up": 17.858,
+              "down": 12.844,
+              "sideways": 69.298,
               "bias": "BUY",
-              "signal": 17.827,
-              "gap": 1.661,
+              "signal": 17.858,
+              "gap": 5.014,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 1.4339,
@@ -12709,12 +12714,12 @@
               "nearest_analogs": 50
             },
             "6": {
-              "up": 17.068,
-              "down": 14.484,
-              "sideways": 68.447,
-              "bias": "BUY",
-              "signal": 17.068,
-              "gap": 2.584,
+              "up": 14.411,
+              "down": 16.338,
+              "sideways": 69.251,
+              "bias": "SELL",
+              "signal": 16.338,
+              "gap": 1.927,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 1.4339,
@@ -12722,12 +12727,12 @@
               "nearest_analogs": 42
             },
             "12": {
-              "up": 13.94,
-              "down": 13.371,
-              "sideways": 72.688,
+              "up": 22.594,
+              "down": 16.951,
+              "sideways": 60.455,
               "bias": "BUY",
-              "signal": 13.94,
-              "gap": 0.569,
+              "signal": 22.594,
+              "gap": 5.642,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 1.4339,
@@ -12737,90 +12742,90 @@
           },
           "validation": {
             "1": {
-              "samples": 37,
-              "direction_hits": 9,
-              "direction_hit_rate": 24.3,
-              "significant_move_hit_rate": 10.8,
-              "momentum_baseline_hit_rate": 29.7,
+              "samples": 38,
+              "direction_hits": 10,
+              "direction_hit_rate": 26.3,
+              "significant_move_hit_rate": 13.2,
+              "momentum_baseline_hit_rate": 28.9,
               "by_direction": {
                 "BUY": {
-                  "samples": 22,
+                  "samples": 23,
                   "hits": 5
                 },
                 "SELL": {
                   "samples": 15,
-                  "hits": 4
+                  "hits": 5
                 }
               },
               "small_sample": true,
-              "first_origin": 1798145100,
-              "last_outcome": 1798184700,
+              "first_origin": 1798146000,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
-              "samples": 40,
-              "direction_hits": 20,
-              "direction_hit_rate": 50.0,
-              "significant_move_hit_rate": 15.0,
-              "momentum_baseline_hit_rate": 52.5,
+              "samples": 39,
+              "direction_hits": 15,
+              "direction_hit_rate": 38.5,
+              "significant_move_hit_rate": 20.5,
+              "momentum_baseline_hit_rate": 43.6,
               "by_direction": {
                 "BUY": {
-                  "samples": 18,
-                  "hits": 10
+                  "samples": 21,
+                  "hits": 7
                 },
                 "SELL": {
-                  "samples": 22,
-                  "hits": 10
+                  "samples": 18,
+                  "hits": 8
                 }
               },
               "small_sample": true,
-              "first_origin": 1798073100,
-              "last_outcome": 1798184700,
+              "first_origin": 1798074000,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
-              "samples": 40,
-              "direction_hits": 21,
-              "direction_hit_rate": 52.5,
-              "significant_move_hit_rate": 12.5,
-              "momentum_baseline_hit_rate": 52.5,
+              "samples": 39,
+              "direction_hits": 19,
+              "direction_hit_rate": 48.7,
+              "significant_move_hit_rate": 10.3,
+              "momentum_baseline_hit_rate": 41.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 30,
-                  "hits": 17
+                  "samples": 25,
+                  "hits": 14
                 },
                 "SELL": {
-                  "samples": 10,
-                  "hits": 4
+                  "samples": 14,
+                  "hits": 5
                 }
               },
               "small_sample": true,
-              "first_origin": 1797965100,
-              "last_outcome": 1798184700,
+              "first_origin": 1797966000,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
               "samples": 40,
-              "direction_hits": 20,
-              "direction_hit_rate": 50.0,
+              "direction_hits": 18,
+              "direction_hit_rate": 45.0,
               "significant_move_hit_rate": 12.5,
-              "momentum_baseline_hit_rate": 42.5,
+              "momentum_baseline_hit_rate": 55.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 30,
-                  "hits": 14
+                  "samples": 26,
+                  "hits": 11
                 },
                 "SELL": {
-                  "samples": 10,
-                  "hits": 6
+                  "samples": 14,
+                  "hits": 7
                 }
               },
               "small_sample": true,
-              "first_origin": 1797570900,
-              "last_outcome": 1798184700,
+              "first_origin": 1797571800,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -13985,10 +13990,13 @@
           "reason": "Timeframes disagree"
         },
         "6": {
-          "bias": "MIXED",
-          "aligned": false,
-          "eligible": false,
-          "reason": "Timeframes disagree"
+          "bias": "SELL",
+          "aligned": true,
+          "eligible": true,
+          "strong": false,
+          "reason": "All 3 timeframes agree; low strength / sideways risk",
+          "minimum_signal": 16.338,
+          "minimum_gap": 1.927
         },
         "12": {
           "bias": "MIXED",
@@ -14001,15 +14009,15 @@
         "bias": "MIXED",
         "aligned": false,
         "eligible": false,
-        "agreement": 8,
+        "agreement": 9,
         "total": 12,
-        "buy_count": 4,
-        "sell_count": 8,
+        "buy_count": 3,
+        "sell_count": 9,
         "tie_count": 0,
         "minimum_agreement": 10,
         "direction_leads_count": 0,
         "low_strength": true,
-        "reason": "8/12 agree SELL; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "9/12 agree SELL; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
@@ -14017,21 +14025,14 @@
       "pair": "EUR/GBP",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:28Z",
+      "checked_at": "2026-12-25T08:15:13Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
-          "price": 0.8369200229644775,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 0.8369899988174438,
           "candles": [
-            {
-              "t": 1798122600,
-              "o": 0.8374000191688538,
-              "h": 0.8374000191688538,
-              "l": 0.8365799784660339,
-              "c": 0.8366000056266785
-            },
             {
               "t": 1798123500,
               "o": 0.8366000056266785,
@@ -14444,58 +14445,65 @@
               "h": 0.8369899988174438,
               "l": 0.8365300297737122,
               "c": 0.8369200229644775
+            },
+            {
+              "t": 1798185600,
+              "o": 0.8369899988174438,
+              "h": 0.8369899988174438,
+              "l": 0.8369899988174438,
+              "c": 0.8369899988174438
             }
           ],
           "forecasts": {
             "1": {
-              "up": 22.175,
-              "down": 16.865,
-              "sideways": 60.959,
+              "up": 20.451,
+              "down": 15.141,
+              "sideways": 64.408,
               "bias": "BUY",
-              "signal": 22.175,
+              "signal": 20.451,
               "gap": 5.31,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.83692,
+              "price": 0.83699,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 20.12,
-              "down": 18.839,
-              "sideways": 61.041,
+              "up": 18.586,
+              "down": 17.115,
+              "sideways": 64.299,
               "bias": "BUY",
-              "signal": 20.12,
-              "gap": 1.281,
+              "signal": 18.586,
+              "gap": 1.471,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.83692,
+              "price": 0.83699,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 27.58,
-              "down": 13.361,
-              "sideways": 59.059,
+              "up": 23.361,
+              "down": 13.288,
+              "sideways": 63.352,
               "bias": "BUY",
-              "signal": 27.58,
-              "gap": 14.219,
+              "signal": 23.361,
+              "gap": 10.073,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.83692,
+              "price": 0.83699,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 25.984,
-              "down": 12.636,
-              "sideways": 61.38,
+              "up": 20.91,
+              "down": 16.761,
+              "sideways": 62.328,
               "bias": "BUY",
-              "signal": 25.984,
-              "gap": 13.348,
+              "signal": 20.91,
+              "gap": 4.149,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.83692,
+              "price": 0.83699,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -14503,89 +14511,89 @@
           "validation": {
             "1": {
               "samples": 40,
-              "direction_hits": 23,
-              "direction_hit_rate": 57.5,
+              "direction_hits": 24,
+              "direction_hit_rate": 60.0,
               "significant_move_hit_rate": 27.5,
-              "momentum_baseline_hit_rate": 30.0,
+              "momentum_baseline_hit_rate": 32.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 24,
-                  "hits": 15
+                  "samples": 25,
+                  "hits": 16
                 },
                 "SELL": {
-                  "samples": 16,
+                  "samples": 15,
                   "hits": 8
                 }
               },
               "small_sample": true,
-              "first_origin": 1798139700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798140600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 21,
-              "direction_hit_rate": 52.5,
-              "significant_move_hit_rate": 12.5,
-              "momentum_baseline_hit_rate": 40.0,
+              "direction_hits": 25,
+              "direction_hit_rate": 62.5,
+              "significant_move_hit_rate": 15.0,
+              "momentum_baseline_hit_rate": 42.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 15,
-                  "hits": 7
+                  "samples": 19,
+                  "hits": 12
                 },
                 "SELL": {
-                  "samples": 25,
-                  "hits": 14
+                  "samples": 21,
+                  "hits": 13
                 }
               },
               "small_sample": true,
-              "first_origin": 1798067700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798068600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
               "samples": 39,
-              "direction_hits": 21,
-              "direction_hit_rate": 53.8,
-              "significant_move_hit_rate": 30.8,
-              "momentum_baseline_hit_rate": 43.6,
+              "direction_hits": 24,
+              "direction_hit_rate": 61.5,
+              "significant_move_hit_rate": 23.1,
+              "momentum_baseline_hit_rate": 33.3,
               "by_direction": {
                 "BUY": {
-                  "samples": 30,
-                  "hits": 15
+                  "samples": 32,
+                  "hits": 18
                 },
                 "SELL": {
-                  "samples": 9,
+                  "samples": 7,
                   "hits": 6
                 }
               },
               "small_sample": true,
-              "first_origin": 1797959700,
-              "last_outcome": 1798184700,
+              "first_origin": 1797960600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
-              "samples": 39,
-              "direction_hits": 20,
-              "direction_hit_rate": 51.3,
-              "significant_move_hit_rate": 28.2,
-              "momentum_baseline_hit_rate": 38.5,
+              "samples": 40,
+              "direction_hits": 21,
+              "direction_hit_rate": 52.5,
+              "significant_move_hit_rate": 17.5,
+              "momentum_baseline_hit_rate": 45.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 24,
-                  "hits": 12
+                  "samples": 31,
+                  "hits": 16
                 },
                 "SELL": {
-                  "samples": 15,
-                  "hits": 8
+                  "samples": 9,
+                  "hits": 5
                 }
               },
               "small_sample": true,
-              "first_origin": 1797565500,
-              "last_outcome": 1798184700,
+              "first_origin": 1797566400,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -15782,21 +15790,14 @@
       "pair": "EUR/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:29Z",
+      "checked_at": "2026-12-25T08:15:14Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
-          "price": 173.01800537109375,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 173.28799438476562,
           "candles": [
-            {
-              "t": 1798131600,
-              "o": 173.29600524902344,
-              "h": 173.36599731445312,
-              "l": 173.27200317382812,
-              "c": 173.3179931640625
-            },
             {
               "t": 1798132500,
               "o": 173.3179931640625,
@@ -16209,58 +16210,65 @@
               "h": 173.31399536132812,
               "l": 172.94400024414062,
               "c": 173.01800537109375
+            },
+            {
+              "t": 1798185600,
+              "o": 173.01800537109375,
+              "h": 173.31199645996094,
+              "l": 172.8350067138672,
+              "c": 173.28799438476562
             }
           ],
           "forecasts": {
             "1": {
-              "up": 27.613,
-              "down": 22.292,
-              "sideways": 50.095,
-              "bias": "BUY",
-              "signal": 27.613,
-              "gap": 5.321,
+              "up": 12.085,
+              "down": 24.016,
+              "sideways": 63.899,
+              "bias": "SELL",
+              "signal": 24.016,
+              "gap": 11.931,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 173.018005,
+              "price": 173.287994,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 15.201,
-              "down": 27.681,
-              "sideways": 57.118,
+              "up": 22.414,
+              "down": 24.17,
+              "sideways": 53.417,
               "bias": "SELL",
-              "signal": 27.681,
-              "gap": 12.48,
+              "signal": 24.17,
+              "gap": 1.756,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 173.018005,
+              "price": 173.287994,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 11.872,
-              "down": 23.726,
-              "sideways": 64.402,
-              "bias": "SELL",
-              "signal": 23.726,
-              "gap": 11.854,
+              "up": 26.384,
+              "down": 22.603,
+              "sideways": 51.014,
+              "bias": "BUY",
+              "signal": 26.384,
+              "gap": 3.781,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 173.018005,
+              "price": 173.287994,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 13.205,
-              "down": 26.553,
-              "sideways": 60.242,
+              "up": 21.29,
+              "down": 32.006,
+              "sideways": 46.705,
               "bias": "SELL",
-              "signal": 26.553,
-              "gap": 13.348,
+              "signal": 32.006,
+              "gap": 10.716,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 173.018005,
+              "price": 173.287994,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -16274,83 +16282,83 @@
               "momentum_baseline_hit_rate": 37.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 17,
-                  "hits": 8
+                  "samples": 18,
+                  "hits": 9
                 },
                 "SELL": {
-                  "samples": 23,
-                  "hits": 10
+                  "samples": 22,
+                  "hits": 9
                 }
               },
               "small_sample": true,
-              "first_origin": 1798148700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798149600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
-              "samples": 40,
-              "direction_hits": 15,
-              "direction_hit_rate": 37.5,
-              "significant_move_hit_rate": 15.0,
-              "momentum_baseline_hit_rate": 52.5,
+              "samples": 37,
+              "direction_hits": 19,
+              "direction_hit_rate": 51.4,
+              "significant_move_hit_rate": 16.2,
+              "momentum_baseline_hit_rate": 45.9,
               "by_direction": {
                 "BUY": {
-                  "samples": 10,
-                  "hits": 5
+                  "samples": 6,
+                  "hits": 3
                 },
                 "SELL": {
-                  "samples": 30,
-                  "hits": 10
+                  "samples": 31,
+                  "hits": 16
                 }
               },
               "small_sample": true,
-              "first_origin": 1798076700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798077600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
-              "samples": 37,
-              "direction_hits": 14,
-              "direction_hit_rate": 37.8,
-              "significant_move_hit_rate": 13.5,
-              "momentum_baseline_hit_rate": 45.9,
+              "samples": 40,
+              "direction_hits": 19,
+              "direction_hit_rate": 47.5,
+              "significant_move_hit_rate": 25.0,
+              "momentum_baseline_hit_rate": 45.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 10,
-                  "hits": 3
+                  "samples": 11,
+                  "hits": 4
                 },
                 "SELL": {
-                  "samples": 27,
-                  "hits": 11
+                  "samples": 29,
+                  "hits": 15
                 }
               },
               "small_sample": true,
-              "first_origin": 1797968700,
-              "last_outcome": 1798184700,
+              "first_origin": 1797969600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
-              "samples": 40,
-              "direction_hits": 15,
-              "direction_hit_rate": 37.5,
-              "significant_move_hit_rate": 15.0,
-              "momentum_baseline_hit_rate": 40.0,
+              "samples": 39,
+              "direction_hits": 14,
+              "direction_hit_rate": 35.9,
+              "significant_move_hit_rate": 15.4,
+              "momentum_baseline_hit_rate": 48.7,
               "by_direction": {
                 "BUY": {
-                  "samples": 6,
-                  "hits": 2
+                  "samples": 11,
+                  "hits": 5
                 },
                 "SELL": {
-                  "samples": 34,
-                  "hits": 13
+                  "samples": 28,
+                  "hits": 9
                 }
               },
               "small_sample": true,
-              "first_origin": 1797574500,
-              "last_outcome": 1798184700,
+              "first_origin": 1797575400,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -17503,10 +17511,13 @@
       },
       "alignments": {
         "1": {
-          "bias": "MIXED",
-          "aligned": false,
-          "eligible": false,
-          "reason": "Timeframes disagree"
+          "bias": "SELL",
+          "aligned": true,
+          "eligible": true,
+          "strong": false,
+          "reason": "All 3 timeframes agree; low strength / sideways risk",
+          "minimum_signal": 21.976,
+          "minimum_gap": 0.127
         },
         "3": {
           "bias": "MIXED",
@@ -17547,21 +17558,14 @@
       "pair": "EUR/CHF",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:30Z",
+      "checked_at": "2026-12-25T08:15:15Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
-          "price": 0.9226599931716919,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 0.9227499961853027,
           "candles": [
-            {
-              "t": 1798126200,
-              "o": 0.9232500195503235,
-              "h": 0.9234200119972229,
-              "l": 0.9227700233459473,
-              "c": 0.9231699705123901
-            },
             {
               "t": 1798127100,
               "o": 0.9231699705123901,
@@ -17974,135 +17978,98 @@
               "h": 0.9241399765014648,
               "l": 0.9226599931716919,
               "c": 0.9226599931716919
+            },
+            {
+              "t": 1798185600,
+              "o": 0.9227499961853027,
+              "h": 0.9227499961853027,
+              "l": 0.9227499961853027,
+              "c": 0.9227499961853027
             }
           ],
           "forecasts": {
             "1": {
-              "up": 8.454,
-              "down": 3.292,
-              "sideways": 88.254,
+              "up": 10.178,
+              "down": 5.016,
+              "sideways": 84.806,
               "bias": "BUY",
-              "signal": 8.454,
+              "signal": 10.178,
               "gap": 5.162,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.92266,
+              "price": 0.92275,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 8.352,
-              "down": 1.55,
-              "sideways": 90.098,
+              "up": 11.927,
+              "down": 1.866,
+              "sideways": 86.207,
               "bias": "BUY",
-              "signal": 8.352,
-              "gap": 6.802,
+              "signal": 11.927,
+              "gap": 10.06,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.92266,
+              "price": 0.92275,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 9.9,
-              "down": 7.973,
-              "sideways": 82.128,
+              "up": 7.973,
+              "down": 3.973,
+              "sideways": 88.055,
               "bias": "BUY",
-              "signal": 9.9,
-              "gap": 1.927,
+              "signal": 7.973,
+              "gap": 4.0,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.92266,
+              "price": 0.92275,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 4.718,
-              "down": 7.729,
-              "sideways": 87.553,
+              "up": 6.046,
+              "down": 13.751,
+              "sideways": 80.204,
               "bias": "SELL",
-              "signal": 7.729,
-              "gap": 3.011,
+              "signal": 13.751,
+              "gap": 7.705,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.92266,
+              "price": 0.92275,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
           },
           "validation": {
             "1": {
-              "samples": 40,
-              "direction_hits": 19,
-              "direction_hit_rate": 47.5,
-              "significant_move_hit_rate": 25.0,
-              "momentum_baseline_hit_rate": 32.5,
+              "samples": 39,
+              "direction_hits": 18,
+              "direction_hit_rate": 46.2,
+              "significant_move_hit_rate": 23.1,
+              "momentum_baseline_hit_rate": 28.2,
               "by_direction": {
                 "BUY": {
-                  "samples": 14,
-                  "hits": 6
+                  "samples": 15,
+                  "hits": 7
                 },
                 "SELL": {
-                  "samples": 26,
-                  "hits": 13
+                  "samples": 24,
+                  "hits": 11
                 }
               },
               "small_sample": true,
-              "first_origin": 1798143300,
-              "last_outcome": 1798184700,
+              "first_origin": 1798144200,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 20,
-              "direction_hit_rate": 50.0,
-              "significant_move_hit_rate": 17.5,
-              "momentum_baseline_hit_rate": 45.0,
-              "by_direction": {
-                "BUY": {
-                  "samples": 18,
-                  "hits": 9
-                },
-                "SELL": {
-                  "samples": 22,
-                  "hits": 11
-                }
-              },
-              "small_sample": true,
-              "first_origin": 1798071300,
-              "last_outcome": 1798184700,
-              "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
-              "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
-            },
-            "6": {
-              "samples": 40,
-              "direction_hits": 21,
-              "direction_hit_rate": 52.5,
-              "significant_move_hit_rate": 22.5,
-              "momentum_baseline_hit_rate": 47.5,
-              "by_direction": {
-                "BUY": {
-                  "samples": 18,
-                  "hits": 7
-                },
-                "SELL": {
-                  "samples": 22,
-                  "hits": 14
-                }
-              },
-              "small_sample": true,
-              "first_origin": 1797963300,
-              "last_outcome": 1798184700,
-              "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
-              "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
-            },
-            "12": {
-              "samples": 40,
-              "direction_hits": 23,
-              "direction_hit_rate": 57.5,
-              "significant_move_hit_rate": 20.0,
-              "momentum_baseline_hit_rate": 55.0,
+              "direction_hits": 14,
+              "direction_hit_rate": 35.0,
+              "significant_move_hit_rate": 15.0,
+              "momentum_baseline_hit_rate": 52.5,
               "by_direction": {
                 "BUY": {
                   "samples": 18,
@@ -18110,12 +18077,56 @@
                 },
                 "SELL": {
                   "samples": 22,
-                  "hits": 17
+                  "hits": 8
                 }
               },
               "small_sample": true,
-              "first_origin": 1797569100,
-              "last_outcome": 1798184700,
+              "first_origin": 1798072200,
+              "last_outcome": 1798185600,
+              "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
+              "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
+            },
+            "6": {
+              "samples": 39,
+              "direction_hits": 21,
+              "direction_hit_rate": 53.8,
+              "significant_move_hit_rate": 17.9,
+              "momentum_baseline_hit_rate": 38.5,
+              "by_direction": {
+                "BUY": {
+                  "samples": 20,
+                  "hits": 9
+                },
+                "SELL": {
+                  "samples": 19,
+                  "hits": 12
+                }
+              },
+              "small_sample": true,
+              "first_origin": 1797964200,
+              "last_outcome": 1798185600,
+              "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
+              "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
+            },
+            "12": {
+              "samples": 40,
+              "direction_hits": 22,
+              "direction_hit_rate": 55.0,
+              "significant_move_hit_rate": 17.5,
+              "momentum_baseline_hit_rate": 55.0,
+              "by_direction": {
+                "BUY": {
+                  "samples": 24,
+                  "hits": 11
+                },
+                "SELL": {
+                  "samples": 16,
+                  "hits": 11
+                }
+              },
+              "small_sample": true,
+              "first_origin": 1797570000,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -19291,8 +19302,8 @@
           "eligible": true,
           "strong": false,
           "reason": "All 3 timeframes agree; low strength / sideways risk",
-          "minimum_signal": 7.729,
-          "minimum_gap": 3.011
+          "minimum_signal": 13.751,
+          "minimum_gap": 7.578
         }
       },
       "full_alignment": {
@@ -19315,21 +19326,14 @@
       "pair": "EUR/AUD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:31Z",
+      "checked_at": "2026-12-25T08:15:16Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
-          "price": 1.6413099765777588,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 1.6413300037384033,
           "candles": [
-            {
-              "t": 1798127100,
-              "o": 1.640679955482483,
-              "h": 1.6422899961471558,
-              "l": 1.6403900384902954,
-              "c": 1.64205002784729
-            },
             {
               "t": 1798128000,
               "o": 1.642109990119934,
@@ -19742,58 +19746,65 @@
               "h": 1.6414599418640137,
               "l": 1.639930009841919,
               "c": 1.6413099765777588
+            },
+            {
+              "t": 1798185600,
+              "o": 1.6414599418640137,
+              "h": 1.6414599418640137,
+              "l": 1.6412999629974365,
+              "c": 1.6413300037384033
             }
           ],
           "forecasts": {
             "1": {
-              "up": 21.73,
-              "down": 9.736,
+              "up": 21.741,
+              "down": 9.725,
               "sideways": 68.534,
               "bias": "BUY",
-              "signal": 21.73,
-              "gap": 11.995,
+              "signal": 21.741,
+              "gap": 12.016,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.64131,
+              "price": 1.64133,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 16.419,
-              "down": 28.773,
-              "sideways": 54.809,
+              "up": 14.726,
+              "down": 23.315,
+              "sideways": 61.958,
               "bias": "SELL",
-              "signal": 28.773,
-              "gap": 12.354,
+              "signal": 23.315,
+              "gap": 8.589,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.64131,
+              "price": 1.64133,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 16.922,
-              "down": 16.995,
-              "sideways": 66.082,
-              "bias": "SELL",
-              "signal": 16.995,
-              "gap": 0.073,
+              "up": 16.703,
+              "down": 16.703,
+              "sideways": 66.594,
+              "bias": "TIE",
+              "signal": 16.703,
+              "gap": 0.0,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.64131,
+              "price": 1.64133,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 17.33,
-              "down": 25.415,
-              "sideways": 57.255,
+              "up": 19.772,
+              "down": 28.615,
+              "sideways": 51.612,
               "bias": "SELL",
-              "signal": 25.415,
-              "gap": 8.084,
+              "signal": 28.615,
+              "gap": 8.843,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.64131,
+              "price": 1.64133,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -19801,89 +19812,89 @@
           "validation": {
             "1": {
               "samples": 40,
-              "direction_hits": 22,
-              "direction_hit_rate": 55.0,
+              "direction_hits": 23,
+              "direction_hit_rate": 57.5,
               "significant_move_hit_rate": 25.0,
-              "momentum_baseline_hit_rate": 20.0,
+              "momentum_baseline_hit_rate": 22.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 22,
-                  "hits": 12
+                  "samples": 23,
+                  "hits": 13
                 },
                 "SELL": {
-                  "samples": 18,
+                  "samples": 17,
                   "hits": 10
                 }
               },
               "small_sample": true,
-              "first_origin": 1798144200,
-              "last_outcome": 1798184700,
+              "first_origin": 1798145100,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 23,
-              "direction_hit_rate": 57.5,
-              "significant_move_hit_rate": 10.0,
-              "momentum_baseline_hit_rate": 47.5,
+              "direction_hits": 22,
+              "direction_hit_rate": 55.0,
+              "significant_move_hit_rate": 15.0,
+              "momentum_baseline_hit_rate": 50.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 9,
-                  "hits": 5
+                  "samples": 15,
+                  "hits": 8
                 },
                 "SELL": {
-                  "samples": 31,
-                  "hits": 18
+                  "samples": 25,
+                  "hits": 14
                 }
               },
               "small_sample": true,
-              "first_origin": 1798072200,
-              "last_outcome": 1798184700,
+              "first_origin": 1798073100,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
-              "samples": 39,
-              "direction_hits": 21,
-              "direction_hit_rate": 53.8,
-              "significant_move_hit_rate": 5.1,
-              "momentum_baseline_hit_rate": 48.7,
+              "samples": 38,
+              "direction_hits": 24,
+              "direction_hit_rate": 63.2,
+              "significant_move_hit_rate": 28.9,
+              "momentum_baseline_hit_rate": 36.8,
               "by_direction": {
                 "BUY": {
-                  "samples": 8,
-                  "hits": 3
+                  "samples": 19,
+                  "hits": 11
                 },
                 "SELL": {
-                  "samples": 31,
-                  "hits": 18
+                  "samples": 19,
+                  "hits": 13
                 }
               },
               "small_sample": true,
-              "first_origin": 1797964200,
-              "last_outcome": 1798184700,
+              "first_origin": 1797965100,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
-              "samples": 38,
-              "direction_hits": 18,
-              "direction_hit_rate": 47.4,
-              "significant_move_hit_rate": 13.2,
-              "momentum_baseline_hit_rate": 34.2,
+              "samples": 40,
+              "direction_hits": 22,
+              "direction_hit_rate": 55.0,
+              "significant_move_hit_rate": 22.5,
+              "momentum_baseline_hit_rate": 30.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 9,
+                  "samples": 3,
                   "hits": 1
                 },
                 "SELL": {
-                  "samples": 29,
-                  "hits": 17
+                  "samples": 37,
+                  "hits": 21
                 }
               },
               "small_sample": true,
-              "first_origin": 1797570000,
-              "last_outcome": 1798173900,
+              "first_origin": 1797570900,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -21062,7 +21073,7 @@
           "eligible": true,
           "strong": false,
           "reason": "All 3 timeframes agree; low strength / sideways risk",
-          "minimum_signal": 25.415,
+          "minimum_signal": 26.279,
           "minimum_gap": 2.821
         }
       },
@@ -21070,15 +21081,15 @@
         "bias": "MIXED",
         "aligned": false,
         "eligible": false,
-        "agreement": 9,
+        "agreement": 8,
         "total": 12,
         "buy_count": 3,
-        "sell_count": 9,
-        "tie_count": 0,
+        "sell_count": 8,
+        "tie_count": 1,
         "minimum_agreement": 10,
         "direction_leads_count": 0,
         "low_strength": true,
-        "reason": "9/12 agree SELL; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "8/12 agree SELL; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
@@ -21086,7 +21097,7 @@
       "pair": "EUR/CAD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:32Z",
+      "checked_at": "2026-12-25T08:14:53Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -22854,7 +22865,7 @@
       "pair": "EUR/NZD",
       "ready": false,
       "status": "Incomplete / old",
-      "checked_at": "2026-12-25T08:08:33Z",
+      "checked_at": "2026-12-25T08:14:54Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -24611,7 +24622,7 @@
       "pair": "GBP/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:27Z",
+      "checked_at": "2026-12-25T08:14:52Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -26379,7 +26390,7 @@
       "pair": "GBP/CHF",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:34Z",
+      "checked_at": "2026-12-25T08:14:55Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -28144,7 +28155,7 @@
       "pair": "GBP/AUD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:34Z",
+      "checked_at": "2026-12-25T08:14:56Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -29918,7 +29929,7 @@
       "pair": "GBP/CAD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:35Z",
+      "checked_at": "2026-12-25T08:14:57Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -31686,7 +31697,7 @@
       "pair": "GBP/NZD",
       "ready": false,
       "status": "Incomplete / old",
-      "checked_at": "2026-12-25T08:08:36Z",
+      "checked_at": "2026-12-25T08:14:58Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -33443,21 +33454,14 @@
       "pair": "AUD/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:37Z",
+      "checked_at": "2026-12-25T08:14:59Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
-          "price": 105.25399780273438,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 105.54199981689453,
           "candles": [
-            {
-              "t": 1798131600,
-              "o": 105.5530014038086,
-              "h": 105.59300231933594,
-              "l": 105.5270004272461,
-              "c": 105.5479965209961
-            },
             {
               "t": 1798132500,
               "o": 105.54100036621094,
@@ -33870,58 +33874,65 @@
               "h": 105.56400299072266,
               "l": 105.25399780273438,
               "c": 105.25399780273438
+            },
+            {
+              "t": 1798185600,
+              "o": 105.25399780273438,
+              "h": 105.54900360107422,
+              "l": 105.25399780273438,
+              "c": 105.54199981689453
             }
           ],
           "forecasts": {
             "1": {
               "up": 29.39,
-              "down": 24.027,
-              "sideways": 46.584,
+              "down": 15.417,
+              "sideways": 55.194,
               "bias": "BUY",
               "signal": 29.39,
-              "gap": 5.363,
+              "gap": 13.973,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 105.253998,
+              "price": 105.542,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 25.704,
-              "down": 24.138,
-              "sideways": 50.158,
-              "bias": "BUY",
-              "signal": 25.704,
-              "gap": 1.566,
+              "up": 18.807,
+              "down": 27.017,
+              "sideways": 54.176,
+              "bias": "SELL",
+              "signal": 27.017,
+              "gap": 8.209,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 105.253998,
+              "price": 105.542,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 21.58,
-              "down": 21.434,
-              "sideways": 56.986,
+              "up": 21.945,
+              "down": 19.945,
+              "sideways": 58.11,
               "bias": "BUY",
-              "signal": 21.58,
-              "gap": 0.146,
+              "signal": 21.945,
+              "gap": 2.0,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 105.253998,
+              "price": 105.542,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 19.772,
-              "down": 30.488,
-              "sideways": 49.739,
+              "up": 17.899,
+              "down": 28.805,
+              "sideways": 53.295,
               "bias": "SELL",
-              "signal": 30.488,
-              "gap": 10.716,
+              "signal": 28.805,
+              "gap": 10.906,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 105.253998,
+              "price": 105.542,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -33929,14 +33940,14 @@
           "validation": {
             "1": {
               "samples": 40,
-              "direction_hits": 22,
-              "direction_hit_rate": 55.0,
-              "significant_move_hit_rate": 15.0,
-              "momentum_baseline_hit_rate": 37.5,
+              "direction_hits": 23,
+              "direction_hit_rate": 57.5,
+              "significant_move_hit_rate": 17.5,
+              "momentum_baseline_hit_rate": 35.0,
               "by_direction": {
                 "BUY": {
                   "samples": 36,
-                  "hits": 20
+                  "hits": 21
                 },
                 "SELL": {
                   "samples": 4,
@@ -33944,74 +33955,74 @@
                 }
               },
               "small_sample": true,
-              "first_origin": 1798148700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798149600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 18,
-              "direction_hit_rate": 45.0,
-              "significant_move_hit_rate": 20.0,
+              "direction_hits": 22,
+              "direction_hit_rate": 55.0,
+              "significant_move_hit_rate": 25.0,
               "momentum_baseline_hit_rate": 50.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 17,
-                  "hits": 7
+                  "samples": 38,
+                  "hits": 20
                 },
                 "SELL": {
-                  "samples": 23,
-                  "hits": 11
+                  "samples": 2,
+                  "hits": 2
                 }
               },
               "small_sample": true,
-              "first_origin": 1798076700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798077600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
-              "samples": 40,
-              "direction_hits": 24,
-              "direction_hit_rate": 60.0,
-              "significant_move_hit_rate": 25.0,
-              "momentum_baseline_hit_rate": 52.5,
+              "samples": 39,
+              "direction_hits": 21,
+              "direction_hit_rate": 53.8,
+              "significant_move_hit_rate": 23.1,
+              "momentum_baseline_hit_rate": 46.2,
               "by_direction": {
                 "BUY": {
-                  "samples": 38,
-                  "hits": 23
+                  "samples": 26,
+                  "hits": 15
                 },
                 "SELL": {
-                  "samples": 2,
-                  "hits": 1
+                  "samples": 13,
+                  "hits": 6
                 }
               },
               "small_sample": true,
-              "first_origin": 1797968700,
-              "last_outcome": 1798184700,
+              "first_origin": 1797969600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
-              "samples": 39,
-              "direction_hits": 17,
-              "direction_hit_rate": 43.6,
-              "significant_move_hit_rate": 15.4,
-              "momentum_baseline_hit_rate": 53.8,
+              "samples": 40,
+              "direction_hits": 18,
+              "direction_hit_rate": 45.0,
+              "significant_move_hit_rate": 7.5,
+              "momentum_baseline_hit_rate": 55.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 22,
+                  "samples": 21,
                   "hits": 13
                 },
                 "SELL": {
-                  "samples": 17,
-                  "hits": 4
+                  "samples": 19,
+                  "hits": 5
                 }
               },
               "small_sample": true,
-              "first_origin": 1797574500,
-              "last_outcome": 1798184700,
+              "first_origin": 1797575400,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -35192,15 +35203,15 @@
         "bias": "MIXED",
         "aligned": false,
         "eligible": false,
-        "agreement": 7,
+        "agreement": 6,
         "total": 12,
-        "buy_count": 7,
-        "sell_count": 5,
+        "buy_count": 6,
+        "sell_count": 6,
         "tie_count": 0,
         "minimum_agreement": 10,
         "direction_leads_count": 1,
         "low_strength": true,
-        "reason": "7/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "6/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
@@ -35208,21 +35219,14 @@
       "pair": "AUD/CHF",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:38Z",
+      "checked_at": "2026-12-25T08:15:00Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
-          "price": 0.560699999332428,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 0.5615800023078918,
           "candles": [
-            {
-              "t": 1798131600,
-              "o": 0.5622900128364563,
-              "h": 0.5624499917030334,
-              "l": 0.5616300106048584,
-              "c": 0.562250018119812
-            },
             {
               "t": 1798132500,
               "o": 0.5622100234031677,
@@ -35635,58 +35639,65 @@
               "h": 0.5628600120544434,
               "l": 0.5603399872779846,
               "c": 0.560699999332428
+            },
+            {
+              "t": 1798185600,
+              "o": 0.5605599880218506,
+              "h": 0.5626000165939331,
+              "l": 0.559499979019165,
+              "c": 0.5615800023078918
             }
           ],
           "forecasts": {
             "1": {
-              "up": 14.937,
-              "down": 16.757,
-              "sideways": 68.306,
+              "up": 4.592,
+              "down": 11.595,
+              "sideways": 83.813,
               "bias": "SELL",
-              "signal": 16.757,
-              "gap": 1.819,
+              "signal": 11.595,
+              "gap": 7.002,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.5607,
+              "price": 0.56158,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 7.846,
-              "down": 9.728,
-              "sideways": 82.426,
+              "up": 2.768,
+              "down": 9.949,
+              "sideways": 87.283,
               "bias": "SELL",
-              "signal": 9.728,
-              "gap": 1.882,
+              "signal": 9.949,
+              "gap": 7.181,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.5607,
+              "price": 0.56158,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 7.096,
-              "down": 9.023,
-              "sideways": 83.881,
+              "up": 2.95,
+              "down": 9.315,
+              "sideways": 87.735,
               "bias": "SELL",
-              "signal": 9.023,
-              "gap": 1.927,
+              "signal": 9.315,
+              "gap": 6.365,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.5607,
+              "price": 0.56158,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 6.211,
-              "down": 1.328,
-              "sideways": 92.461,
-              "bias": "BUY",
-              "signal": 6.211,
-              "gap": 4.884,
+              "up": 0.948,
+              "down": 1.138,
+              "sideways": 97.914,
+              "bias": "SELL",
+              "signal": 1.138,
+              "gap": 0.19,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.5607,
+              "price": 0.56158,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -35697,86 +35708,86 @@
               "direction_hits": 17,
               "direction_hit_rate": 42.5,
               "significant_move_hit_rate": 22.5,
-              "momentum_baseline_hit_rate": 37.5,
+              "momentum_baseline_hit_rate": 35.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 13,
+                  "samples": 12,
                   "hits": 5
                 },
                 "SELL": {
-                  "samples": 27,
+                  "samples": 28,
                   "hits": 12
                 }
               },
               "small_sample": true,
-              "first_origin": 1798148700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798149600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 17,
-              "direction_hit_rate": 42.5,
-              "significant_move_hit_rate": 2.5,
+              "direction_hits": 24,
+              "direction_hit_rate": 60.0,
+              "significant_move_hit_rate": 7.5,
               "momentum_baseline_hit_rate": 42.5,
               "by_direction": {
                 "BUY": {
                   "samples": 11,
-                  "hits": 2
+                  "hits": 8
                 },
                 "SELL": {
                   "samples": 29,
-                  "hits": 15
+                  "hits": 16
                 }
               },
               "small_sample": true,
-              "first_origin": 1798076700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798077600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
               "samples": 40,
-              "direction_hits": 26,
-              "direction_hit_rate": 65.0,
-              "significant_move_hit_rate": 5.0,
-              "momentum_baseline_hit_rate": 57.5,
+              "direction_hits": 19,
+              "direction_hit_rate": 47.5,
+              "significant_move_hit_rate": 2.5,
+              "momentum_baseline_hit_rate": 45.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 25,
-                  "hits": 17
+                  "samples": 6,
+                  "hits": 2
                 },
                 "SELL": {
-                  "samples": 15,
-                  "hits": 9
+                  "samples": 34,
+                  "hits": 17
                 }
               },
               "small_sample": true,
-              "first_origin": 1797968700,
-              "last_outcome": 1798184700,
+              "first_origin": 1797969600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
-              "samples": 40,
-              "direction_hits": 24,
-              "direction_hit_rate": 60.0,
-              "significant_move_hit_rate": 7.5,
-              "momentum_baseline_hit_rate": 40.0,
+              "samples": 29,
+              "direction_hits": 14,
+              "direction_hit_rate": 48.3,
+              "significant_move_hit_rate": 0.0,
+              "momentum_baseline_hit_rate": 34.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 4,
-                  "hits": 4
+                  "samples": 2,
+                  "hits": 0
                 },
                 "SELL": {
-                  "samples": 36,
-                  "hits": 20
+                  "samples": 27,
+                  "hits": 14
                 }
               },
               "small_sample": true,
-              "first_origin": 1797574500,
-              "last_outcome": 1798184700,
+              "first_origin": 1797586200,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -36934,8 +36945,8 @@
           "eligible": true,
           "strong": false,
           "reason": "All 3 timeframes agree; low strength / sideways risk",
-          "minimum_signal": 15.806,
-          "minimum_gap": 1.819
+          "minimum_signal": 11.595,
+          "minimum_gap": 3.229
         },
         "3": {
           "bias": "MIXED",
@@ -36960,15 +36971,15 @@
         "bias": "MIXED",
         "aligned": false,
         "eligible": false,
-        "agreement": 8,
+        "agreement": 9,
         "total": 12,
-        "buy_count": 3,
-        "sell_count": 8,
+        "buy_count": 2,
+        "sell_count": 9,
         "tie_count": 1,
         "minimum_agreement": 10,
         "direction_leads_count": 0,
         "low_strength": true,
-        "reason": "8/12 agree SELL; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "9/12 agree SELL; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
@@ -36976,21 +36987,14 @@
       "pair": "AUD/CAD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:39Z",
+      "checked_at": "2026-12-25T08:15:01Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
-          "price": 0.934499979019165,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 0.9345700144767761,
           "candles": [
-            {
-              "t": 1798126200,
-              "o": 0.9348300099372864,
-              "h": 0.9354900121688843,
-              "l": 0.9339600205421448,
-              "c": 0.9352700114250183
-            },
             {
               "t": 1798127100,
               "o": 0.9351999759674072,
@@ -37403,58 +37407,65 @@
               "h": 0.9350900053977966,
               "l": 0.9344300031661987,
               "c": 0.934499979019165
+            },
+            {
+              "t": 1798185600,
+              "o": 0.934499979019165,
+              "h": 0.9345700144767761,
+              "l": 0.934499979019165,
+              "c": 0.9345700144767761
             }
           ],
           "forecasts": {
             "1": {
-              "up": 7.988,
-              "down": 8.147,
+              "up": 4.529,
+              "down": 11.605,
               "sideways": 83.866,
               "bias": "SELL",
-              "signal": 8.147,
-              "gap": 0.159,
+              "signal": 11.605,
+              "gap": 7.077,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.9345,
+              "price": 0.93457,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 8.004,
-              "down": 13.398,
-              "sideways": 78.599,
-              "bias": "SELL",
-              "signal": 13.398,
-              "gap": 5.394,
+              "up": 9.665,
+              "down": 6.628,
+              "sideways": 83.708,
+              "bias": "BUY",
+              "signal": 9.665,
+              "gap": 3.037,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.9345,
+              "price": 0.93457,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 7.315,
-              "down": 9.607,
-              "sideways": 83.078,
-              "bias": "SELL",
-              "signal": 9.607,
-              "gap": 2.292,
+              "up": 9.461,
+              "down": 2.877,
+              "sideways": 87.662,
+              "bias": "BUY",
+              "signal": 9.461,
+              "gap": 6.584,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.9345,
+              "price": 0.93457,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 7.349,
-              "down": 9.222,
-              "sideways": 83.428,
-              "bias": "SELL",
-              "signal": 9.222,
-              "gap": 1.873,
+              "up": 6.97,
+              "down": 1.517,
+              "sideways": 91.513,
+              "bias": "BUY",
+              "signal": 6.97,
+              "gap": 5.453,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.9345,
+              "price": 0.93457,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -37468,83 +37479,83 @@
               "momentum_baseline_hit_rate": 40.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 6,
+                  "samples": 5,
                   "hits": 1
                 },
                 "SELL": {
-                  "samples": 34,
+                  "samples": 35,
                   "hits": 15
                 }
               },
               "small_sample": true,
-              "first_origin": 1798143300,
-              "last_outcome": 1798184700,
+              "first_origin": 1798144200,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 16,
-              "direction_hit_rate": 40.0,
+              "direction_hits": 20,
+              "direction_hit_rate": 50.0,
               "significant_move_hit_rate": 5.0,
-              "momentum_baseline_hit_rate": 45.0,
+              "momentum_baseline_hit_rate": 35.0,
               "by_direction": {
                 "BUY": {
                   "samples": 9,
-                  "hits": 3
+                  "hits": 4
                 },
                 "SELL": {
                   "samples": 31,
-                  "hits": 13
+                  "hits": 16
                 }
               },
               "small_sample": true,
-              "first_origin": 1798071300,
-              "last_outcome": 1798184700,
+              "first_origin": 1798072200,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
               "samples": 40,
-              "direction_hits": 21,
-              "direction_hit_rate": 52.5,
-              "significant_move_hit_rate": 7.5,
-              "momentum_baseline_hit_rate": 50.0,
-              "by_direction": {
-                "BUY": {
-                  "samples": 11,
-                  "hits": 6
-                },
-                "SELL": {
-                  "samples": 29,
-                  "hits": 15
-                }
-              },
-              "small_sample": true,
-              "first_origin": 1797963300,
-              "last_outcome": 1798184700,
-              "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
-              "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
-            },
-            "12": {
-              "samples": 40,
-              "direction_hits": 23,
-              "direction_hit_rate": 57.5,
+              "direction_hits": 15,
+              "direction_hit_rate": 37.5,
               "significant_move_hit_rate": 5.0,
-              "momentum_baseline_hit_rate": 40.0,
+              "momentum_baseline_hit_rate": 55.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 37,
-                  "hits": 21
+                  "samples": 32,
+                  "hits": 13
                 },
                 "SELL": {
-                  "samples": 3,
+                  "samples": 8,
                   "hits": 2
                 }
               },
               "small_sample": true,
-              "first_origin": 1797570900,
-              "last_outcome": 1798184700,
+              "first_origin": 1797964200,
+              "last_outcome": 1798185600,
+              "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
+              "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
+            },
+            "12": {
+              "samples": 37,
+              "direction_hits": 18,
+              "direction_hit_rate": 48.6,
+              "significant_move_hit_rate": 0.0,
+              "momentum_baseline_hit_rate": 51.4,
+              "by_direction": {
+                "BUY": {
+                  "samples": 31,
+                  "hits": 15
+                },
+                "SELL": {
+                  "samples": 6,
+                  "hits": 3
+                }
+              },
+              "small_sample": true,
+              "first_origin": 1797571800,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -38715,28 +38726,25 @@
           "reason": "Timeframes disagree"
         },
         "12": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "All 3 timeframes agree; low strength / sideways risk",
-          "minimum_signal": 9.222,
-          "minimum_gap": 1.873
+          "bias": "MIXED",
+          "aligned": false,
+          "eligible": false,
+          "reason": "Timeframes disagree"
         }
       },
       "full_alignment": {
         "bias": "MIXED",
         "aligned": false,
         "eligible": false,
-        "agreement": 9,
+        "agreement": 6,
         "total": 12,
-        "buy_count": 3,
-        "sell_count": 9,
+        "buy_count": 6,
+        "sell_count": 6,
         "tie_count": 0,
         "minimum_agreement": 10,
         "direction_leads_count": 0,
         "low_strength": true,
-        "reason": "9/12 agree SELL; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "6/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
@@ -38744,21 +38752,14 @@
       "pair": "AUD/NZD",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:40Z",
+      "checked_at": "2026-12-25T08:15:02Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798183800,
-          "candle_time": "2026-12-25T07:30:00Z",
-          "price": 1.2077300548553467,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 1.2081199884414673,
           "candles": [
-            {
-              "t": 1798128000,
-              "o": 1.2093600034713745,
-              "h": 1.209380030632019,
-              "l": 1.208590030670166,
-              "c": 1.2089999914169312
-            },
             {
               "t": 1798128900,
               "o": 1.2089699506759644,
@@ -39171,58 +39172,65 @@
               "h": 1.2077300548553467,
               "l": 1.2077300548553467,
               "c": 1.2077300548553467
+            },
+            {
+              "t": 1798185600,
+              "o": 1.2081199884414673,
+              "h": 1.2081199884414673,
+              "l": 1.2081199884414673,
+              "c": 1.2081199884414673
             }
           ],
           "forecasts": {
             "1": {
               "up": 16.081,
-              "down": 17.933,
-              "sideways": 65.986,
+              "down": 21.381,
+              "sideways": 62.538,
               "bias": "SELL",
-              "signal": 17.933,
-              "gap": 1.851,
+              "signal": 21.381,
+              "gap": 5.3,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.20773,
+              "price": 1.20812,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 16.071,
-              "down": 19.867,
-              "sideways": 64.062,
-              "bias": "SELL",
-              "signal": 19.867,
-              "gap": 3.796,
+              "up": 16.008,
+              "down": 12.876,
+              "sideways": 71.117,
+              "bias": "BUY",
+              "signal": 16.008,
+              "gap": 3.132,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.20773,
+              "price": 1.20812,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 16.046,
-              "down": 21.215,
-              "sideways": 62.74,
-              "bias": "SELL",
-              "signal": 21.215,
-              "gap": 5.169,
+              "up": 16.338,
+              "down": 13.142,
+              "sideways": 70.521,
+              "bias": "BUY",
+              "signal": 16.338,
+              "gap": 3.196,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.20773,
+              "price": 1.20812,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 13.371,
-              "down": 20.341,
-              "sideways": 66.287,
+              "up": 7.539,
+              "down": 11.309,
+              "sideways": 81.152,
               "bias": "SELL",
-              "signal": 20.341,
-              "gap": 6.97,
+              "signal": 11.309,
+              "gap": 3.77,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 1.20773,
+              "price": 1.20812,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -39233,7 +39241,7 @@
               "direction_hits": 22,
               "direction_hit_rate": 55.0,
               "significant_move_hit_rate": 20.0,
-              "momentum_baseline_hit_rate": 32.5,
+              "momentum_baseline_hit_rate": 30.0,
               "by_direction": {
                 "BUY": {
                   "samples": 14,
@@ -39245,74 +39253,74 @@
                 }
               },
               "small_sample": true,
-              "first_origin": 1798145100,
-              "last_outcome": 1798183800,
+              "first_origin": 1798146000,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 23,
-              "direction_hit_rate": 57.5,
-              "significant_move_hit_rate": 30.0,
-              "momentum_baseline_hit_rate": 45.0,
+              "direction_hits": 17,
+              "direction_hit_rate": 42.5,
+              "significant_move_hit_rate": 17.5,
+              "momentum_baseline_hit_rate": 37.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 16,
-                  "hits": 9
+                  "samples": 18,
+                  "hits": 8
                 },
                 "SELL": {
-                  "samples": 24,
-                  "hits": 14
+                  "samples": 22,
+                  "hits": 9
                 }
               },
               "small_sample": true,
-              "first_origin": 1798073100,
-              "last_outcome": 1798183800,
+              "first_origin": 1798074000,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
               "samples": 40,
-              "direction_hits": 12,
-              "direction_hit_rate": 30.0,
-              "significant_move_hit_rate": 7.5,
-              "momentum_baseline_hit_rate": 47.5,
+              "direction_hits": 17,
+              "direction_hit_rate": 42.5,
+              "significant_move_hit_rate": 10.0,
+              "momentum_baseline_hit_rate": 37.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 5,
-                  "hits": 1
+                  "samples": 12,
+                  "hits": 5
                 },
                 "SELL": {
-                  "samples": 35,
-                  "hits": 11
+                  "samples": 28,
+                  "hits": 12
                 }
               },
               "small_sample": true,
-              "first_origin": 1797965100,
-              "last_outcome": 1798183800,
+              "first_origin": 1797966000,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
               "samples": 40,
-              "direction_hits": 18,
-              "direction_hit_rate": 45.0,
+              "direction_hits": 22,
+              "direction_hit_rate": 55.0,
               "significant_move_hit_rate": 7.5,
-              "momentum_baseline_hit_rate": 50.0,
+              "momentum_baseline_hit_rate": 42.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 5,
-                  "hits": 0
+                  "samples": 10,
+                  "hits": 6
                 },
                 "SELL": {
-                  "samples": 35,
-                  "hits": 18
+                  "samples": 30,
+                  "hits": 16
                 }
               },
               "small_sample": true,
-              "first_origin": 1797570900,
-              "last_outcome": 1798183800,
+              "first_origin": 1797571800,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -40471,10 +40479,13 @@
           "reason": "Timeframes disagree"
         },
         "3": {
-          "bias": "MIXED",
-          "aligned": false,
-          "eligible": false,
-          "reason": "Timeframes disagree"
+          "bias": "BUY",
+          "aligned": true,
+          "eligible": true,
+          "strong": false,
+          "reason": "All 3 timeframes agree; low strength / sideways risk",
+          "minimum_signal": 16.008,
+          "minimum_gap": 3.005
         },
         "6": {
           "bias": "MIXED",
@@ -40493,15 +40504,15 @@
         "bias": "MIXED",
         "aligned": false,
         "eligible": false,
-        "agreement": 6,
+        "agreement": 8,
         "total": 12,
-        "buy_count": 6,
-        "sell_count": 6,
+        "buy_count": 8,
+        "sell_count": 4,
         "tie_count": 0,
         "minimum_agreement": 10,
         "direction_leads_count": 0,
         "low_strength": true,
-        "reason": "6/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "8/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
@@ -40509,21 +40520,14 @@
       "pair": "NZD/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:41Z",
+      "checked_at": "2026-12-25T08:15:03Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
           "price": 86.63300323486328,
           "candles": [
-            {
-              "t": 1798131600,
-              "o": 87.29900360107422,
-              "h": 87.33499908447266,
-              "l": 87.28299713134766,
-              "c": 87.2979965209961
-            },
             {
               "t": 1798132500,
               "o": 87.29900360107422,
@@ -40936,29 +40940,36 @@
               "h": 86.70999908447266,
               "l": 86.59300231933594,
               "c": 86.63300323486328
+            },
+            {
+              "t": 1798185600,
+              "o": 86.63300323486328,
+              "h": 86.63300323486328,
+              "l": 86.63300323486328,
+              "c": 86.63300323486328
             }
           ],
           "forecasts": {
             "1": {
-              "up": 36.191,
-              "down": 29.157,
-              "sideways": 34.652,
+              "up": 34.467,
+              "down": 30.891,
+              "sideways": 34.642,
               "bias": "BUY",
-              "signal": 36.191,
-              "gap": 7.034,
-              "direction_leads": true,
-              "top_outcome": "BUY",
+              "signal": 34.467,
+              "gap": 3.575,
+              "direction_leads": false,
+              "top_outcome": "SIDEWAYS",
               "price": 86.633003,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 31.098,
-              "down": 25.862,
-              "sideways": 43.04,
+              "up": 36.27,
+              "down": 25.609,
+              "sideways": 38.121,
               "bias": "BUY",
-              "signal": 31.098,
-              "gap": 5.236,
+              "signal": 36.27,
+              "gap": 10.661,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 86.633003,
@@ -40966,12 +40977,12 @@
               "nearest_analogs": 50
             },
             "6": {
-              "up": 31.799,
-              "down": 21.653,
-              "sideways": 46.548,
+              "up": 32.311,
+              "down": 25.507,
+              "sideways": 42.183,
               "bias": "BUY",
-              "signal": 31.799,
-              "gap": 10.146,
+              "signal": 32.311,
+              "gap": 6.804,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 86.633003,
@@ -40980,11 +40991,11 @@
             },
             "12": {
               "up": 28.426,
-              "down": 19.583,
-              "sideways": 51.991,
+              "down": 25.794,
+              "sideways": 45.78,
               "bias": "BUY",
               "signal": 28.426,
-              "gap": 8.843,
+              "gap": 2.632,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 86.633003,
@@ -40995,23 +41006,23 @@
           "validation": {
             "1": {
               "samples": 40,
-              "direction_hits": 13,
-              "direction_hit_rate": 32.5,
-              "significant_move_hit_rate": 10.0,
-              "momentum_baseline_hit_rate": 42.5,
+              "direction_hits": 12,
+              "direction_hit_rate": 30.0,
+              "significant_move_hit_rate": 7.5,
+              "momentum_baseline_hit_rate": 40.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 23,
+                  "samples": 24,
                   "hits": 8
                 },
                 "SELL": {
-                  "samples": 17,
-                  "hits": 5
+                  "samples": 16,
+                  "hits": 4
                 }
               },
               "small_sample": true,
-              "first_origin": 1798148700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798149600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
@@ -41020,64 +41031,64 @@
               "direction_hits": 20,
               "direction_hit_rate": 50.0,
               "significant_move_hit_rate": 17.5,
-              "momentum_baseline_hit_rate": 37.5,
+              "momentum_baseline_hit_rate": 47.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 22,
-                  "hits": 12
+                  "samples": 34,
+                  "hits": 16
                 },
                 "SELL": {
-                  "samples": 18,
-                  "hits": 8
+                  "samples": 6,
+                  "hits": 4
                 }
               },
               "small_sample": true,
-              "first_origin": 1798076700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798077600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
-              "samples": 37,
-              "direction_hits": 17,
-              "direction_hit_rate": 45.9,
-              "significant_move_hit_rate": 13.5,
-              "momentum_baseline_hit_rate": 40.5,
+              "samples": 40,
+              "direction_hits": 21,
+              "direction_hit_rate": 52.5,
+              "significant_move_hit_rate": 17.5,
+              "momentum_baseline_hit_rate": 45.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 12,
-                  "hits": 6
+                  "samples": 25,
+                  "hits": 14
                 },
                 "SELL": {
-                  "samples": 25,
-                  "hits": 11
+                  "samples": 15,
+                  "hits": 7
                 }
               },
               "small_sample": true,
-              "first_origin": 1797968700,
-              "last_outcome": 1798184700,
+              "first_origin": 1797969600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
-              "samples": 39,
-              "direction_hits": 21,
-              "direction_hit_rate": 53.8,
-              "significant_move_hit_rate": 30.8,
-              "momentum_baseline_hit_rate": 51.3,
+              "samples": 38,
+              "direction_hits": 13,
+              "direction_hit_rate": 34.2,
+              "significant_move_hit_rate": 10.5,
+              "momentum_baseline_hit_rate": 42.1,
               "by_direction": {
                 "BUY": {
-                  "samples": 33,
-                  "hits": 19
+                  "samples": 15,
+                  "hits": 5
                 },
                 "SELL": {
-                  "samples": 6,
-                  "hits": 2
+                  "samples": 23,
+                  "hits": 8
                 }
               },
               "small_sample": true,
-              "first_origin": 1797585300,
-              "last_outcome": 1798184700,
+              "first_origin": 1797575400,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -42274,21 +42285,14 @@
       "pair": "NZD/CHF",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:42Z",
+      "checked_at": "2026-12-25T08:15:04Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
-          "price": 0.4634000062942505,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 0.46500998735427856,
           "candles": [
-            {
-              "t": 1798131600,
-              "o": 0.465039998292923,
-              "h": 0.4651300013065338,
-              "l": 0.4648599922657013,
-              "c": 0.46505001187324524
-            },
             {
               "t": 1798132500,
               "o": 0.46502000093460083,
@@ -42701,58 +42705,65 @@
               "h": 0.46459999680519104,
               "l": 0.46320000290870667,
               "c": 0.4634000062942505
+            },
+            {
+              "t": 1798185600,
+              "o": 0.4652000069618225,
+              "h": 0.46549999713897705,
+              "l": 0.46500998735427856,
+              "c": 0.46500998735427856
             }
           ],
           "forecasts": {
             "1": {
-              "up": 31.641,
-              "down": 12.633,
-              "sideways": 55.726,
+              "up": 10.951,
+              "down": 7.471,
+              "sideways": 81.577,
               "bias": "BUY",
-              "signal": 31.641,
-              "gap": 19.008,
+              "signal": 10.951,
+              "gap": 3.48,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.4634,
+              "price": 0.46501,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 26.163,
-              "down": 12.338,
-              "sideways": 61.5,
-              "bias": "BUY",
-              "signal": 26.163,
-              "gap": 13.825,
+              "up": 7.324,
+              "down": 8.89,
+              "sideways": 83.787,
+              "bias": "SELL",
+              "signal": 8.89,
+              "gap": 1.566,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.4634,
+              "price": 0.46501,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 14.046,
-              "down": 8.484,
-              "sideways": 77.47,
-              "bias": "BUY",
-              "signal": 14.046,
-              "gap": 5.562,
+              "up": 4.484,
+              "down": 12.338,
+              "sideways": 83.178,
+              "bias": "SELL",
+              "signal": 12.338,
+              "gap": 7.854,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.4634,
+              "price": 0.46501,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 14.865,
-              "down": 8.108,
-              "sideways": 77.027,
-              "bias": "BUY",
-              "signal": 14.865,
-              "gap": 6.757,
+              "up": 2.086,
+              "down": 18.255,
+              "sideways": 79.659,
+              "bias": "SELL",
+              "signal": 18.255,
+              "gap": 16.169,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.4634,
+              "price": 0.46501,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -42763,86 +42774,86 @@
               "direction_hits": 15,
               "direction_hit_rate": 37.5,
               "significant_move_hit_rate": 15.0,
-              "momentum_baseline_hit_rate": 20.0,
+              "momentum_baseline_hit_rate": 17.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 28,
-                  "hits": 11
+                  "samples": 29,
+                  "hits": 12
                 },
                 "SELL": {
-                  "samples": 12,
-                  "hits": 4
+                  "samples": 11,
+                  "hits": 3
                 }
               },
               "small_sample": true,
-              "first_origin": 1798148700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798149600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 21,
-              "direction_hit_rate": 52.5,
-              "significant_move_hit_rate": 17.5,
-              "momentum_baseline_hit_rate": 30.0,
+              "direction_hits": 20,
+              "direction_hit_rate": 50.0,
+              "significant_move_hit_rate": 7.5,
+              "momentum_baseline_hit_rate": 25.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 33,
-                  "hits": 17
+                  "samples": 24,
+                  "hits": 12
                 },
                 "SELL": {
-                  "samples": 7,
-                  "hits": 4
+                  "samples": 16,
+                  "hits": 8
                 }
               },
               "small_sample": true,
-              "first_origin": 1798076700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798077600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
               "samples": 40,
-              "direction_hits": 22,
-              "direction_hit_rate": 55.0,
-              "significant_move_hit_rate": 20.0,
-              "momentum_baseline_hit_rate": 47.5,
+              "direction_hits": 12,
+              "direction_hit_rate": 30.0,
+              "significant_move_hit_rate": 7.5,
+              "momentum_baseline_hit_rate": 60.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 20,
-                  "hits": 11
+                  "samples": 16,
+                  "hits": 5
                 },
                 "SELL": {
-                  "samples": 20,
-                  "hits": 11
+                  "samples": 24,
+                  "hits": 7
                 }
               },
               "small_sample": true,
-              "first_origin": 1797968700,
-              "last_outcome": 1798184700,
+              "first_origin": 1797969600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
               "samples": 40,
-              "direction_hits": 19,
-              "direction_hit_rate": 47.5,
-              "significant_move_hit_rate": 12.5,
-              "momentum_baseline_hit_rate": 47.5,
+              "direction_hits": 17,
+              "direction_hit_rate": 42.5,
+              "significant_move_hit_rate": 7.5,
+              "momentum_baseline_hit_rate": 40.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 7,
-                  "hits": 3
+                  "samples": 13,
+                  "hits": 5
                 },
                 "SELL": {
-                  "samples": 33,
-                  "hits": 16
+                  "samples": 27,
+                  "hits": 12
                 }
               },
               "small_sample": true,
-              "first_origin": 1797574500,
-              "last_outcome": 1798184700,
+              "first_origin": 1797575400,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -44000,8 +44011,8 @@
           "eligible": true,
           "strong": false,
           "reason": "All 3 timeframes agree; low strength / sideways risk",
-          "minimum_signal": 22.281,
-          "minimum_gap": 3.552
+          "minimum_signal": 10.951,
+          "minimum_gap": 3.48
         },
         "3": {
           "bias": "MIXED",
@@ -44026,37 +44037,30 @@
         "bias": "MIXED",
         "aligned": false,
         "eligible": false,
-        "agreement": 9,
+        "agreement": 6,
         "total": 12,
-        "buy_count": 9,
-        "sell_count": 3,
+        "buy_count": 6,
+        "sell_count": 6,
         "tie_count": 0,
         "minimum_agreement": 10,
         "direction_leads_count": 0,
         "low_strength": true,
-        "reason": "9/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "6/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
     "NZD/CAD": {
       "pair": "NZD/CAD",
-      "ready": false,
-      "status": "Incomplete / old",
-      "checked_at": "2026-12-25T08:08:43Z",
+      "ready": true,
+      "status": "Updated",
+      "checked_at": "2026-12-25T08:15:05Z",
       "timeframes": {
         "15m": {
-          "status": "Old / closed",
-          "candle_epoch": 1798182000,
-          "candle_time": "2026-12-25T07:00:00Z",
-          "price": 0.7732899785041809,
+          "status": "Updated",
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 0.773829996585846,
           "candles": [
-            {
-              "t": 1798128900,
-              "o": 0.7732099890708923,
-              "h": 0.773639976978302,
-              "l": 0.7731500267982483,
-              "c": 0.773419976234436
-            },
             {
               "t": 1798129800,
               "o": 0.773389995098114,
@@ -44469,58 +44473,65 @@
               "h": 0.7732899785041809,
               "l": 0.7732899785041809,
               "c": 0.7732899785041809
+            },
+            {
+              "t": 1798185600,
+              "o": 0.773829996585846,
+              "h": 0.773829996585846,
+              "l": 0.773829996585846,
+              "c": 0.773829996585846
             }
           ],
           "forecasts": {
             "1": {
-              "up": 20.197,
-              "down": 23.762,
-              "sideways": 56.041,
+              "up": 18.473,
+              "down": 27.21,
+              "sideways": 54.317,
               "bias": "SELL",
-              "signal": 23.762,
-              "gap": 3.565,
+              "signal": 27.21,
+              "gap": 8.737,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.77329,
+              "price": 0.77383,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 20.183,
-              "down": 25.198,
-              "sideways": 54.619,
+              "up": 16.862,
+              "down": 30.56,
+              "sideways": 52.578,
               "bias": "SELL",
-              "signal": 25.198,
-              "gap": 5.014,
+              "signal": 30.56,
+              "gap": 13.698,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.77329,
+              "price": 0.77383,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 15.142,
-              "down": 17.068,
-              "sideways": 67.79,
+              "up": 11.288,
+              "down": 21.361,
+              "sideways": 67.352,
               "bias": "SELL",
-              "signal": 17.068,
-              "gap": 1.927,
+              "signal": 21.361,
+              "gap": 10.073,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.77329,
+              "price": 0.77383,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 14.889,
-              "down": 25.036,
-              "sideways": 60.076,
+              "up": 12.257,
+              "down": 28.615,
+              "sideways": 59.128,
               "bias": "SELL",
-              "signal": 25.036,
-              "gap": 10.147,
+              "signal": 28.615,
+              "gap": 16.358,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.77329,
+              "price": 0.77383,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -44528,9 +44539,9 @@
           "validation": {
             "1": {
               "samples": 40,
-              "direction_hits": 14,
-              "direction_hit_rate": 35.0,
-              "significant_move_hit_rate": 27.5,
+              "direction_hits": 13,
+              "direction_hit_rate": 32.5,
+              "significant_move_hit_rate": 25.0,
               "momentum_baseline_hit_rate": 22.5,
               "by_direction": {
                 "BUY": {
@@ -44539,78 +44550,78 @@
                 },
                 "SELL": {
                   "samples": 25,
-                  "hits": 10
+                  "hits": 9
                 }
               },
               "small_sample": true,
-              "first_origin": 1798146000,
-              "last_outcome": 1798182000,
+              "first_origin": 1798146900,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 17,
-              "direction_hit_rate": 42.5,
-              "significant_move_hit_rate": 25.0,
-              "momentum_baseline_hit_rate": 47.5,
+              "direction_hits": 15,
+              "direction_hit_rate": 37.5,
+              "significant_move_hit_rate": 17.5,
+              "momentum_baseline_hit_rate": 42.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 21,
+                  "samples": 23,
                   "hits": 11
                 },
                 "SELL": {
-                  "samples": 19,
-                  "hits": 6
+                  "samples": 17,
+                  "hits": 4
                 }
               },
               "small_sample": true,
-              "first_origin": 1798074000,
-              "last_outcome": 1798182000,
+              "first_origin": 1798074900,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
-              "samples": 37,
-              "direction_hits": 21,
-              "direction_hit_rate": 56.8,
-              "significant_move_hit_rate": 21.6,
-              "momentum_baseline_hit_rate": 62.2,
+              "samples": 39,
+              "direction_hits": 15,
+              "direction_hit_rate": 38.5,
+              "significant_move_hit_rate": 15.4,
+              "momentum_baseline_hit_rate": 46.2,
               "by_direction": {
                 "BUY": {
-                  "samples": 19,
-                  "hits": 12
+                  "samples": 15,
+                  "hits": 7
                 },
                 "SELL": {
-                  "samples": 18,
-                  "hits": 9
+                  "samples": 24,
+                  "hits": 8
                 }
               },
               "small_sample": true,
-              "first_origin": 1797966000,
-              "last_outcome": 1798182000,
+              "first_origin": 1797966900,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
-              "samples": 37,
-              "direction_hits": 17,
-              "direction_hit_rate": 45.9,
-              "significant_move_hit_rate": 29.7,
-              "momentum_baseline_hit_rate": 43.2,
+              "samples": 40,
+              "direction_hits": 10,
+              "direction_hit_rate": 25.0,
+              "significant_move_hit_rate": 15.0,
+              "momentum_baseline_hit_rate": 45.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 12,
-                  "hits": 7
+                  "samples": 6,
+                  "hits": 0
                 },
                 "SELL": {
-                  "samples": 25,
+                  "samples": 34,
                   "hits": 10
                 }
               },
               "small_sample": true,
-              "first_origin": 1797571800,
-              "last_outcome": 1798182000,
+              "first_origin": 1797572700,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -45763,35 +45774,49 @@
       },
       "alignments": {
         "1": {
-          "bias": "WAIT",
-          "aligned": false,
-          "eligible": false,
-          "reason": "15m: Old / closed"
+          "bias": "SELL",
+          "aligned": true,
+          "eligible": true,
+          "strong": false,
+          "reason": "All 3 timeframes agree; low strength / sideways risk",
+          "minimum_signal": 22.218,
+          "minimum_gap": 3.343
         },
         "3": {
-          "bias": "WAIT",
-          "aligned": false,
-          "eligible": false,
-          "reason": "15m: Old / closed"
+          "bias": "SELL",
+          "aligned": true,
+          "eligible": true,
+          "strong": false,
+          "reason": "All 3 timeframes agree; low strength / sideways risk",
+          "minimum_signal": 26.108,
+          "minimum_gap": 0.432
         },
         "6": {
-          "bias": "WAIT",
+          "bias": "MIXED",
           "aligned": false,
           "eligible": false,
-          "reason": "15m: Old / closed"
+          "reason": "Timeframes disagree"
         },
         "12": {
-          "bias": "WAIT",
+          "bias": "MIXED",
           "aligned": false,
           "eligible": false,
-          "reason": "15m: Old / closed"
+          "reason": "Timeframes disagree"
         }
       },
       "full_alignment": {
-        "bias": "WAIT",
-        "aligned": false,
-        "eligible": false,
-        "reason": "15m: missing, stale or unavailable"
+        "bias": "SELL",
+        "aligned": true,
+        "eligible": true,
+        "agreement": 10,
+        "total": 12,
+        "buy_count": 2,
+        "sell_count": 10,
+        "tie_count": 0,
+        "minimum_agreement": 10,
+        "direction_leads_count": 0,
+        "low_strength": true,
+        "reason": "10/12 agree SELL; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
@@ -45799,21 +45824,14 @@
       "pair": "CAD/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:44Z",
+      "checked_at": "2026-12-25T08:15:06Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
-          "price": 112.33399963378906,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 112.79100036621094,
           "candles": [
-            {
-              "t": 1798131600,
-              "o": 112.84200286865234,
-              "h": 112.9000015258789,
-              "l": 112.82099914550781,
-              "c": 112.88200378417969
-            },
             {
               "t": 1798132500,
               "o": 112.88200378417969,
@@ -46226,58 +46244,65 @@
               "h": 112.83100128173828,
               "l": 112.14299774169922,
               "c": 112.33399963378906
+            },
+            {
+              "t": 1798185600,
+              "o": 112.33399963378906,
+              "h": 112.80699920654297,
+              "l": 112.33399963378906,
+              "c": 112.79100036621094
             }
           ],
           "forecasts": {
             "1": {
-              "up": 35.958,
-              "down": 21.699,
-              "sideways": 42.343,
-              "bias": "BUY",
-              "signal": 35.958,
-              "gap": 14.259,
+              "up": 18.717,
+              "down": 19.975,
+              "sideways": 61.309,
+              "bias": "SELL",
+              "signal": 19.975,
+              "gap": 1.258,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 112.334,
+              "price": 112.791,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 25.419,
-              "down": 23.568,
-              "sideways": 51.012,
-              "bias": "BUY",
-              "signal": 25.419,
-              "gap": 1.851,
+              "up": 22.256,
+              "down": 25.293,
+              "sideways": 52.452,
+              "bias": "SELL",
+              "signal": 25.293,
+              "gap": 3.037,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 112.334,
+              "price": 112.791,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 29.945,
-              "down": 17.434,
-              "sideways": 52.621,
+              "up": 25.945,
+              "down": 19.288,
+              "sideways": 54.767,
               "bias": "BUY",
-              "signal": 29.945,
-              "gap": 12.511,
+              "signal": 25.945,
+              "gap": 6.658,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 112.334,
+              "price": 112.791,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 23.163,
-              "down": 14.13,
-              "sideways": 62.707,
-              "bias": "BUY",
-              "signal": 23.163,
-              "gap": 9.033,
+              "up": 17.899,
+              "down": 19.583,
+              "sideways": 62.518,
+              "bias": "SELL",
+              "signal": 19.583,
+              "gap": 1.683,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 112.334,
+              "price": 112.791,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -46288,86 +46313,86 @@
               "direction_hits": 15,
               "direction_hit_rate": 37.5,
               "significant_move_hit_rate": 12.5,
-              "momentum_baseline_hit_rate": 45.0,
+              "momentum_baseline_hit_rate": 42.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 20,
-                  "hits": 7
+                  "samples": 21,
+                  "hits": 8
                 },
                 "SELL": {
-                  "samples": 20,
-                  "hits": 8
+                  "samples": 19,
+                  "hits": 7
                 }
               },
               "small_sample": true,
-              "first_origin": 1798148700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798149600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 23,
-              "direction_hit_rate": 57.5,
-              "significant_move_hit_rate": 27.5,
-              "momentum_baseline_hit_rate": 45.0,
+              "direction_hits": 18,
+              "direction_hit_rate": 45.0,
+              "significant_move_hit_rate": 22.5,
+              "momentum_baseline_hit_rate": 50.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 21,
-                  "hits": 12
+                  "samples": 27,
+                  "hits": 13
                 },
                 "SELL": {
-                  "samples": 19,
-                  "hits": 11
+                  "samples": 13,
+                  "hits": 5
                 }
               },
               "small_sample": true,
-              "first_origin": 1798076700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798077600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
               "samples": 40,
-              "direction_hits": 20,
-              "direction_hit_rate": 50.0,
-              "significant_move_hit_rate": 12.5,
-              "momentum_baseline_hit_rate": 45.0,
+              "direction_hits": 16,
+              "direction_hit_rate": 40.0,
+              "significant_move_hit_rate": 20.0,
+              "momentum_baseline_hit_rate": 47.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 28,
-                  "hits": 13
+                  "samples": 32,
+                  "hits": 12
                 },
                 "SELL": {
-                  "samples": 12,
-                  "hits": 7
+                  "samples": 8,
+                  "hits": 4
                 }
               },
               "small_sample": true,
-              "first_origin": 1797968700,
-              "last_outcome": 1798184700,
+              "first_origin": 1797969600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
               "samples": 40,
-              "direction_hits": 16,
-              "direction_hit_rate": 40.0,
-              "significant_move_hit_rate": 12.5,
-              "momentum_baseline_hit_rate": 40.0,
+              "direction_hits": 25,
+              "direction_hit_rate": 62.5,
+              "significant_move_hit_rate": 22.5,
+              "momentum_baseline_hit_rate": 55.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 29,
-                  "hits": 15
+                  "samples": 34,
+                  "hits": 22
                 },
                 "SELL": {
-                  "samples": 11,
-                  "hits": 1
+                  "samples": 6,
+                  "hits": 3
                 }
               },
               "small_sample": true,
-              "first_origin": 1797574500,
-              "last_outcome": 1798184700,
+              "first_origin": 1797575400,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -47520,22 +47545,16 @@
       },
       "alignments": {
         "1": {
-          "bias": "BUY",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "All 3 timeframes agree; low strength / sideways risk",
-          "minimum_signal": 31.188,
-          "minimum_gap": 9.027
+          "bias": "MIXED",
+          "aligned": false,
+          "eligible": false,
+          "reason": "Timeframes disagree"
         },
         "3": {
-          "bias": "BUY",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "All 3 timeframes agree; low strength / sideways risk",
-          "minimum_signal": 24.324,
-          "minimum_gap": 0.469
+          "bias": "MIXED",
+          "aligned": false,
+          "eligible": false,
+          "reason": "Timeframes disagree"
         },
         "6": {
           "bias": "MIXED",
@@ -47544,28 +47563,25 @@
           "reason": "Timeframes disagree"
         },
         "12": {
-          "bias": "BUY",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "All 3 timeframes agree; low strength / sideways risk",
-          "minimum_signal": 23.163,
-          "minimum_gap": 3.619
+          "bias": "MIXED",
+          "aligned": false,
+          "eligible": false,
+          "reason": "Timeframes disagree"
         }
       },
       "full_alignment": {
-        "bias": "BUY",
-        "aligned": true,
-        "eligible": true,
-        "agreement": 11,
+        "bias": "MIXED",
+        "aligned": false,
+        "eligible": false,
+        "agreement": 8,
         "total": 12,
-        "buy_count": 11,
-        "sell_count": 1,
+        "buy_count": 8,
+        "sell_count": 4,
         "tie_count": 0,
         "minimum_agreement": 10,
         "direction_leads_count": 0,
         "low_strength": true,
-        "reason": "11/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "8/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
@@ -47573,21 +47589,14 @@
       "pair": "CAD/CHF",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:45Z",
+      "checked_at": "2026-12-25T08:15:07Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
-          "price": 0.6003400087356567,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 0.6013000011444092,
           "candles": [
-            {
-              "t": 1798126200,
-              "o": 0.6020100116729736,
-              "h": 0.6020500063896179,
-              "l": 0.6008800268173218,
-              "c": 0.6015300154685974
-            },
             {
               "t": 1798127100,
               "o": 0.6015499830245972,
@@ -48000,58 +48009,65 @@
               "h": 0.6013000011444092,
               "l": 0.6003400087356567,
               "c": 0.6003400087356567
+            },
+            {
+              "t": 1798185600,
+              "o": 0.6003000140190125,
+              "h": 0.6014999747276306,
+              "l": 0.6003000140190125,
+              "c": 0.6013000011444092
             }
           ],
           "forecasts": {
             "1": {
-              "up": 14.725,
-              "down": 7.723,
-              "sideways": 77.552,
-              "bias": "BUY",
-              "signal": 14.725,
-              "gap": 7.002,
+              "up": 2.656,
+              "down": 6.009,
+              "sideways": 91.334,
+              "bias": "SELL",
+              "signal": 6.009,
+              "gap": 3.353,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.60034,
+              "price": 0.6013,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 11.072,
-              "down": 2.61,
-              "sideways": 86.318,
+              "up": 7.719,
+              "down": 6.058,
+              "sideways": 86.223,
               "bias": "BUY",
-              "signal": 11.072,
-              "gap": 8.463,
+              "signal": 7.719,
+              "gap": 1.661,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.60034,
+              "price": 0.6013,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 16.95,
-              "down": 4.804,
-              "sideways": 78.247,
+              "up": 3.023,
+              "down": 0.658,
+              "sideways": 96.32,
               "bias": "BUY",
-              "signal": 16.95,
-              "gap": 12.146,
+              "signal": 3.023,
+              "gap": 2.365,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.60034,
+              "price": 0.6013,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 6.022,
-              "down": 3.959,
-              "sideways": 90.019,
-              "bias": "BUY",
-              "signal": 6.022,
-              "gap": 2.063,
+              "up": 0.379,
+              "down": 4.339,
+              "sideways": 95.282,
+              "bias": "SELL",
+              "signal": 4.339,
+              "gap": 3.959,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 0.60034,
+              "price": 0.6013,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -48061,7 +48077,7 @@
               "samples": 40,
               "direction_hits": 17,
               "direction_hit_rate": 42.5,
-              "significant_move_hit_rate": 15.0,
+              "significant_move_hit_rate": 17.5,
               "momentum_baseline_hit_rate": 15.0,
               "by_direction": {
                 "BUY": {
@@ -48074,74 +48090,74 @@
                 }
               },
               "small_sample": true,
-              "first_origin": 1798143300,
-              "last_outcome": 1798184700,
+              "first_origin": 1798144200,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
-              "samples": 40,
+              "samples": 39,
               "direction_hits": 19,
-              "direction_hit_rate": 47.5,
-              "significant_move_hit_rate": 10.0,
-              "momentum_baseline_hit_rate": 32.5,
+              "direction_hit_rate": 48.7,
+              "significant_move_hit_rate": 7.7,
+              "momentum_baseline_hit_rate": 53.8,
               "by_direction": {
                 "BUY": {
-                  "samples": 16,
-                  "hits": 8
+                  "samples": 28,
+                  "hits": 12
                 },
                 "SELL": {
-                  "samples": 24,
-                  "hits": 11
+                  "samples": 11,
+                  "hits": 7
                 }
               },
               "small_sample": true,
-              "first_origin": 1798071300,
-              "last_outcome": 1798184700,
+              "first_origin": 1798072200,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
-              "samples": 33,
-              "direction_hits": 20,
-              "direction_hit_rate": 60.6,
-              "significant_move_hit_rate": 9.1,
-              "momentum_baseline_hit_rate": 45.5,
+              "samples": 40,
+              "direction_hits": 19,
+              "direction_hit_rate": 47.5,
+              "significant_move_hit_rate": 2.5,
+              "momentum_baseline_hit_rate": 42.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 13,
-                  "hits": 7
+                  "samples": 30,
+                  "hits": 13
                 },
                 "SELL": {
-                  "samples": 20,
-                  "hits": 13
+                  "samples": 10,
+                  "hits": 6
                 }
               },
               "small_sample": true,
-              "first_origin": 1797974100,
-              "last_outcome": 1798184700,
+              "first_origin": 1797964200,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
               "samples": 40,
-              "direction_hits": 24,
-              "direction_hit_rate": 60.0,
+              "direction_hits": 20,
+              "direction_hit_rate": 50.0,
               "significant_move_hit_rate": 2.5,
-              "momentum_baseline_hit_rate": 50.0,
+              "momentum_baseline_hit_rate": 45.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 3,
-                  "hits": 3
+                  "samples": 0,
+                  "hits": 0
                 },
                 "SELL": {
-                  "samples": 37,
-                  "hits": 21
+                  "samples": 40,
+                  "hits": 20
                 }
               },
               "small_sample": true,
-              "first_origin": 1797570000,
-              "last_outcome": 1798184700,
+              "first_origin": 1797570900,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -49322,15 +49338,15 @@
         "bias": "MIXED",
         "aligned": false,
         "eligible": false,
-        "agreement": 8,
+        "agreement": 6,
         "total": 12,
-        "buy_count": 8,
-        "sell_count": 4,
+        "buy_count": 6,
+        "sell_count": 6,
         "tie_count": 0,
         "minimum_agreement": 10,
         "direction_leads_count": 0,
         "low_strength": true,
-        "reason": "8/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "6/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     },
@@ -49338,21 +49354,14 @@
       "pair": "CHF/JPY",
       "ready": true,
       "status": "Updated",
-      "checked_at": "2026-12-25T08:08:46Z",
+      "checked_at": "2026-12-25T08:15:08Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798184700,
-          "candle_time": "2026-12-25T07:45:00Z",
-          "price": 186.718994140625,
+          "candle_epoch": 1798185600,
+          "candle_time": "2026-12-25T08:00:00Z",
+          "price": 187.69500732421875,
           "candles": [
-            {
-              "t": 1798131600,
-              "o": 187.6820068359375,
-              "h": 187.75599670410156,
-              "l": 187.63900756835938,
-              "c": 187.68600463867188
-            },
             {
               "t": 1798132500,
               "o": 187.68600463867188,
@@ -49765,58 +49774,65 @@
               "h": 187.74000549316406,
               "l": 186.31100463867188,
               "c": 186.718994140625
+            },
+            {
+              "t": 1798185600,
+              "o": 186.73300170898438,
+              "h": 187.7209930419922,
+              "l": 186.73300170898438,
+              "c": 187.69500732421875
             }
           ],
           "forecasts": {
             "1": {
-              "up": 35.905,
-              "down": 22.112,
-              "sideways": 41.983,
-              "bias": "BUY",
-              "signal": 35.905,
-              "gap": 13.793,
+              "up": 13.491,
+              "down": 20.398,
+              "sideways": 66.11,
+              "bias": "SELL",
+              "signal": 20.398,
+              "gap": 6.907,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 186.718994,
+              "price": 187.695007,
               "historical_samples": 1299,
               "nearest_analogs": 50
             },
             "3": {
-              "up": 39.117,
-              "down": 23.853,
-              "sideways": 37.029,
+              "up": 25.672,
+              "down": 18.618,
+              "sideways": 55.71,
               "bias": "BUY",
-              "signal": 39.117,
-              "gap": 15.264,
-              "direction_leads": true,
-              "top_outcome": "BUY",
-              "price": 186.718994,
+              "signal": 25.672,
+              "gap": 7.055,
+              "direction_leads": false,
+              "top_outcome": "SIDEWAYS",
+              "price": 187.695007,
               "historical_samples": 433,
               "nearest_analogs": 50
             },
             "6": {
-              "up": 31.58,
-              "down": 17.726,
-              "sideways": 50.694,
+              "up": 27.799,
+              "down": 17.799,
+              "sideways": 54.402,
               "bias": "BUY",
-              "signal": 31.58,
-              "gap": 13.854,
+              "signal": 27.799,
+              "gap": 10.0,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 186.718994,
+              "price": 187.695007,
               "historical_samples": 216,
               "nearest_analogs": 42
             },
             "12": {
-              "up": 20.152,
-              "down": 9.436,
-              "sideways": 70.413,
-              "bias": "BUY",
-              "signal": 20.152,
-              "gap": 10.716,
+              "up": 15.268,
+              "down": 22.594,
+              "sideways": 62.138,
+              "bias": "SELL",
+              "signal": 22.594,
+              "gap": 7.326,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
-              "price": 186.718994,
+              "price": 187.695007,
               "historical_samples": 108,
               "nearest_analogs": 30
             }
@@ -49827,86 +49843,86 @@
               "direction_hits": 19,
               "direction_hit_rate": 47.5,
               "significant_move_hit_rate": 25.0,
-              "momentum_baseline_hit_rate": 35.0,
+              "momentum_baseline_hit_rate": 32.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 32,
-                  "hits": 16
+                  "samples": 33,
+                  "hits": 17
                 },
                 "SELL": {
-                  "samples": 8,
-                  "hits": 3
+                  "samples": 7,
+                  "hits": 2
                 }
               },
               "small_sample": true,
-              "first_origin": 1798148700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798149600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "3": {
               "samples": 40,
-              "direction_hits": 18,
-              "direction_hit_rate": 45.0,
-              "significant_move_hit_rate": 15.0,
-              "momentum_baseline_hit_rate": 42.5,
+              "direction_hits": 17,
+              "direction_hit_rate": 42.5,
+              "significant_move_hit_rate": 25.0,
+              "momentum_baseline_hit_rate": 40.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 14,
-                  "hits": 7
+                  "samples": 24,
+                  "hits": 11
                 },
                 "SELL": {
-                  "samples": 26,
-                  "hits": 11
+                  "samples": 16,
+                  "hits": 6
                 }
               },
               "small_sample": true,
-              "first_origin": 1798076700,
-              "last_outcome": 1798184700,
+              "first_origin": 1798077600,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
-              "samples": 40,
-              "direction_hits": 24,
-              "direction_hit_rate": 60.0,
-              "significant_move_hit_rate": 27.5,
-              "momentum_baseline_hit_rate": 55.0,
+              "samples": 37,
+              "direction_hits": 17,
+              "direction_hit_rate": 45.9,
+              "significant_move_hit_rate": 21.6,
+              "momentum_baseline_hit_rate": 43.2,
               "by_direction": {
                 "BUY": {
-                  "samples": 22,
-                  "hits": 15
+                  "samples": 23,
+                  "hits": 12
                 },
                 "SELL": {
-                  "samples": 18,
-                  "hits": 9
+                  "samples": 14,
+                  "hits": 5
                 }
               },
               "small_sample": true,
-              "first_origin": 1797968700,
-              "last_outcome": 1798184700,
+              "first_origin": 1797975000,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
-              "samples": 37,
-              "direction_hits": 19,
-              "direction_hit_rate": 51.4,
-              "significant_move_hit_rate": 21.6,
-              "momentum_baseline_hit_rate": 32.4,
+              "samples": 40,
+              "direction_hits": 20,
+              "direction_hit_rate": 50.0,
+              "significant_move_hit_rate": 25.0,
+              "momentum_baseline_hit_rate": 35.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 11,
-                  "hits": 7
+                  "samples": 16,
+                  "hits": 9
                 },
                 "SELL": {
-                  "samples": 26,
-                  "hits": 12
+                  "samples": 24,
+                  "hits": 11
                 }
               },
               "small_sample": true,
-              "first_origin": 1797574500,
-              "last_outcome": 1798184700,
+              "first_origin": 1797575400,
+              "last_outcome": 1798185600,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -51059,13 +51075,10 @@
       },
       "alignments": {
         "1": {
-          "bias": "BUY",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "All 3 timeframes agree; low strength / sideways risk",
-          "minimum_signal": 24.253,
-          "minimum_gap": 5.674
+          "bias": "MIXED",
+          "aligned": false,
+          "eligible": false,
+          "reason": "Timeframes disagree"
         },
         "3": {
           "bias": "BUY",
@@ -51090,18 +51103,18 @@
         }
       },
       "full_alignment": {
-        "bias": "BUY",
-        "aligned": true,
-        "eligible": true,
-        "agreement": 10,
+        "bias": "MIXED",
+        "aligned": false,
+        "eligible": false,
+        "agreement": 8,
         "total": 12,
-        "buy_count": 10,
-        "sell_count": 2,
+        "buy_count": 8,
+        "sell_count": 4,
         "tie_count": 0,
         "minimum_agreement": 10,
-        "direction_leads_count": 1,
+        "direction_leads_count": 0,
         "low_strength": true,
-        "reason": "10/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
+        "reason": "8/12 agree BUY; 10/12 required. Sideways exceeds directional score in some forecasts."
       },
       "news_events": []
     }
