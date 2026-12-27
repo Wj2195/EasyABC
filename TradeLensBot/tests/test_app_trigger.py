@@ -14,11 +14,16 @@ except ImportError:
 from core import Journal
 from codex_bridge import CodexError
 from test_core import NOW, snapshot
+from test_five_minutes import minutes
+from minute_feed import MinuteUnavailable
 
 
 @unittest.skipIf(app is None, "tkinter unavailable on this platform")
 class AppTriggerTests(unittest.TestCase):
     def setUp(self):
+        fast = patch.object(app, "fetch_minutes", return_value=minutes())
+        self.feed = fast.start()
+        self.addCleanup(fast.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.home = Path(self.tmp.name)
         self.desk = app.App.__new__(app.App)
@@ -43,6 +48,8 @@ class AppTriggerTests(unittest.TestCase):
             ollama.assert_not_called()
             context = codex.call_args.args[0]["market_context"]
             self.assertEqual(len(context["timeframes"]["15m"]["candles"]), 60)
+            self.assertEqual(context["timeframes"]["1m"]["candles"], minutes())
+            self.assertEqual(self.feed.call_count, 2)
             self.assertTrue(Path(codex.call_args.kwargs["image_paths"][0]).is_file())
         records = self.desk.journal.records()
         self.assertEqual(len(records), 1)
@@ -111,3 +118,69 @@ class AppTriggerTests(unittest.TestCase):
             self.desk.work("", 85, False)
             codex.assert_not_called()
         self.assertEqual(self.desk.journal.records(), [])
+
+    def test_unavailable_1m_never_falls_back_to_15m(self):
+        self.feed.side_effect = MinuteUnavailable("no minute prices")
+        with patch.object(app.time, "time", return_value=NOW), patch.object(app, "fetch_snapshot", return_value=snapshot()), \
+             patch.object(app, "analyse_codex") as codex:
+            self.desk.work("", 85, False)
+            codex.assert_not_called()
+        self.assertFalse(self.desk.journal.records())
+        self.assertTrue(any("no minute prices" in line for key, line in self.desk.events.queue))
+
+    def test_quiet_minutes_block_even_before_ai(self):
+        self.feed.return_value = minutes(step=0)
+        with patch.object(app.time, "time", return_value=NOW), patch.object(app, "fetch_snapshot", return_value=snapshot()), \
+             patch.object(app, "analyse_codex") as codex:
+            self.desk.work("", 85, True)
+            codex.assert_not_called()
+        self.assertEqual(self.desk.journal.records()[0]["status"],"WAIT")
+        self.assertEqual(app.Accuracy(self.desk.journal).summary(1)[1]["observed"], 0)
+
+    def test_score_100_cannot_override_news_appearing_during_review(self):
+        latest = snapshot()
+        latest["news"]["events"] = [{"epoch": NOW+300, "pairs": ["EUR/USD"]}]
+        with patch.object(app, "HOME", self.home), patch.object(app.time, "time", return_value=NOW), \
+             patch.object(app, "fetch_snapshot", side_effect=[snapshot(), latest]), \
+             patch.object(app,"analyse",return_value={"decision":"PASS","score":100,"reason":"Fixture"}):
+            self.desk.work("local",85,True,"Ollama")
+        self.assertEqual(self.desk.journal.records()[0]["status"],"WAIT")
+        self.assertEqual(app.Accuracy(self.desk.journal).summary(1)[2]["observed"], 0)
+
+    def test_simulation_expires_and_direction_is_measured_separately(self):
+        with patch.object(app, "HOME", self.home), patch.object(app.time, "time", return_value=NOW), \
+             patch.object(app, "fetch_snapshot", return_value=snapshot()), \
+             patch.object(app, "analyse",return_value={"decision":"PASS","score":96,"reason":"Fixture"}):
+            self.desk.work("local",85,True,"Ollama")
+        row = self.desk.journal.records()[0]
+        self.assertEqual(row["status"], "SIMULATED")
+        price = row["data"]["levels"]["entry"]
+        bars = [{"t":NOW+60*i, "o":price,"h":price+.0002,"l":price-.0002, "c":price+.0002} for i in range(1,6)]
+        tracker = app.Accuracy(self.desk.journal)
+        tracker.settle(NOW+360,lambda *a,**k:bars)
+        row = self.desk.journal.records()[0]
+        self.assertEqual(row["status"], "TIME_LIMIT")
+        self.assertEqual(row["data"]["measurement"]["net_pips"],1)
+        self.assertEqual(tracker.summary(1)[2]["after_cost"],1)
+        self.assertFalse(self.desk.journal.has_open("EUR/USD"))
+
+    def test_missing_reconfirmation_blocks_pass(self):
+        self.feed.side_effect = [minutes(),MinuteUnavailable("no new quote")]
+        with patch.object(app, "HOME", self.home), patch.object(app.time, "time", return_value=NOW), \
+             patch.object(app, "fetch_snapshot", return_value=snapshot()), \
+             patch.object(app, "analyse",return_value={"decision":"PASS","score":100,"reason":"Fixture"}):
+            self.desk.work("local",85,True,"Ollama")
+        row = self.desk.journal.records()[0]
+        self.assertEqual(row["status"], "WAIT")
+        self.assertIn("no new quote",row["data"]["reason"])
+
+    def test_stopping_during_confirmation_never_creates_an_entry(self):
+        def changed(*args):
+            self.desk.cancel_analysis.set()
+            return minutes()
+        self.feed.side_effect = lambda pair: minutes() if self.feed.call_count == 1 else changed()
+        with patch.object(app, "HOME", self.home), patch.object(app.time, "time", return_value=NOW), \
+             patch.object(app, "fetch_snapshot", return_value=snapshot()), \
+             patch.object(app, "analyse",return_value={"decision":"PASS","score":100,"reason":"Fixture"}):
+            self.desk.work("local",85,True,"Ollama")
+        self.assertFalse(self.desk.journal.records())

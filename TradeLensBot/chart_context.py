@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from core import TF, epoch, finite, fresh, news_gate
+from minute_feed import recent_minutes
 
 
 def stamp(value):
@@ -53,6 +54,16 @@ def build_context(snapshot, signal, now):
                "time_semantics": "t is UTC candle-open epoch; candle close is t plus timeframe seconds",
                "indicator_method": "Last 60 closed bars only. EMA seeds with the first period SMA; RSI14 and ATR14 use Wilder smoothing. EMA50 is null below 50 bars. Indicators share the same data and are not independent confirmations.",
                "timeframes": {}}
+    if "short_term" in result:
+        minutes = recent_minutes(result.pop("minute_bars"), now)
+        last_close = minutes[-1]["t"] + 60
+        plan = result["short_term"]
+        if stamp(last_close) != plan["last_close_utc"] or minutes[-1]["c"] != plan["reference_close"]:
+            raise ValueError("Minute chart does not match review")
+        context["timeframes"]["1m"] = {"candles": minutes, "closed_at": stamp(last_close),
+            "seconds_since_last_close": now - last_close, "freshness_checked": True,
+            "indicators": indicators(minutes), "source": "Yahoo Finance FX 1m, may contain single-price samples"}
+        context["source"] = "Yahoo Finance 1m and TradeLens snapshot candles. No broker quotes."
     for tf, seconds in TF.items():
         frame = snapshot["rows"][signal["pair"]]["timeframes"][tf]
         if frame.get("status") != "Updated" or not fresh(frame.get("candle_epoch"), tf, now):
@@ -102,9 +113,10 @@ def render_chart(context_signal, destination):
     from matplotlib.patches import Rectangle
 
     context = context_signal["market_context"]
-    figure = Figure(figsize=(14, 11), dpi=120, facecolor="#0e1726")
+    panels = len(context["timeframes"])
+    figure = Figure(figsize=(14, 14 if panels == 4 else 11), dpi=120, facecolor="#0e1726")
     FigureCanvasAgg(figure)
-    axes = figure.subplots(3, 1)
+    axes = figure.subplots(panels, 1)
     for ax, (tf, frame) in zip(axes, context["timeframes"].items()):
         bars = frame["candles"]
         ax.set_facecolor("#152337")
@@ -117,7 +129,11 @@ def render_chart(context_signal, destination):
             else:
                 ax.hlines(bottom, i - .3, i + .3, color=color, linewidth=1)
         closes = [b["c"] for b in bars]
+        if tf == "1m" and sum(b["h"] == b["l"] for b in bars) >= len(bars) / 2:
+            ax.plot(closes, color="#bbd8f0", linewidth=0.9, label="Sampled close")
         for period, color in ((20, "#ffcc66"), (50, "#75aaff")):
+            if len(closes) < period:
+                continue
             ax.plot(ema_series(closes, period), color=color, linewidth=1.2, label="EMA " + str(period))
         points = sorted(set([0, len(bars)//4, len(bars)//2, 3*len(bars)//4, len(bars)-1]))
         ax.set_xticks(points, [datetime.fromtimestamp(bars[i]["t"], timezone.utc).strftime("%d %b %H:%M") for i in points])
@@ -133,7 +149,7 @@ def render_chart(context_signal, destination):
             spine.set_color("#40516a")
         ax.legend(loc="lower right", bbox_to_anchor=(1, 1.01), ncol=2, frameon=False, labelcolor="#c8d7ea", fontsize=8)
         ax.set_xlim(-1, len(bars))
-    figure.suptitle(context_signal["pair"] + " | " + context_signal["direction"] + " candidate | Snapshot candles",
+    figure.suptitle(context_signal["pair"] + " | " + context_signal["direction"] + (" candidate | Five-minute review" if panels == 4 else " candidate | Snapshot candles"),
                     color="white", fontsize=17, y=.982)
     figure.text(.06, .946, "Snapshot " + context_signal["snapshot_at"] + " | Prepared " + context["review_at"] + " | All chart times UTC",
                 color="#c8d7ea", fontsize=9)

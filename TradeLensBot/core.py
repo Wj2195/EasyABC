@@ -49,7 +49,7 @@ def fresh(start, tf, now):
 
 def read_json(url, payload=None, timeout=20, max_bytes=5_000_000):
     raw = json.dumps(payload, allow_nan=False).encode() if payload is not None else None
-    request = Request(url, data=raw, headers={"User-Agent": "TradeLensAI/0.3", "Cache-Control": "no-cache", "Content-Type": "application/json"})
+    request = Request(url, data=raw, headers={"User-Agent": "TradeLensAI/0.5", "Cache-Control": "no-cache", "Content-Type": "application/json"})
     with urlopen(request, timeout=timeout) as response:
         body = response.read(max_bytes + 1)
     if len(body) > max_bytes:
@@ -67,7 +67,7 @@ def fetch_snapshot():
             published = epoch(snapshot.get("updated_at"))
             snapshot["_feed_source"] = source
             available.append((published, snapshot))
-            if -60 <= time.time() - published <= 1800:
+            if 0 <= time.time() - published <= 600:
                 return snapshot
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             errors.append(str(exc))
@@ -81,6 +81,8 @@ def fetch_snapshot():
 
 def news_gate(snapshot, pair, now):
     news = snapshot.get("news", {})
+    if not isinstance(news, dict) or not isinstance(news.get("events"), list):
+        return False, "News coverage unavailable"
     try:
         age = now - epoch(news.get("checked_at"))
     except (ValueError, TypeError):
@@ -88,8 +90,12 @@ def news_gate(snapshot, pair, now):
     if news.get("usable") is not True or not -60 <= age <= 10800:
         return False, "News coverage stale or unavailable"
     for event in news.get("events", []):
-        when = event.get("epoch")
-        if finite(when) and pair in event.get("pairs", []) and -1800 <= when - now <= 3600:
+        if (not isinstance(event, dict) or not finite(event.get("epoch"))
+                or not isinstance(event.get("pairs"), list) or not event["pairs"]
+                or not all(isinstance(p, str) and p in PAIRS for p in event["pairs"])):
+            return False, "Invalid calendar event"
+        when = event["epoch"]
+        if pair in event["pairs"] and -1800 <= when - now <= 3600:
             return False, "Scheduled medium/high-impact event near this signal"
     return True, ""
 
@@ -172,6 +178,9 @@ def analyse(signal, model, request=read_json):
              "Use only supplied evidence; no tools, broker access or external actions. Return JSON matching this schema: "
              + json.dumps(SCHEMA) +
              ". PASS requires coherent evidence; otherwise WAIT. The score is a heuristic review score, never a win probability. "
+             "For short_term reviews judge only the next five minutes using the 1m candles, recent signed changes "
+             "and cost assumption. Treat longer forecasts as context. A large past range gives no direction. "
+             "Require a specific 1m reason to expect movement beyond costs, otherwise WAIT. "
              "Account for correlated forecasts, sideways-leading scores and small historical samples. Do not invent expert positions or quote prices."},
             {"role": "user", "content": json.dumps(signal, allow_nan=False)}
         ]}
@@ -280,6 +289,9 @@ class Journal:
                       for r in db.execute("SELECT * FROM events WHERE status=\'SIMULATED\'")]
         for item in active:
             data = item["data"]
+            if "short_term" in data:
+                # Five-minute entries use exact 1m windows in Accuracy.settle.
+                continue
             position = {**data["levels"], "direction": item["direction"]}
             bars = snapshot.get("rows", {}).get(item["pair"], {}).get("timeframes", {}).get("15m", {}).get("candles", [])
             bars = [b for b in bars if finite(b.get("t")) and b["t"] + 900 <= now]

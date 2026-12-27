@@ -1,149 +1,63 @@
-# Version 0.4: chart and candle review
+# TradeLens AI Desk 0.5 for Windows
 
-For every new eligible Codex CLI review, the app automatically creates a three-panel 15m / 1h / 1D candlestick chart from the snapshot's last 60 closed bars. It attaches that PNG using Codex CLI --image and sends the matching raw UTC OHLC candles, EMA20/50, Wilder RSI14 and ATR14, review clock, candle-close ages, and relevant calendar events with the configured news restriction window. Charts and indicators use the same underlying data; they are not independent evidence or live XM quotes. EMA50 is unavailable below 50 bars; a chart needs at least 20 valid closed bars per timeframe.
+This edition studies **five-minute price moves**. It uses your signed-in Codex CLI and public market data. Gold and other metals are excluded. XM is disconnected. The app never requests broker credentials or places real or demo orders.
 
-Use **View chart** after selecting a new review in the table. The exact chart and JSON review context are saved under `%LOCALAPPDATA%\TradeLensAI\review-context\<signal-id>`. The review and exported result include these paths and the chart SHA256. Existing historical rows are retained and do not gain charts retroactively. Newly changed eligible candle signals will receive chart reviews automatically.
+## Start on your PC
 
-Close the previous app, extract this ZIP, and open `dist/TradeLensAI.exe`. Leave provider as Codex CLI. Your existing Windows CLI login, settings, score threshold and journal are reused. Click Check connection, then Start monitoring. The connection test checks that CLI exec supports --image. The selected model must accept images; unsupported attachments/model errors pause monitoring and never silently fall back to a text-only review. A malformed or mismatched candle series blocks preparation. The app rechecks data freshness and news after Codex returns, so a chart does not override an expired signal.
+1. Close the previous version. Extract the whole ZIP and open `dist/TradeLensAI.exe`. The executable is unsigned.
+2. Leave **Codex CLI** selected, then click **Check connection**. A blank model uses the CLI default. If Windows cannot find the CLI, use **Browse** to select your installed codex.exe or npm codex.cmd. The selected model needs image support.
+3. Set **Assumed round-trip cost (pips)**. The default of 1 pip is an example applied to every pair. Replace it with your own estimate of the total spread, commissions and slippage expressed in pips. Set 0 for a gross-only comparison.
+4. Click **Start monitoring**. Leave the app open. **Check now** makes one check. **Stop** prevents new reviews and simulated entries. An active Codex process is cancelled. The next check can recover completed measurements if the candles are still available.
+5. Select a row for the reasons and timing. Use **View chart** for a saved Codex chart. **5m results** opens your local results for the selected cost. Reopen the panel to refresh it.
 
-The score remains a qualitative research rating, not a calibrated probability. No browser or XM screen is opened for analysis. No broker execution is connected. The optional Ollama provider keeps its existing text-only mode; this chart feature is for Codex CLI. Building from source now requires `pip install -r TradeLensBot/requirements.txt` before running tests or PyInstaller.
+Old settings and journal entries remain in `%LOCALAPPDATA%\TradeLensAI`. New five-minute measurements start empty. Earlier reviews are excluded. The paper checkbox is off at each startup. Measurement runs even with the checkbox off. The checkbox adds a separate simulated TP/SL observation while monitoring.
 
-## Version 0.3.1: Windows Codex discovery and feed fallback
+## How a signal is checked
 
-Detects Codex in standard npm, standalone installer and WinGet folders even when Explorer has an old PATH. A selected PowerShell shim uses its sibling codex.cmd through Node directly. Browse lets you select your installed CLI. If neither the app nor Get-Command codex can find it, install the Windows Codex CLI and sign in first; a browser ChatGPT session is not a local CLI installation.
+- The desktop polls TradeLens about once a minute. It recomputes the existing 10/12 direction vote across 15m, 1h and daily forecasts to identify candidates. Those forecasts are correlated and may favour sideways movement. They cannot measure a five-minute outcome. The website and Telegram schedule remain unchanged.
+- The desktop requires a scan no more than ten minutes old, the latest completed 15m candle, valid longer data, and usable calendar coverage. A listed event for the pair within the past 30 or next 60 minutes blocks the review. Calendar coverage may be incomplete.
+- The PC requests Yahoo Finance 1m FX prices for each new candidate. At least 20 consecutive completed minutes are required, with the most recent close at most 90 seconds old. Missing, off-grid, delayed or forming data cannot substitute for a valid minute. The provider is unofficial and may throttle requests. Forex minute bars can be single-price samples.
+- The activity filter requires three distinct closes in the last five minutes and a positive median high-low range across four consecutive five-minute blocks ending at the latest close. The median must be at least three times the cost assumption. This checks recent movement only. It does not predict the direction or guarantee an edge.
+- For up to three reviews per check, Codex receives a four-panel chart with a one-minute panel first, matching candles, trailing five-minute blocks, recent signed changes, EMA20/50, RSI14, ATR14 and news context. A positive signed move supports the proposed direction. EMA50 needs 50 bars. The other panels provide background. Ollama remains a text-only alternative and receives the one-minute prices.
+- A review requires both PASS and your chosen minimum score (default 85). A score of 100 still cannot guarantee accuracy. The program refreshes both feeds after a potential pass. New restricted news, a changed source signal, revised prices, missing confirmation, a review over 90 seconds or a price change of at least half the earlier median range forces WAIT.
+- One review is recorded per TradeLens signal ID. An unavailable minute feed is retried while the signal is current. Polling more often cannot make a stale upstream signal current.
 
-If the website feed is stale or unavailable, the app tries the same snapshot directly from the GitHub repository. This bypasses a failed Pages deployment, not freshness validation; a snapshot must contain genuinely fresh data before analysis. The log identifies the selected feed source.
+## Reading five-minute results
 
-## Version 0.3: visible diagnostics
+The reference starts at the next whole minute after the recorded decision. For example, a decision at 10:20:35 uses the open at 10:21 and the closing price at 10:26. This is a five-minute window with no partially observed minute. BUY uses close minus open. SELL uses open minus close. One pip is 0.01 on JPY-quoted pairs and 0.0001 otherwise.
 
-The activity panel now keeps space below the results table, includes scrolling and Copy details, and shows the Codex connection result. Failed checks display the actual error in the main status line.
+| Result | Interpretation |
+| --- | --- |
+| All measured candidates | Eligible observations with a valid minute history, including filter rejections and AI waits |
+| Activity filter | The subset admitted for AI review |
+| AI passed | The subset that also passed the score and final confirmation checks |
+| Direction correct | Signed price move strictly above zero divided by completed windows |
+| Above cost | Signed move strictly above your assumed round-trip cost divided by completed windows |
+| Mean net pips | Average signed move after the assumed cost, including losses |
+| Pending or missing | Excluded from both denominators. A missing candle is retried for up to 30 minutes after the window ends. |
 
-A snapshot older than 30 minutes shows Waiting for fresh TradeLens data, its publication time and age. Monitoring retries every 60 seconds; stale data never triggers Codex or simulated entries. A future timestamp asks you to check the PC clock. GitHub's scheduled scanner can be delayed for hours; this app cannot make that feed live by polling faster. A connected Codex CLI does not mean a fresh signal exists.
+The groups overlap. Rows with WAIT show hypothetical price changes for comparison only. They cannot count as AI passes. Data failures before a complete input window, missed scans, cancellations and failed AI calls are outside the comparison. Thresholds and providers are pooled at the chosen cost. Signal times can differ because AI review takes time. Related pairs, time clusters and small samples can distort rates. A positive hit rate can coexist with negative average pips.
 
-Close the previous executable before opening this version. Existing settings and the paper journal remain in %LOCALAPPDATA%\TradeLensAI. For a connection failure, click Check connection and then Copy details to share the error (do not send passwords).
+With simulated touches enabled, levels are fixed from the last confirmed one-minute close. TP is 1.5 times the median recent five-minute range away and SL is one range away. Only the five following full bars are checked. TP_TOUCHED, SL_TOUCHED, AMBIGUOUS (both within the same first hit candle), TIME_LIMIT and NO_DATA are separate from the direction test. The price path between samples is unknown. There are no fills, position sizes or account P&L.
 
-# TradeLens AI Desk 0.4 — Charts and Codex review
+## Privacy, storage and troubleshooting
 
-Independent desktop software which reads the existing public TradeLens snapshot,
-starts a separate Codex CLI review for eligible signals, notifies you inside the app,
-and optionally records simulated entries when all checks pass.
+The app contacts the TradeLens website, its GitHub feed as a fallback, and Yahoo Finance. Codex CLI uses the existing sign-in and sends market data and the chart for review. Account usage limits apply. The bridge starts a separate read-only, ephemeral CLI job with tools disabled. The CLI connection test checks installation, flags and login without calling the model. The optional Ollama provider requires an installed model at 127.0.0.1:11434.
 
-**XM execution is not connected. This version never signs in, submits real/demo
-broker orders, or accesses an XM password.** The user uses XM's own app; a supported
-XM execution interface/account platform has not yet been confirmed. This is a
-working research core, not a completed live XM auto-trader.
+- The `review-context` folder holds charts and JSON inputs. The `analysis-outbox` folder holds decisions with `execution_authorized` set to false. Later measurements are in `journal.sqlite` and the results panel.
+- If monitoring pauses, check the activity log, CLI sign-in, image support and plan limits. If the app says WAIT due to minute prices, check the PC clock and market hours. A feed outage or delayed prices can prevent any review.
+- Never share passwords, authentication files or tokens when reporting an error.
 
-## Windows app
+## Build and test from the repository root
 
-Download the TradeLensAI-Windows artifact from the successful **Build TradeLens AI Desk**
-GitHub Actions run for this branch. Unzip it, then run TradeLensAI.exe.
+Python 3.11+ with tkinter is required for development. The Windows executable includes the chart renderer.
 
-The executable is unsigned. You can inspect and build the source yourself instead.
-No broker credentials are requested. No real order-submission library is included.
-Codex CLI must already be installed and signed in on this Windows PC. No local model or
-Ollama installation is required for the Codex provider. Ollama models are installed
-separately only if you choose that optional provider.
+```powershell
+$env:PYTHONPATH = "TradeLensBot"
+python -m pip install -r TradeLensBot/requirements.txt
+python -m unittest discover -s TradeLensBot/tests -v
+python -m pip install "pyinstaller>=6,<7"
+python -m PyInstaller --noconfirm --clean --onefile --windowed --name TradeLensAI --paths TradeLensBot TradeLensBot/app.py
+```
 
-## Connect your installed, signed-in Codex CLI
-
-1. Unzip the Windows artifact and run TradeLensAI.exe on the same PC as Codex CLI.
-2. Leave **Analysis provider** set to **Codex CLI**.
-3. Leave **Model** blank to use Codex's built-in default, or select a supported model explicitly.
-4. Leave **Codex executable** blank for automatic discovery. If not found, enter the full path to
-   codex.exe or the npm codex.cmd installation entrypoint. Node is required for the npm installation.
-   A CLI installed only inside WSL is not automatically discovered by this native Windows build.
-5. Click **Check connection**. It checks the CLI version, required exec flags, and login status,
-   without running a paid model request or displaying authentication details.
-6. Click **Check now** to review up to three new eligible signals, or **Start monitoring** to watch
-   every 60 seconds while this PC and app remain running. Repeated signals on the same candles
-   are skipped using the existing journal.
-7. Read the review in the app. Results are also saved as JSON under
-   %LOCALAPPDATA%\TradeLensAI\analysis-outbox. Each file includes signal identity, pair, direction,
-   snapshot time, analysis completion time, provider, status, score/reason, and execution_authorized=false.
-
-**This triggers a new non-interactive Codex CLI job, not a prompt in an existing ChatGPT conversation.**
-Telegram forwarding and an OpenAI API key are not required when your CLI already uses a signed-in
-ChatGPT account. The bridge uses the CLI's existing authentication; plan limits and any billing
-associated with that login still apply. The app does not create an API account, sign you in,
-change credentials or promise unlimited/free model usage.
-
-Current Codex CLI support is required for --ignore-user-config, --ephemeral, --output-schema and
---output-last-message. Check connection explains if an update is needed. No permissive fallback
-is attempted for older CLIs. The app ignores user CLI tool configuration for the review, uses an
-empty temporary working directory, selects the read-only sandbox, disables shell/apps/browser/
-computer-use features and web search, and passes the signal through stdin with no command shell.
-It does not use approval/sandbox bypass flags. An explicit model field can override the built-in
-model default; other personal CLI configuration is intentionally not loaded. CLI authentication
-still uses its normal credential store.
-
-The expected result is a validated object containing decision (PASS or WAIT), score (0–100),
-and reason. PASS is an analysis label, not an order authorization. Missing, malformed, oversized,
-failed, cancelled or timed-out responses are rejected. A Codex error pauses monitoring rather
-than repeatedly consuming usage or silently falling back to another model. Restart after checking
-the CLI connection. Stop cancels an active Codex child process and its process group/tree.
-
-Optional **Ollama** support is retained. Install it from https://ollama.com/download/windows,
-download a local model appropriate for your PC, select Ollama in the provider field and choose
-an installed model. Ollama calls use its local http://127.0.0.1:11434 API. The model is not bundled.
-
-## Research behavior
-
-- Pulls TradeLens every 60 seconds while monitoring and the PC/app remain running.
-  It does not require Telegram. Your existing Telegram notifications are unaffected.
-- Analyses up to three new signals per cycle. Recomputes the 10/12 rule and checks
-  all twelve forecasts on fresh completed 15m/1h/daily candles.
-- Excludes Gold/XAU and all symbols outside TradeLens's forex allowlist.
-- A snapshot over 30 minutes old, missing/stale news coverage, or a listed release
-  within the next hour / previous half-hour prevents a simulated entry.
-- Rechecks freshness after the AI returns. The model's PASS and score must both
-  pass the configured threshold; malformed responses fail closed.
-- An AI score is a heuristic review score, not a probability of profit.
-- Simulated TP/SL use hourly Wilder ATR(14): TP 3 ATR / SL 1.5 ATR from the latest
-  completed 15m price. These are illustrative research levels, not expert orders.
-- Journal persists by signal/candle ID and suppresses repeated analysis of the
-  same signal. One simulated open position per pair. An AI failure can retry later.
-- TP/SL observations use completed candles beginning after the simulated entry.
-  If both levels occur in one candle, outcome is AMBIGUOUS, never assumed profitable.
-- No cash profit, lot sizing, margin, broker fills, spreads, commissions, slippage,
-  tick sequencing, or continuous price-path coverage is simulated. Gaps in the
-  scanner feed can miss outcomes. Results are not a strategy backtest/win rate.
-- Stop prevents new automatic simulated entries. Codex jobs are cancelled when Stop is pressed; a pending Ollama request may finish, but its
-  result is discarded after cancellation. Neither provider contacts a broker.
-
-Settings and SQLite journal are stored in %LOCALAPPDATA%\TradeLensAI, independently
-of the public website. The app needs internet for TradeLens, and Codex CLI sends review requests using its configured OpenAI authentication. Ollama is the optional local-model provider.
-XM integration needs a supported execution route; browser/mobile-app credentials
-alone do not establish one. Confirm the platform/server shown in XM account details
-or the official integration interface with XM before adding an order connector.
-
-## Run from source / build
-
-Python 3.11+ for Windows with tkinter:
-
-    python TradeLensBot/app.py
-
-Tests:
-
-    python -m unittest discover -s TradeLensBot/tests -v
-
-Set PYTHONPATH=TradeLensBot before running tests.
-
-Build from the repository root:
-
-    python -m pip install "pyinstaller>=6,<7"
-    python -m PyInstaller --noconfirm --clean --onefile --windowed --name TradeLensAI --paths TradeLensBot TradeLensBot/app.py
-
-## References
-
-- Codex non-interactive mode: https://developers.openai.com/codex/noninteractive
-- Codex CLI reference: https://developers.openai.com/codex/cli/reference
-
-- Ollama chat / structured output:
-  https://docs.ollama.com/api/chat
-  https://docs.ollama.com/capabilities/structured-outputs
-- Ollama Windows: https://docs.ollama.com/windows
-- XM's documented MT5 / Expert Advisor route: https://www.xm.com/mt5
-
-The XM connector is deliberately not assumed to work with the XM App.
-
-
+The offline suite uses fixture responses for Codex, Ollama and the minute feed. Passing software tests does not establish trading performance.
