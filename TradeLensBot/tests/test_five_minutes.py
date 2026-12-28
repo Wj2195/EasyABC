@@ -148,6 +148,26 @@ class ScreenTests(unittest.TestCase):
         fresh["rows"]["EUR/USD"]["timeframes"]["1d"]["price"] += .02
         self.assertIn("changed", recheck(data, fresh, sig, old, old, NOW, NOW+5, 1))
 
+    def test_intraday_ignores_excluded_daily_revisions_but_requires_same_hourly_data(self):
+        data = snapshot()
+        data["rows"]["EUR/USD"]["timeframes"]["1d"]["status"] = "Old / closed"
+        plan, recent = screen("EUR/USD", "BUY", minutes(), NOW, 1)
+        sig = {**candidates(data, NOW)[0], "short_term": plan, "minute_bars": recent}
+        updated = copy.deepcopy(data)
+        frames = updated["rows"]["EUR/USD"]["timeframes"]
+        frames["1d"]["price"] += .4
+        self.assertFalse(recheck(data, updated, sig, recent, recent, NOW, NOW+10, 1))
+        del frames["1d"]
+        self.assertFalse(recheck(data, updated, sig, recent, recent, NOW, NOW+10, 1))
+        frames["1h"]["candles"][-2]["h"] += .001
+        self.assertIn("changed", recheck(data, updated, sig, recent, recent, NOW, NOW+10, 1))
+        frames["1h"]["candles"][-1]["t"] -= 1
+        with self.assertRaises(MinuteUnavailable):
+            seed_reason(updated, sig, NOW)
+        with self.assertRaises(ValueError):
+            build_context(updated, sig, NOW)
+        self.assertIn("changed", recheck(data, snapshot(), sig, recent, recent, NOW, NOW+10, 1))
+
     def test_hold_starts_at_next_minute_and_always_requires_five_closed_minutes(self):
         plan = fix_window({}, NOW+59.9)
         start, end = plan["opens"], plan["closes"]

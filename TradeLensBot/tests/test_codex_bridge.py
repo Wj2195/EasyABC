@@ -33,6 +33,10 @@ if 'market_context' in signal:
     picture = pathlib.Path(args[args.index('--image')+1])
     assert picture.read_bytes().startswith(bytes([137,80,78,71,13,10,26,10]))
     assert len(signal['market_context']['timeframes']['15m']['candles']) == 60
+if signal.get('scope') == 'intraday':
+    assert '1d' not in signal['forecasts'] and 'OLD_DAILY_MARKER' not in prompt
+    assert set(signal['market_context']['timeframes']) == {'1m', '15m', '1h'}
+    assert signal['short_term']['minutes'] == 5
 if 'SLOW_FIXTURE' in prompt:
     time.sleep(10)
 if 'NONZERO_FIXTURE' in prompt:
@@ -73,6 +77,20 @@ class CodexBridgeTests(unittest.TestCase):
         enriched, evidence = prepare_review(snapshot(), self.signal, NOW, self.tmp.name)
         result = bridge.analyse_codex(enriched, image_paths=[evidence["chart"]])
         self.assertEqual(result["score"], 42)
+
+    def test_five_minute_payload_omits_stale_daily_context_in_both_chart_and_prompt(self):
+        from chart_context import prepare_review
+        from short_term import screen
+        from test_five_minutes import minutes
+        data = snapshot()
+        data["rows"]["EUR/USD"]["timeframes"]["1d"].update(
+            status="Old / closed", validation={"stale": "OLD_DAILY_MARKER"})
+        signal = candidates(data, NOW)[0]
+        plan, recent = screen(signal["pair"], signal["direction"], minutes(), NOW, 1)
+        enriched, evidence = prepare_review(data, {**signal, "short_term": plan, "minute_bars": recent},
+                                            NOW, self.tmp.name)
+        result = bridge.analyse_codex(enriched, image_paths=[evidence["chart"]])
+        self.assertEqual(result["decision"], "WAIT")
 
     def test_chart_context_without_image_or_with_bad_image_never_launches(self):
         with patch.object(bridge.subprocess, "Popen") as launch:

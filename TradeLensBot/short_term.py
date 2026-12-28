@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import math
 from statistics import median
 
-from core import TF, epoch, finite, news_gate, paper_outcome
+from core import INTRADAY, active_timeframes, epoch, finite, intraday_reference, latest_interval, news_gate, paper_outcome
 from minute_feed import MINUTE, MinuteUnavailable, recent_minutes, valid_bar
 
 MINUTES = 5
@@ -27,17 +27,19 @@ def check_cost(cost):
 
 
 def seed_reason(snapshot, signal, now):
-    """The original 10/12 rule is just a watchlist. Require a current 15m reference."""
-    f = snapshot["rows"][signal["pair"]]["timeframes"]["15m"]
-    bars = f.get("candles", [])
-    close = f["candle_epoch"] + 900
-    if not (0 <= now - epoch(snapshot["updated_at"]) <= 600
-            and close <= epoch(snapshot["updated_at"]) and 0 <= now - close < 900):
-        return "Need a scan within 10 minutes and the latest closed 15m candle"
-    if (not isinstance(bars, list) or not bars or not valid_bar(bars[-1])
-            or bars[-1]["t"] != f["candle_epoch"] or close % 900 != 0
-            or not finite(f.get("price")) or f["price"] != bars[-1]["c"]):
-        raise MinuteUnavailable("Invalid or mismatched 15m reference candle")
+    """Revalidate the same evidence before requesting minutes and before review."""
+    published = epoch(snapshot["updated_at"])
+    if not 0 <= now - published <= 600:
+        return "Need a scan within 10 minutes"
+    frames = snapshot["rows"][signal["pair"]]["timeframes"]
+    for tf in INTRADAY:
+        problem = intraday_reference(frames.get(tf), tf, published, now)
+        if problem:
+            if not latest_interval(frames.get(tf), tf, published, now):
+                return problem
+            raise MinuteUnavailable(problem)
+    if set(signal["forecasts"]) != set(active_timeframes(frames, now)):
+        return "TradeLens coverage changed before review"
     return news_gate(snapshot, signal["pair"], now)[1]
 
 
@@ -78,8 +80,11 @@ def recheck(first, latest, signal, previous_bars, latest_bars, began, now, cost)
         return "Five-minute review expired before confirmation"
     if epoch(latest["updated_at"]) < epoch(first["updated_at"]):
         return "Confirmation snapshot went backwards"
-    for tf in TF:
-        old, new = [s["rows"][pair]["timeframes"][tf] for s in (first, latest)]
+    frames = latest.get("rows", {}).get(pair, {}).get("timeframes", {})
+    if set(signal["forecasts"]) != set(active_timeframes(frames, now)):
+        return "TradeLens coverage changed during review"
+    for tf in signal["forecasts"]:
+        old, new = first["rows"][pair]["timeframes"][tf], frames.get(tf) or {}
         if any(old.get(k) != new.get(k) for k in ("candle_epoch", "price", "candles", "forecasts", "validation")):
             return "TradeLens data changed during review"
     reason = seed_reason(latest, signal, now)

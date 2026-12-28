@@ -184,3 +184,48 @@ class AppTriggerTests(unittest.TestCase):
              patch.object(app, "analyse",return_value={"decision":"PASS","score":100,"reason":"Fixture"}):
             self.desk.work("local",85,True,"Ollama")
         self.assertFalse(self.desk.journal.records())
+
+    def test_intraday_review_rechecks_without_daily_data_and_exports_scope(self):
+        data = snapshot()
+        frames = data["rows"]["EUR/USD"]["timeframes"]
+        del frames["1d"]
+        frames["15m"]["forecasts"]["12"].update(bias="SELL", up=20, down=60)
+        with patch.object(app, "HOME", self.home), patch.object(app.time, "time", return_value=NOW), \
+             patch.object(app, "fetch_snapshot", return_value=data), \
+             patch.object(app, "analyse_codex", return_value={"decision":"PASS","score":88,"reason":"Fixture"}) as codex:
+            self.desk.work("", 85, False)
+            self.desk.work("", 85, False)
+        self.assertEqual(codex.call_count, 1)
+        self.assertEqual(self.feed.call_count, 2)
+        signal = codex.call_args.args[0]
+        self.assertEqual(list(signal["market_context"]["timeframes"]), ["1m", "15m", "1h"])
+        self.assertEqual(list(signal["forecasts"]), ["15m", "1h"])
+        self.assertTrue(any("7/8" in line and "daily excluded" in line for _, line in self.desk.events.queue))
+        saved = json.loads(next((self.home / "analysis-outbox").glob("*.json")).read_text())
+        self.assertEqual(saved["status"], "READY")
+        self.assertEqual(saved["analysis"]["watchlist"],
+                         {"scope": "intraday", "agreement": 7, "total": 8, "minimum_agreement": 7})
+        self.assertFalse(saved["execution_authorized"])
+
+    def test_intraday_still_blocks_news_and_quiet_minutes(self):
+        data = snapshot()
+        data["rows"]["EUR/USD"]["timeframes"]["1d"]["status"] = "Old / closed"
+        data["news"]["events"] = [{"epoch": NOW+180, "pairs": ["EUR/USD"]}]
+        with patch.object(app.time, "time", return_value=NOW), patch.object(app, "fetch_snapshot", return_value=data), \
+             patch.object(app, "analyse_codex") as codex:
+            self.desk.work("", 85, False)
+            self.feed.assert_not_called()
+            data["news"]["events"] = []
+            self.feed.return_value = minutes(step=0)
+            self.desk.work("", 85, False)
+            codex.assert_not_called()
+        self.assertEqual(self.desk.journal.records()[0]["status"], "WAIT")
+
+    def test_restored_daily_data_requires_new_review(self):
+        data = snapshot()
+        del data["rows"]["EUR/USD"]["timeframes"]["1d"]
+        with patch.object(app, "HOME", self.home), patch.object(app.time, "time", return_value=NOW), \
+             patch.object(app, "fetch_snapshot", side_effect=[data, snapshot()]), \
+             patch.object(app, "analyse", return_value={"decision":"PASS","score":100,"reason":"Fixture"}):
+            self.desk.work("local", 85, True, "Ollama")
+        self.assertEqual(self.desk.journal.records()[0]["status"], "WAIT")

@@ -40,14 +40,61 @@ class CoreTests(unittest.TestCase):
         for pair in ("XAU/USD", "GOLD", "XAUUSD.m", "BTC/USD"):
             self.assertEqual(candidates(snapshot(pair), NOW), [])
 
-    def test_stale_snapshot_candles_and_daily_lag_are_blocked(self):
+    def test_stale_snapshot_and_stale_intraday_candles_are_blocked(self):
         data = snapshot()
         with self.assertRaises(ValueError):
             candidates(data, NOW+1801)
-        for tf in ("15m", "1h", "1d"):
+        for tf in ("15m", "1h"):
             old = copy.deepcopy(data)
             old["rows"]["EUR/USD"]["timeframes"][tf]["candle_epoch"] -= 86400 * 5
             self.assertEqual(candidates(old, NOW), [])
+
+    def test_missing_and_old_daily_frames_are_excluded_without_changing_intraday_id(self):
+        data = snapshot()
+        full = candidates(data, NOW)[0]
+        frames = data["rows"]["EUR/USD"]["timeframes"]
+        frames["1d"]["candle_epoch"] -= 5 * 86400
+        signal = candidates(data, NOW)[0]
+        self.assertEqual((signal["scope"], signal["total"], signal["minimum_agreement"]), ("intraday", 8, 7))
+        self.assertEqual(list(signal["forecasts"]), ["15m", "1h"])
+        self.assertNotEqual(signal["id"], full["id"])
+        del frames["1d"]
+        self.assertEqual(candidates(data, NOW+30)[0]["id"], signal["id"])
+        frames["1d"] = {"status": "Unavailable"}
+        self.assertEqual(candidates(data, NOW)[0]["id"], signal["id"])
+
+    def test_seven_of_eight_with_ties_and_opposing_daily(self):
+        data = snapshot()
+        frames = data["rows"]["EUR/USD"]["timeframes"]
+        for fc in frames["1d"]["forecasts"].values():
+            fc.update(bias="SELL", up=20, down=60)
+        self.assertEqual(candidates(data, NOW), [])
+        frames["1d"]["status"] = "Old / closed"
+        votes = frames["1h"]["forecasts"]
+        votes["1"].update(bias="TIE", up=40, down=40)
+        self.assertEqual(candidates(data, NOW)[0]["agreement"], 7)
+        votes["3"].update(bias="SELL", up=20, down=60)
+        self.assertEqual(candidates(data, NOW), [])
+        del votes["3"]
+        self.assertEqual(candidates(data, NOW), [])
+
+    def test_intraday_requires_valid_latest_hourly_and_quarter_hour_data(self):
+        for tf, step in (("1h", 3600), ("15m", 900)):
+            for offset in (-step, -1, 1, step):
+                data = snapshot()
+                frames = data["rows"]["EUR/USD"]["timeframes"]
+                del frames["1d"]
+                f = frames[tf]
+                f["candle_epoch"] += offset
+                f["candles"][-1]["t"] += offset
+                self.assertEqual(candidates(data, NOW), [])
+            for change in ({"l": 0}, {"h": 1.0}, {"t": NOW}, {"c": 1.101}, {"o": float("inf")}):
+                data = snapshot()
+                data["rows"]["EUR/USD"]["timeframes"][tf]["candles"][-1].update(change)
+                self.assertEqual(candidates(data, NOW), [])
+        data = snapshot()
+        data["updated_at"] = stamp(NOW-10)
+        self.assertEqual(candidates(data, NOW), [])
 
     def test_inconsistent_probabilities_or_bias_fail_closed(self):
         for change in ({"up": 500}, {"bias": "SELL"}, {"up": float("nan")}):
@@ -59,7 +106,11 @@ class CoreTests(unittest.TestCase):
         data = snapshot()
         first = candidates(data, NOW)[0]["id"]
         self.assertEqual(first, candidates(data, NOW+60)[0]["id"])
-        data["rows"]["EUR/USD"]["timeframes"]["15m"]["candle_epoch"] += 900
+        frame = data["rows"]["EUR/USD"]["timeframes"]["15m"]
+        frame["candle_epoch"] += 900
+        frame["candles"][-1]["t"] += 900
+        frame["candle_time"] = stamp(NOW)
+        data["updated_at"] = stamp(NOW+900)
         self.assertNotEqual(first, candidates(data, NOW+900)[0]["id"])
 
     def test_unknown_news_and_nearby_releases_block_paper_entry(self):
@@ -151,6 +202,20 @@ class FeedFallbackTests(unittest.TestCase):
         self.assertEqual(actual["updated_at"], fresh["updated_at"])
         self.assertEqual(actual["_feed_source"], "repository fallback")
         self.assertEqual(read.call_args_list[1].args[0], core.RAW_FEED)
+
+    def test_pages_from_previous_interval_checks_for_newly_closed_candle(self):
+        import core
+        from unittest.mock import patch
+        stale = snapshot()
+        stale["updated_at"] = stamp(NOW-60)
+        for tf, seconds in (("15m", 900), ("1h", 3600)):
+            frame = stale["rows"]["EUR/USD"]["timeframes"][tf]
+            frame["candle_epoch"] -= seconds
+            frame["candles"][-1]["t"] -= seconds
+        with patch.object(core, "read_json", side_effect=[stale, snapshot()]), patch.object(core.time, "time", return_value=NOW):
+            result = core.fetch_snapshot()
+            self.assertEqual(result["_feed_source"], "repository fallback")
+            self.assertTrue(candidates(result, NOW))
 
     def test_fresh_pages_does_not_request_fallback(self):
         import core

@@ -1,4 +1,4 @@
-# TradeLens AI Desk 0.5 for Windows
+# TradeLens AI Desk 0.5.1 for Windows
 
 This edition studies **five-minute price moves**. It uses your signed-in Codex CLI and public market data. Gold and other metals are excluded. XM is disconnected. The app never requests broker credentials or places real or demo orders.
 
@@ -10,16 +10,17 @@ This edition studies **five-minute price moves**. It uses your signed-in Codex C
 4. Click **Start monitoring**. Leave the app open. **Check now** makes one check. **Stop** prevents new reviews and simulated entries. An active Codex process is cancelled. The next check can recover completed measurements if the candles are still available.
 5. Select a row for the reasons and timing. Use **View chart** for a saved Codex chart. **5m results** opens your local results for the selected cost. Reopen the panel to refresh it.
 
-Old settings and journal entries remain in `%LOCALAPPDATA%\TradeLensAI`. New five-minute measurements start empty. Earlier reviews are excluded. The paper checkbox is off at each startup. Measurement runs even with the checkbox off. The checkbox adds a separate simulated TP/SL observation while monitoring.
+Old settings and journal entries remain in `%LOCALAPPDATA%\TradeLensAI`. Five-minute results from v0.5 remain available. Earlier reviews without one-minute measurements are excluded. The paper checkbox is off at each startup. Measurement runs even with the checkbox off. The checkbox adds a separate simulated TP/SL observation while monitoring.
 
 ## How a signal is checked
 
-- The desktop polls TradeLens about once a minute. It recomputes the existing 10/12 direction vote across 15m, 1h and daily forecasts to identify candidates. Those forecasts are correlated and may favour sideways movement. They cannot measure a five-minute outcome. The website and Telegram schedule remain unchanged.
-- The desktop requires a scan no more than ten minutes old, the latest completed 15m candle, valid longer data, and usable calendar coverage. A listed event for the pair within the past 30 or next 60 minutes blocks the review. Calendar coverage may be incomplete.
+- The desktop polls TradeLens about once a minute. When all three timeframes are current, 10 of 12 forecasts must agree. If the daily candle is missing or stale, at least 7 of 8 across the latest completed 15m and 1h candles must agree. All four horizons per active timeframe are required. A current daily candle always counts, including when its forecasts oppose the intraday direction.
+- The activity log distinguishes full and intraday candidates. Telegram uses the same watchlist rule and its own delivery schedule. A Telegram alert can arrive even when the desktop records WAIT. The next steps run on your PC.
+- Both modes require a scan no more than ten minutes old, matching recent 15m and 1h closes and usable calendar coverage. A listed event for the pair within the past 30 or next 60 minutes blocks the review. Calendar coverage may be incomplete.
 - The PC requests Yahoo Finance 1m FX prices for each new candidate. At least 20 consecutive completed minutes are required, with the most recent close at most 90 seconds old. Missing, off-grid, delayed or forming data cannot substitute for a valid minute. The provider is unofficial and may throttle requests. Forex minute bars can be single-price samples.
 - The activity filter requires three distinct closes in the last five minutes and a positive median high-low range across four consecutive five-minute blocks ending at the latest close. The median must be at least three times the cost assumption. This checks recent movement only. It does not predict the direction or guarantee an edge.
-- For up to three reviews per check, Codex receives a four-panel chart with a one-minute panel first, matching candles, trailing five-minute blocks, recent signed changes, EMA20/50, RSI14, ATR14 and news context. A positive signed move supports the proposed direction. EMA50 needs 50 bars. The other panels provide background. Ollama remains a text-only alternative and receives the one-minute prices.
-- A review requires both PASS and your chosen minimum score (default 85). A score of 100 still cannot guarantee accuracy. The program refreshes both feeds after a potential pass. New restricted news, a changed source signal, revised prices, missing confirmation, a review over 90 seconds or a price change of at least half the earlier median range forces WAIT.
+- For up to three reviews per check, Codex receives a chart showing 1m, 15m and 1h, plus daily only when current. The review includes matching candles, trailing five-minute blocks, recent signed changes, EMA20/50, RSI14, ATR14 and news context. A positive signed move supports the proposed direction. EMA50 needs 50 bars. The other panels provide background. Ollama remains a text-only alternative and receives the one-minute prices.
+- A review requires both PASS and your chosen minimum score (default 85). A score of 100 still cannot guarantee accuracy. The program refreshes both feeds after a potential pass. New restricted news, a changed source signal or timeframe set, revised prices, missing confirmation, a review over 90 seconds or a price change of at least half the earlier median range forces WAIT.
 - One review is recorded per TradeLens signal ID. An unavailable minute feed is retried while the signal is current. Polling more often cannot make a stale upstream signal current.
 
 ## Reading five-minute results
@@ -36,7 +37,7 @@ The reference starts at the next whole minute after the recorded decision. For e
 | Mean net pips | Average signed move after the assumed cost, including losses |
 | Pending or missing | Excluded from both denominators. A missing candle is retried for up to 30 minutes after the window ends. |
 
-The groups overlap. Rows with WAIT show hypothetical price changes for comparison only. They cannot count as AI passes. Data failures before a complete input window, missed scans, cancellations and failed AI calls are outside the comparison. Thresholds and providers are pooled at the chosen cost. Signal times can differ because AI review takes time. Related pairs, time clusters and small samples can distort rates. A positive hit rate can coexist with negative average pips.
+The groups overlap. Rows with WAIT show hypothetical price changes for comparison only. They cannot count as AI passes. Data failures before a complete input window, missed scans, cancellations and failed AI calls are outside the comparison. Full and intraday candidates, thresholds and providers are pooled at the chosen cost. Signal times can differ because AI review takes time. Related pairs, time clusters and small samples can distort rates. A positive hit rate can coexist with negative average pips.
 
 With simulated touches enabled, levels are fixed from the last confirmed one-minute close. TP is 1.5 times the median recent five-minute range away and SL is one range away. Only the five following full bars are checked. TP_TOUCHED, SL_TOUCHED, AMBIGUOUS (both within the same first hit candle), TIME_LIMIT and NO_DATA are separate from the direction test. The price path between samples is unknown. There are no fills, position sizes or account P&L.
 

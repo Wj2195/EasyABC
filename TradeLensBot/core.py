@@ -13,6 +13,8 @@ FEED = "https://wj2195.github.io/EasyABC/TradeLens/data/snapshot.json"
 RAW_FEED = "https://raw.githubusercontent.com/Wj2195/EasyABC/main/TradeLens/data/snapshot.json"
 PAIRS = set("EUR/USD GBP/USD AUD/USD NZD/USD USD/JPY USD/CHF USD/CAD EUR/GBP EUR/JPY EUR/CHF EUR/AUD EUR/CAD EUR/NZD GBP/JPY GBP/CHF GBP/AUD GBP/CAD GBP/NZD AUD/JPY AUD/CHF AUD/CAD AUD/NZD NZD/JPY NZD/CHF NZD/CAD CAD/JPY CAD/CHF CHF/JPY".split())
 TF = {"15m": 900, "1h": 3600, "1d": 86400}
+INTRADAY = ("15m", "1h")
+FULL = tuple(TF)
 SCHEMA = {"type": "object", "additionalProperties": False,
           "properties": {"decision": {"type": "string", "enum": ["PASS", "WAIT"]},
                          "score": {"type": "number", "minimum": 0, "maximum": 100},
@@ -49,7 +51,7 @@ def fresh(start, tf, now):
 
 def read_json(url, payload=None, timeout=20, max_bytes=5_000_000):
     raw = json.dumps(payload, allow_nan=False).encode() if payload is not None else None
-    request = Request(url, data=raw, headers={"User-Agent": "TradeLensAI/0.5", "Cache-Control": "no-cache", "Content-Type": "application/json"})
+    request = Request(url, data=raw, headers={"User-Agent": "TradeLensAI/0.5.1", "Cache-Control": "no-cache", "Content-Type": "application/json"})
     with urlopen(request, timeout=timeout) as response:
         body = response.read(max_bytes + 1)
     if len(body) > max_bytes:
@@ -67,7 +69,11 @@ def fetch_snapshot():
             published = epoch(snapshot.get("updated_at"))
             snapshot["_feed_source"] = source
             available.append((published, snapshot))
-            if 0 <= time.time() - published <= 600:
+            now = time.time()
+            # A recent Pages copy may precede the latest 15m or hourly close.
+            if (0 <= now - published <= 600 and any(
+                    all(not intraday_reference(r.get("timeframes", {}).get(tf), tf, published, now)
+                        for tf in INTRADAY) for r in snapshot.get("rows", {}).values())):
                 return snapshot
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             errors.append(str(exc))
@@ -104,8 +110,40 @@ class SnapshotNotReady(ValueError):
     """The feed is valid JSON but too old (or ahead of the PC clock)."""
 
 
+def active_timeframes(frames, now):
+    """Only an unavailable or expired daily frame can remove daily votes."""
+    daily = frames.get("1d") or {}
+    if daily.get("status") == "Updated" and fresh(daily.get("candle_epoch"), "1d", now):
+        return FULL
+    return INTRADAY
+
+
+def latest_interval(frame, tf, published, now):
+    """Check the latest completed interval both at publication and review time."""
+    step = TF[tf]
+    start = (int(now // step) - 1) * step
+    return (isinstance(frame, dict) and frame.get("status") == "Updated"
+            and frame.get("candle_epoch") == start and start + step <= published < start + 2 * step)
+
+
+def intraday_reference(frame, tf, published, now):
+    """Check a real matching candle with positive prices and consistent OHLC."""
+    if not latest_interval(frame, tf, published, now):
+        return "Waiting for the latest completed " + tf + " candle"
+    start = frame["candle_epoch"]
+    bars = frame.get("candles")
+    bar = bars[-1] if isinstance(bars, list) and bars else None
+    if (not isinstance(bar, dict) or bar.get("t") != start or not finite(frame.get("price"))
+            or frame["price"] != bar.get("c")
+            or not all(finite(bar.get(k)) and bar[k] > 0 for k in ("o", "h", "l", "c"))
+            or not bar["l"] <= min(bar["o"], bar["c"]) <= max(bar["o"], bar["c"]) <= bar["h"]):
+        return "Invalid or mismatched " + tf + " reference candle"
+    return ""
+
+
 def candidates(snapshot, now):
-    age = now - epoch(snapshot.get("updated_at"))
+    published = epoch(snapshot.get("updated_at"))
+    age = now - published
     if not -60 <= age <= 1800:
         when = datetime.fromtimestamp(epoch(snapshot["updated_at"]), timezone.utc).astimezone().strftime("%d %b %H:%M %Z")
         if age < -60:
@@ -116,17 +154,21 @@ def candidates(snapshot, now):
         if pair not in PAIRS:
             continue
         frames = row.get("timeframes", {})
+        if any(intraday_reference(frames.get(tf), tf, published, now) for tf in INTRADAY):
+            continue
+        active = active_timeframes(frames, now)
+        minimum = 7 if active == INTRADAY else 10
         votes, model_data = [], {}
         valid = True
-        for tf in TF:
-            frame = frames.get(tf, {})
-            if frame.get("status") != "Updated" or not fresh(frame.get("candle_epoch"), tf, now):
+        for tf in active:
+            frame = frames[tf]
+            fcs = frame.get("forecasts")
+            if not isinstance(fcs, dict):
                 valid = False
                 break
-            fcs = frame.get("forecasts", {})
             for horizon in ("1", "3", "6", "12"):
                 fc = fcs.get(horizon, {})
-                if fc.get("bias") not in ("BUY", "SELL", "TIE") or not all(
+                if not isinstance(fc, dict) or fc.get("bias") not in ("BUY", "SELL", "TIE") or not all(
                     finite(fc.get(k)) and 0 <= fc[k] <= 100 for k in ("up", "down", "sideways")
                 ) or abs(sum(fc[k] for k in ("up", "down", "sideways")) - 100) > .01:
                     valid = False
@@ -140,20 +182,22 @@ def candidates(snapshot, now):
                 break
             model_data[tf] = {"candle_time": frame.get("candle_time"), "forecasts": fcs,
                               "validation": frame.get("validation", {})}
-        if not valid or len(votes) != 12:
+        if not valid or len(votes) != 4 * len(active):
             continue
         direction = "BUY" if votes.count("BUY") >= votes.count("SELL") else "SELL"
         agreement = votes.count(direction)
-        if agreement < 10:
+        if agreement < minimum:
             continue
-        identity = [pair, direction, [frames[t]["candle_epoch"] for t in TF]]
+        identity = [pair, direction, [frames[t]["candle_epoch"] for t in active]]
         signal_id = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
         allowed, reason = news_gate(snapshot, pair, now)
         output.append({"id": signal_id, "pair": pair, "direction": direction,
-                       "agreement": agreement, "forecasts": model_data,
+                       "scope": "intraday" if active == INTRADAY else "full",
+                       "agreement": agreement, "total": len(votes), "minimum_agreement": minimum,
+                       "forecasts": model_data,
                        "news_clear": allowed, "news_reason": reason,
                        "snapshot_at": snapshot["updated_at"]})
-    return sorted(output, key=lambda x: (-x["agreement"], x["pair"]))
+    return sorted(output, key=lambda x: (-x["agreement"] / x["total"], x["pair"]))
 
 
 def validate_review(result):
@@ -179,7 +223,7 @@ def analyse(signal, model, request=read_json):
              + json.dumps(SCHEMA) +
              ". PASS requires coherent evidence; otherwise WAIT. The score is a heuristic review score, never a win probability. "
              "For short_term reviews judge only the next five minutes using the 1m candles, recent signed changes "
-             "and cost assumption. Treat longer forecasts as context. A large past range gives no direction. "
+             "and cost assumption. Treat longer forecasts as context. For intraday scope, omit daily evidence. A large past range gives no direction. "
              "Require a specific 1m reason to expect movement beyond costs, otherwise WAIT. "
              "Account for correlated forecasts, sideways-leading scores and small historical samples. Do not invent expert positions or quote prices."},
             {"role": "user", "content": json.dumps(signal, allow_nan=False)}
