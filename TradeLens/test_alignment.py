@@ -1,5 +1,6 @@
 """Consensus thresholds, repeat timing and upgrade migration."""
 import unittest
+from scan import alert_alignment, SECS, latest_intraday
 from scan import HORIZONS, TIMEFRAMES, full_alignment, telegram_alert_summary, should_notify, alert_memory, iso
 
 NOW = 1793271600
@@ -53,6 +54,55 @@ class FullAgreementTests(unittest.TestCase):
         self.assertEqual(telegram_alert_summary([
             ('USD/JPY', 'BUY', 10), ('GBP/JPY', 'SELL', 12)]),
             'USDJPY - BUY (10/12)\nGBPJPY - SELL (12/12)')
+
+
+class IntradayTests(unittest.TestCase):
+    def frames(self):
+        frames = make_timeframes()
+        del frames['1d']
+        for tf, frame in frames.items():
+            t = NOW - SECS[tf]
+            frame.update(candle_epoch=t, price=1.0,
+                         candles=[{'t': t, 'o': 1, 'h': 1.1, 'l': .9, 'c': 1}])
+        return frames
+
+    def test_ties_count_and_incomplete_votes_do_not_reduce_denominator(self):
+        x = self.frames()
+        x['15m']['forecasts']['1']['bias'] = 'TIE'
+        result = alert_alignment(x, NOW)
+        self.assertEqual((result['agreement'], result['total'], result['eligible']), (7, 8, True))
+        x['1h']['forecasts']['3']['bias'] = 'TIE'
+        self.assertFalse(alert_alignment(x, NOW)['eligible'])
+        del x['1h']['forecasts']['3']
+        self.assertFalse(alert_alignment(x, NOW)['eligible'])
+
+    def test_both_intervals_require_latest_completed_slot_and_real_ohlc(self):
+        for tf in ('15m', '1h'):
+            frame = self.frames()[tf]
+            self.assertTrue(latest_intraday(frame, tf, NOW+SECS[tf]-0.01))
+            self.assertFalse(latest_intraday(frame, tf, NOW+SECS[tf]))
+            for offset in (-SECS[tf], -1, 1, SECS[tf]):
+                x = self.frames()
+                x[tf]['candle_epoch'] += offset
+                x[tf]['candles'][-1]['t'] += offset
+                self.assertFalse(alert_alignment(x, NOW)['eligible'])
+            for bad in ({'h': .98}, {'l': 0}, {'c': 1.01}, {'o': float('nan')}, {'t': NOW}):
+                x = self.frames()
+                x[tf]['candles'][-1].update(bad)
+                self.assertFalse(alert_alignment(x, NOW)['eligible'])
+            x = self.frames()
+            del x[tf]
+            self.assertFalse(alert_alignment(x, NOW)['eligible'])
+
+    def test_stale_daily_is_excluded_from_strength_and_vote_count(self):
+        x = self.frames()
+        x['1d'] = {**x['1h'], 'candle_epoch': NOW-4*86400,
+                   'forecasts': {str(h): {'bias': 'BUY', 'direction_leads': True} for h in HORIZONS}}
+        result = alert_alignment(x, NOW)
+        self.assertEqual((result['total'], result['direction_leads_count']), (8, 0))
+        x['1d']['candle_epoch'] = NOW-86400
+        del x['1d']['forecasts']['1']
+        self.assertFalse(alert_alignment(x, NOW)['eligible'])
 
 
 class ReminderTests(unittest.TestCase):

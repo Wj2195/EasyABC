@@ -14,7 +14,7 @@
 <header><div class="row"><div><h1>TRADE<span class="buy">LENS</span> / SIGNAL DESK</h1><div class="sub small">Forex · 28 pairs · 15m / 1h / 1D · 1 / 3 / 6 / 12-bar forecasts</div></div><div class="tools"><span class="badge" id="status">Loading snapshot…</span><button type="button" id="refresh">Refresh data</button><a href="https://wj2195.github.io/EasyABC/">EasyABC ↗</a></div></div></header>
 <main>
 <div id="dataHealth" class="banner note" role="status" style="margin-bottom:16px">Checking data freshness…</div>
-<div class="stats"><div class="card"><small>Aligned BUY · selected horizon</small><b class="buy" id="buyCount">—</b></div><div class="card"><small>Aligned SELL · selected horizon</small><b class="sell" id="sellCount">—</b></div><div class="card"><small>Alert-qualified ≥10/12</small><b id="strongCount">—</b></div><div class="card"><small>Last scanner run (MYT)</small><b id="updated" style="font-size:15px">Pending</b></div></div>
+<div class="stats"><div class="card"><small>Aligned BUY · selected horizon</small><b class="buy" id="buyCount">—</b></div><div class="card"><small>Aligned SELL · selected horizon</small><b class="sell" id="sellCount">—</b></div><div class="card"><small>Alert-qualified pairs</small><b id="strongCount">—</b></div><div class="card"><small>Last scanner run (MYT)</small><b id="updated" style="font-size:15px">Pending</b></div></div>
 <section class="panel" style="margin-top:17px" aria-labelledby="expertHeading">
 <div class="row"><h2 id="expertHeading">Expert trade watch · top 3</h2><span id="expertStatus" class="badge">Awaiting source</span></div>
 <p id="expertInfo" class="note"></p>
@@ -25,18 +25,18 @@
 </section>
 <div class="layout"><section class="panel"><div class="row"><h2>Forex summary · multi-timeframe</h2><span class="note" id="coverage">—</span></div>
 <div class="tools" style="margin-bottom:12px"><label>Forecast horizon<select id="horizon"><option value="1">1 bar</option><option value="3" selected>3 bars</option><option value="6">6 bars</option><option value="12">12 bars</option></select></label><label>Show<select id="filterState"><option value="all">All pairs</option><option value="aligned">Aligned BUY / SELL</option><option value="strong">Alert-qualified only</option></select></label><label>Pair search<input id="search" placeholder="e.g. GBP/USD" autocomplete="off"></label></div>
-<div class="scroll"><table><thead><tr><th>Pair</th><th>15m</th><th>1h</th><th>1D</th><th>3/3 selected</th><th>Agreement / alert</th><th>Medium/high-impact news</th></tr></thead><tbody id="pairs"></tbody></table></div>
-<p class="note" id="scanInfo">BUY/SELL shown for your selected horizon is for review. Telegram requires 10/12, 11/12 or 12/12 agreement, with all 12 forecasts available and fresh.</p></section>
+<div class="scroll"><table><thead><tr><th>Pair</th><th>15m</th><th>1h</th><th>1D</th><th>Selected horizon</th><th>Agreement / alert</th><th>Medium/high-impact news</th></tr></thead><tbody id="pairs"></tbody></table></div>
+<p class="note" id="scanInfo">Telegram uses agreement across all horizons. The selected horizon is for comparison.</p></section>
 <div class="stack"><section class="panel"><div class="row"><h2 id="pairName">EUR/USD · pair detail</h2><span id="pairBadge" class="badge">Pending</span></div><div class="banner"><div><strong id="consensusTitle">15m + 1h + 1D alignment</strong><div class="note" id="consensusReason">Waiting for data.</div></div><span class="badge" id="signalGate">NO ALERT</span></div>
-<div id="pairNews" class="note warn" style="margin-top:12px"></div><h3>Full forecast matrix · 12 forecasts</h3><div class="scroll matrix"><table><thead><tr><th>TF</th><th>Bars</th><th>Directional bias</th><th>Top outcome</th><th>Signal</th><th>Up</th><th>Down</th><th>Side</th><th>Gap pp</th><th>Candle MYT</th></tr></thead><tbody id="matrix"></tbody></table></div>
-<div class="subheading" id="matrixFoot">Selected horizon highlights 3/3 alignment only. Telegram requires 10/12, 11/12 or 12/12 matching BUY or SELL forecasts.</div>
+<div id="pairNews" class="note warn" style="margin-top:12px"></div><h3>Forecast matrix · all horizons</h3><div class="scroll matrix"><table><thead><tr><th>TF</th><th>Bars</th><th>Directional bias</th><th>Top outcome</th><th>Signal</th><th>Up</th><th>Down</th><th>Side</th><th>Gap pp</th><th>Candle MYT</th></tr></thead><tbody id="matrix"></tbody></table></div>
+<div class="subheading" id="matrixFoot">Scores are hidden for expired candles.</div>
 <h3>Historical checks · <span id="validationHorizon">3</span>-bar forecasts</h3>
 <div class="scroll"><table><thead><tr><th>TF</th><th>Direction hits</th><th>Tests</th><th>Momentum baseline</th><th>Large-move hits</th></tr></thead><tbody id="validation"></tbody></table></div>
-<p class="note">Walk-forward checks use only earlier known outcomes to make each forecast. Up to 40 non-overlapping tests per timeframe/horizon: a small sample, before trading costs. These are individual forecast checks, not measured success rates for 10/12, 11/12 or 12/12 alerts. Model scores are not calibrated probabilities.</p>
+<p class="note">Walk-forward checks use only earlier known outcomes to make each forecast. Up to 40 non-overlapping tests per timeframe/horizon: a small sample, before trading costs. Each result covers one forecast. Agreement and model scores do not measure the chance that a trade will succeed.</p>
 <div class="row"><h3 style="margin-bottom:0">Completed candle chart</h3><div class="chartbuttons" id="chartButtons"><button data-tf="15m" aria-pressed="true">15m</button><button data-tf="1h" aria-pressed="false">1h</button><button data-tf="1d" aria-pressed="false">1D</button></div></div>
 <svg id="chart" class="chart" viewBox="0 0 700 230" preserveAspectRatio="none" role="img" aria-label="Recent completed price candles"></svg><div class="note" id="chartNote"></div></section>
 <section class="panel"><div class="row"><h2>Medium/high-impact news · next 24 hours</h2><span class="badge" id="newsStatus">Awaiting calendar</span></div><p class="note" id="newsInfo"></p><div id="newsEvents"></div><p class="note">Warnings cover scheduled medium- and high-impact events for either currency in all 28 supported pairs, regardless of forecast agreement. Impact is expected; direction is unknown. The weekly feed does not cover surprise breaking news, and event times can change. <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener">Forex Factory calendar ↗</a></p><h3>News delivery history</h3><ul id="newsHistory" class="note"></ul></section>
-<section class="panel"><h2>Notification rules</h2><p class="note" id="rules"></p><div class="row"><h3>Telegram delivery history</h3><span class="badge" id="telegramStatus">Not connected</span></div><ul id="history"><li class="muted">No alerts delivered yet.</li></ul><p class="note">Alerts require at least 10/12 agreement, with all 12 forecasts present and fresh. An unchanged signal can repeat on the next scan after 15 minutes since its last successful delivery. Below 10/12, stale or unavailable data stops reminders until a fresh scan qualifies again. A confirmed opposite direction can alert immediately. These are WATCH signals, not trade execution.</p></section></div></div>
+<section class="panel"><h2>Notification rules</h2><p class="note" id="rules"></p><div class="row"><h3>Telegram delivery history</h3><span class="badge" id="telegramStatus">Not connected</span></div><ul id="history"><li class="muted">No alerts delivered yet.</li></ul><p class="note">An unchanged signal can repeat on the first qualifying scan at least 15 minutes after delivery. Switching between full and intraday coverage keeps this timer. A confirmed opposite direction can alert immediately. Telegram alerts are watchlist candidates. The Windows app checks one-minute data separately for its five-minute review.</p></section></div></div>
 <footer class="note">Experimental historical analog forecasts with separate scheduled-news warnings. Signal percentages are not winning probabilities. Yahoo Finance prices are unofficial and may be delayed. Verify broker prices, spread, news, and position risk before trading. GitHub's scheduled scans are best-effort, not real-time streaming.</footer>
 </main>
 <script>
@@ -58,21 +58,57 @@ while([0,6].includes(expected.getUTCDay()))expected.setUTCDate(expected.getUTCDa
 return age<=345600&&start>=expected.getTime()/1000-3600;
 }
 function snapshotStale(){const age=(Date.now()-Date.parse(snapshot.updated_at))/1000;return !Number.isFinite(age)||age < -60||age>1800}
-function freshTF(t,tf){return t?.status==='Updated'&&candleFresh(t.candle_epoch,tf)}
+function intradayEnabled(){return snapshot.settings?.intraday_rule==='intraday_7_of_8'}
+function freshTF(t,tf){
+  if(t?.status!=='Updated'||!candleFresh(t.candle_epoch,tf))return false;
+  if(tf==='1d'||!intradayEnabled())return true;
+  const step=tf==='1h'?3600:900,start=(Math.floor(Date.now()/1000/step)-1)*step;
+  const b=Array.isArray(t.candles)?t.candles.at(-1):null;
+  return t.candle_epoch===start && start+step<=Date.parse(snapshot.updated_at)/1000 &&
+    b?.t===start && t.price===b.c && [b.o,b.h,b.l,b.c].every(x=>Number.isFinite(x)&&x>0) &&
+    b.l<=Math.min(b.o,b.c) && b.h>=Math.max(b.o,b.c);
+}
 function dataState(t,tf){return snapshotStale()?'Snapshot stale':freshTF(t,tf)?'Updated':t?.status==='Updated'?'Stale candle':t?.status||'Unavailable'}
 function newsFresh(){const n=snapshot.news||{},age=Date.now()-Date.parse(n.checked_at);return n.usable&&Number.isFinite(age)&&age>=-60000&&age<=3*3600000}
 const percent=v=>num(v)==='—'?'—':num(v)+'%';
 function currentTF(pair,tf,h){const t=row(pair).timeframes?.[tf],f=forecast(pair,tf,h);return !snapshotStale()&&freshTF(t,tf)&&f?badge(f.bias):'<span class="warn" title="'+safe(dataState(t,tf))+'">STALE</span>'}
-function consensus(pair,h){if(snapshotStale()||!TF.every(tf=>freshTF(row(pair).timeframes?.[tf],tf)))return {bias:'WAIT',eligible:false,aligned:false,reason:'Candles are stale or unavailable'};return row(pair).alignments?.[String(h)]||{bias:'WAIT',aligned:false,eligible:false,reason:'Waiting for updated multi-timeframe scan'}}
-function fullConsensus(pair){if(snapshotStale()||!TF.every(tf=>freshTF(row(pair).timeframes?.[tf],tf)))return {bias:'WAIT',eligible:false,aligned:false,reason:'Candles are stale or unavailable'};if(snapshot.settings?.alert_rule!=='at_least_10_of_12')return {bias:'WAIT',aligned:false,eligible:false,reason:'Awaiting updated scanner data'};return row(pair).full_alignment||{bias:'WAIT',aligned:false,eligible:false,reason:'Waiting for the updated scanner snapshot'}}
+function waiting(reason){return {bias:'WAIT',eligible:false,aligned:false,reason}}
+function fullConsensus(pair){
+  const r=row(pair), t=r.timeframes||{};
+  if(snapshotStale())return waiting('Scan expired. Waiting for fresh data.');
+  if(snapshot.settings?.alert_rule!=='at_least_10_of_12')return waiting('Awaiting updated scanner data');
+  for(const tf of ['15m','1h']){
+    if(!freshTF(t[tf],tf))return waiting('Waiting for the latest completed '+tf+' candle');
+  }
+  const daily=freshTF(t['1d'],'1d');
+  if(!intradayEnabled()){
+    return daily&&r.full_alignment?{...r.full_alignment,total:12}:waiting('Candles are stale or unavailable');
+  }
+  // Only show a scope actually evaluated by the scanner. Never promote an expired full scan.
+  const f=r.alert_alignment,active=daily?TF:TF.slice(0,2),total=daily?12:8,minimum=daily?10:7;
+  const votes=active.flatMap(tf=>H.map(h=>forecast(pair,tf,h)?.bias));
+  if(f?.scope!==(daily?'full':'intraday') || f.total!==total || f.minimum_agreement!==minimum ||
+      votes.some(b=>!['BUY','SELL','TIE'].includes(b)))return waiting('Waiting for a complete scan');
+  const buy=votes.filter(v=>v==='BUY').length,sell=votes.filter(v=>v==='SELL').length;
+  const agreement=Math.max(buy,sell),eligible=agreement>=minimum;
+  if(f.agreement!==agreement || f.eligible!==eligible || f.bias!==(eligible?(buy>sell?'BUY':'SELL'):'MIXED'))
+    return waiting('Waiting for consistent forecasts');
+  return f;
+}
+function consensus(pair,h){
+  const f=fullConsensus(pair);
+  if(!f.total)return f;
+  const c=row(pair).alignments?.[String(h)];
+  return c||waiting('Waiting for selected horizon');
+}
 function liveNews(){return newsFresh()?(snapshot.news.events||[]).filter(e=>e.epoch*1000>=Date.now()&&e.epoch*1000<=Date.now()+86400000):[]}
 function renderPairs(){
 const f=E('search').value.trim().toUpperCase(),which=E('filterState').value;
 const visible=PAIRS.filter(p=>p.includes(f)&&((which==='all')||(which==='aligned'&&consensus(p,horizon).aligned)||(which==='strong'&&fullConsensus(p).eligible)));
 E('pairs').innerHTML=visible.map(p=>{
 const c=consensus(p,horizon),full=fullConsensus(p);
-const chosen=c.aligned?badge(c.bias)+(c.strong?' <span class="buy mini">★</span>':''):'<span class="muted">'+safe(c.bias||'WAIT')+'</span>';
-const fullTag=(full.eligible?badge(full.bias):'<span class="muted">'+safe(full.bias)+'</span>')+(full.agreement?' <span class="mini">'+full.agreement+'/12</span>':'')+(full.eligible&&full.low_strength?' <span class="warn mini">Low strength</span>':'');
+const chosen=c.aligned?badge(c.bias)+' <span class="mini">'+(full.total===8?'2/2':'3/3')+'</span>'+(c.strong?' <span class="buy mini">★</span>':''):'<span class="muted">'+safe(c.bias||'WAIT')+'</span>';
+const fullTag=(full.eligible?badge(full.bias):'<span class="muted">'+safe(full.bias)+'</span>')+(full.agreement!=null?' <span class="mini">'+safe(full.agreement)+'/'+full.total+'</span>':'')+(full.total===8?' <span class="mini warn">Intraday</span>':'')+(full.eligible&&full.low_strength?' <span class="warn mini">Low strength</span>':'');
 const news=liveNews().filter(e=>e.pairs.includes(p)),newsTag=news.length?'<span class="warn mini" title="'+safe(news[0].impact+' impact · '+news[0].title)+'">'+safe(news[0].impact)+' · '+safe(myt(news[0].at))+' MYT</span>':'<span class="muted">—</span>';
 return '<tr data-pair="'+p+'" class="'+(p===selected?'selected':'')+'"><td><b>'+p+'</b></td>'+TF.map(tf=>'<td>'+currentTF(p,tf,horizon)+'</td>').join('')+'<td>'+chosen+'</td><td>'+fullTag+'</td><td>'+newsTag+'</td></tr>'
 }).join('')||'<tr><td colspan="7" class="muted">No pairs match the filter.</td></tr>';
@@ -93,36 +129,40 @@ const low=Math.min(...c.map(x=>x.l)),high=Math.max(...c.map(x=>x.h)),delta=high-
 svg.innerHTML=c.map((v,i)=>{const x=14+(i+.5)*w,col=v.c>=v.o?'#59dfb3':'#ff8394';return '<line x1="'+x+'" y1="'+y(v.h)+'" x2="'+x+'" y2="'+y(v.l)+'" stroke="'+col+'"/><rect x="'+(x-.28*w)+'" y="'+Math.min(y(v.c),y(v.o))+'" width="'+(.56*w)+'" height="'+Math.max(1,Math.abs(y(v.o)-y(v.c)))+'" fill="'+col+'"/>'}).join('');}
 function renderDetail(){
 const c=consensus(selected,horizon),full=fullConsensus(selected);
-E('pairName').textContent=selected+' / all timeframes';
+const intraday=full.total===8;
+E('pairName').textContent=selected+(intraday?' / Intraday · 15m + 1h':' / all timeframes');
 E('pairBadge').textContent=full.eligible?(full.bias+(full.low_strength?' · Low strength':'')):(c.aligned?c.bias:'WAIT');
 E('pairBadge').className='badge '+(full.eligible?(full.bias==='BUY'?'buy':'sell'):'');
-E('consensusTitle').textContent=full.eligible?(full.agreement+'/12 aligned '+full.bias):
-(c.aligned?('3/3 '+c.bias+' at '+horizon+' bars · below alert threshold'):'15m + 1h + 1D · '+horizon+' bars');
+E('consensusTitle').textContent=full.eligible?(full.agreement+'/'+full.total+' aligned '+full.bias):
+(c.aligned?((intraday?'2/2 ':'3/3 ')+c.bias+' at '+horizon+' bars · below alert threshold'):(intraday?'15m + 1h':'15m + 1h + 1D')+' · '+horizon+' bars');
 E('consensusReason').textContent=full.reason||'Waiting for consensus results';
-E('signalGate').textContent=full.eligible?full.agreement+'/12 ALERT-QUALIFIED':'NO CONSENSUS ALERT';
+E('signalGate').textContent=full.eligible?full.agreement+'/'+full.total+' ALERT-QUALIFIED':'NO CONSENSUS ALERT';
 E('signalGate').className='badge '+(full.eligible?(full.low_strength?'warn':full.bias==='BUY'?'buy':'sell'):'');
 const events=liveNews().filter(e=>e.pairs.includes(selected));
 E('pairNews').textContent=events.length?'NEWS: '+events.map(e=>e.impact+' impact · '+e.currency+' · '+e.title+' · '+myt(e.at)+' MYT').join(' | '):(!newsFresh()?'News calendar unavailable — risk unknown.':'No scheduled medium- or high-impact event listed for this pair in the next 24 hours.');
 E('validationHorizon').textContent=horizon;
-E('validation').innerHTML=TF.map(tf=>{const v=row(selected).timeframes?.[tf]?.validation?.[String(horizon)];return '<tr><td>'+tf.toUpperCase()+'</td><td>'+percent(v?.direction_hit_rate)+'</td><td>'+safe(v?.samples??'—')+'</td><td>'+percent(v?.momentum_baseline_hit_rate)+'</td><td>'+percent(v?.significant_move_hit_rate)+'</td></tr>'}).join('');
+E('validation').innerHTML=TF.map(tf=>{const t=row(selected).timeframes?.[tf],v=!snapshotStale()&&freshTF(t,tf)?t.validation?.[String(horizon)]:null;return '<tr><td>'+tf.toUpperCase()+'</td><td>'+percent(v?.direction_hit_rate)+'</td><td>'+safe(v?.samples??'—')+'</td><td>'+percent(v?.momentum_baseline_hit_rate)+'</td><td>'+percent(v?.significant_move_hit_rate)+'</td></tr>'}).join('');
 renderMatrix();chart();
 }
 function renderSettings(){
 const s=snapshot.settings||{},st=snapshot.status||{};
 E('updated').textContent=myt(snapshot.updated_at);
 const stale=snapshotStale(),age=Math.max(0,Math.floor((Date.now()-Date.parse(snapshot.updated_at))/60000));
-const freshPairs=PAIRS.filter(p=>!stale&&TF.every(tf=>freshTF(row(p).timeframes?.[tf],tf))).length;
-E('status').textContent=loadError?'Refresh failed · cached data':stale?'Snapshot stale':freshPairs===PAIRS.length?'Snapshot current':'Partial / stale candles';
+const current=PAIRS.map(fullConsensus).filter(f=>f.total),freshPairs=current.length;
+const intraday=current.filter(f=>f.total===8).length;
+E('status').textContent=loadError?'Refresh failed · cached data':stale?'Snapshot stale':freshPairs<PAIRS.length?'Partial / stale candles':intraday===PAIRS.length?'Intraday only':intraday?'Mixed coverage':'Snapshot current';
 E('status').className='badge '+(stale||loadError||freshPairs<PAIRS.length?'warn':'');
 const missed=(snapshot.news?.missed_warnings||[]).filter(e=>Date.now()-Date.parse(e.at)<=86400000);
-E('dataHealth').textContent=(loadError?'Refresh failed: '+loadError+'. ':'')+(stale?'STALE DATA — ':'')+'Last scan '+myt(snapshot.updated_at)+' MYT'+(Number.isFinite(age)?' ('+age+' min ago)':'')+' · '+freshPairs+'/28 pairs current.'+(st.schedule_delayed?' Previous scan gap: '+Math.round(st.previous_scan_gap_seconds/60)+' minutes.':'')+(missed.length?' '+missed.length+' news warnings missed in the last 24 hours.':'')+' Scheduled scans are best-effort; stale data cannot qualify for alerts.';
+E('dataHealth').textContent=(loadError?'Refresh failed: '+loadError+'. ':'')+(stale?'STALE DATA — ':'')+'Last scan '+myt(snapshot.updated_at)+' MYT'+(Number.isFinite(age)?' ('+age+' min ago)':'')+' · '+freshPairs+'/28 pairs current.'+(intraday?' '+intraday+' intraday only (15m + 1h). Daily candles excluded for these pairs.':'')+(st.schedule_delayed?' Previous scan gap: '+Math.round(st.previous_scan_gap_seconds/60)+' minutes.':'')+(missed.length?' '+missed.length+' news warnings missed in the last 24 hours.':'')+' Scan times can vary. Expired candles cannot qualify.';
 E('dataHealth').className='banner note '+(stale||loadError||freshPairs<PAIRS.length||st.schedule_delayed||missed.length?'warn':'');
 E('coverage').textContent=(st.pairs_checked_this_run||0)+' pairs checked last run';
-E('scanInfo').textContent='Last scan: '+(st.pairs_checked_this_run||0)+' pairs checked, '+(st.errors?.length||0)+' feed/analysis errors. 3/3 columns are informative; only fresh 10/12, 11/12 or 12/12 agreement can trigger a signal alert. All 28 pairs are checked each scheduled scan.';
-E('rules').textContent='At least 10/12 rule: 10, 11 or 12 matching forecasts across 15m, 1h, 1D and 1, 3, 6, 12 bars. All 12 must be present on fresh completed candles. 9/12 or lower does not qualify. Unchanged qualifying signals can repeat after 15 minutes; each delivery starts a new 15-minute interval. Strength remains informational. Scheduled news warnings are independent and do not change the technical direction.';
+E('scanInfo').textContent=(st.pairs_checked_this_run||0)+' pairs checked, '+(st.errors?.length||0)+' feed or analysis errors. The selected horizon shows agreement across '+(intraday?'two or three':'three')+' timeframes. Telegram uses all four horizons.';
+E('rules').textContent='With current daily data, at least 10 of 12 forecasts must agree across 15m, 1h and 1D.'+
+(intradayEnabled()?' If daily data is missing or stale, intraday alerts require at least 7 of 8 across the latest completed 15m and 1h candles.':'')+
+' All active forecasts must be present. Ties count toward the total. News warnings are separate.';
 E('telegramStatus').textContent=st.telegram_configured?'Telegram configured':'Telegram not configured';
 const h=snapshot.history||[];
-E('history').innerHTML=h.length?h.slice(-12).reverse().map(x=>'<li>'+safe(x.pair)+' · <b class="'+(x.bias==='BUY'?'buy':'sell')+'">'+safe(x.bias)+'</b> · '+(['at_least_10_of_12','above_10_of_12'].includes(x.rule)?safe(x.agreement)+'/12 confirmed':x.rule==='12/12'?'12/12 confirmed':'Older 3/3 rule')+' · '+myt(x.at)+' MYT</li>').join(''):'<li class="muted">No delivered alerts yet.</li>';
+E('history').innerHTML=h.length?h.slice(-12).reverse().map(x=>'<li>'+safe(x.pair)+' · <b class="'+(x.bias==='BUY'?'buy':'sell')+'">'+safe(x.bias)+'</b> · '+(x.rule==='intraday_7_of_8'?safe(x.agreement)+'/8 intraday': ['at_least_10_of_12','above_10_of_12'].includes(x.rule)?safe(x.agreement)+'/12 confirmed':x.rule==='12/12'?'12/12 confirmed':'Older 3/3 rule')+' · '+myt(x.at)+' MYT</li>').join(''):'<li class="muted">No delivered alerts yet.</li>';
 }
 function renderNews(){
 const n=snapshot.news||{},events=liveNews(),fresh=newsFresh();
