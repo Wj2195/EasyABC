@@ -34,12 +34,14 @@ class DeliveryTests(unittest.TestCase):
 
     def run_scan(self, success=True, direction='BUY', agreement=12, broken=False, stale=False,
                  now=NOW, news=False, pairs=None, clock=None, after_send=None, credentials=True,
-                 news_payload=None, news_fetch_hook=None, stale_daily=False, expert_fetch_hook=None):
+                 news_payload=None, news_fetch_hook=None, stale_daily=False, expert_fetch_hook=None, missing_daily=False):
         calls = 0
         def fetch(pair, tf, session, timestamp):
-            if broken:
+            if broken or (missing_daily and tf == '1d'):
                 raise ValueError('Unavailable test data')
-            t = int(timestamp)-scan.SECS[tf]-(1801 if stale and tf == '15m' else 0)
+            t = (int(timestamp) // scan.SECS[tf] - 1) * scan.SECS[tf]
+            if stale and tf == '15m':
+                t -= 2700
             if stale_daily and tf == '1d':
                 t -= 86400
             return [{'t': t, 'c': 1., 'o': 1., 'h': 1.1, 'l': .9}]
@@ -187,15 +189,40 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(len(output['news']['missed_warnings']), 1)
         self.assertEqual(len(self.state()['news_missed']), 1)
 
-    def test_lagging_daily_bar_blocks_opposite_alert_until_it_recovers(self):
-        output = self.run_scan(direction='SELL', stale_daily=True)
-        self.assertEqual(self.messages, [])
+    def test_stale_daily_falls_back_and_recovery_respects_shared_timer(self):
+        output = self.run_scan(direction='SELL', stale_daily=True, now=NOW+1)
+        self.assertEqual(self.messages, ['EURUSD - SELL (8/8) · INTRADAY 15m + 1h'])
         self.assertEqual(output['status']['fresh_pairs'], 0)
+        self.assertEqual(output['status']['intraday_pairs'], 1)
         self.assertEqual(output['status']['stale_timeframes'], 1)
-        self.assertFalse(output['rows']['EUR/USD']['full_alignment']['eligible'])
+        row = output['rows']['EUR/USD']
+        self.assertFalse(row['full_alignment']['eligible'])
+        self.assertFalse(row['ready'])
+        self.assertEqual(row['alert_alignment']['scope'], 'intraday')
+        self.assertTrue(row['alignments']['3']['aligned'])
+        self.assertEqual(output['history'][-1]['rule'], scan.INTRADAY_RULE)
+        self.assertEqual(output['history'][-1]['total'], 8)
+        self.assertEqual(scan.alert_memory({'history': output['history']})['EUR/USD']['bias'], 'SELL')
         output = self.run_scan(direction='SELL', now=NOW+60)
-        self.assertEqual(self.messages, ['EURUSD - SELL (12/12)'])
+        self.assertEqual(len(self.messages), 1)
         self.assertEqual(output['status']['fresh_pairs'], 1)
+        self.assertEqual(output['rows']['EUR/USD']['alert_alignment']['total'], 12)
+        self.run_scan(direction='SELL', now=NOW+901)
+        self.assertEqual(self.messages[-1], 'EURUSD - SELL (12/12)')
+
+    def test_missing_daily_requires_seven_and_failed_send_is_retried(self):
+        self.run_scan(missing_daily=True, agreement=6, now=NOW+900)
+        self.assertEqual(self.messages, [])
+        self.run_scan(missing_daily=True, agreement=7, now=NOW+960, success=False)
+        self.assertEqual(self.state()['last_signal_deliveries']['EUR/USD']['sent_at'], NOW)
+        self.run_scan(missing_daily=True, agreement=7, now=NOW+990)
+        self.run_scan(missing_daily=True, agreement=8, now=NOW+1000)
+        self.assertEqual(self.messages, ['EURUSD - BUY (7/8) · INTRADAY 15m + 1h'] * 2)
+
+    def test_current_daily_opposition_cannot_be_skipped(self):
+        result = self.run_scan(agreement=8, now=NOW+900)
+        self.assertEqual(result['rows']['EUR/USD']['alert_alignment']['total'], 12)
+        self.assertEqual(self.messages, [])
 
     def test_expert_watch_is_read_only_and_does_not_change_signal_delivery(self):
         from test_experts import ranking, profile, trade

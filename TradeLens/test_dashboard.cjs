@@ -148,3 +148,68 @@ test('unverified, delayed and stale expert snapshots never display positions or 
     assert.doesNotMatch(h.nodes.expertTrades.innerHTML,/1.20000|1.15000|badge buy/);
   }
 });
+
+function intradayFixture(){
+  const s=fixture();
+  s.settings.intraday_rule='intraday_7_of_8';
+  for(const r of Object.values(s.rows)){
+    for(const t of Object.values(r.timeframes))t.price=t.candles.at(-1).c;
+    r.timeframes['1d'].status='Old / closed';
+    r.timeframes['1d'].validation['3']={direction_hit_rate:91,samples:40};
+    r.alert_alignment={scope:'intraday',total:8,minimum_agreement:7,agreement:8,bias:'BUY',
+      eligible:true,low_strength:true,reason:'Daily data excluded.'};
+    r.full_alignment={eligible:false,bias:'WAIT'};
+  }
+  return s;
+}
+
+test('intraday coverage, filter, 2/2 horizon, history and stale daily scores',()=>{
+  const s=intradayFixture(),r=s.rows['EUR/USD'];
+  r.timeframes['1h'].forecasts['1'].bias='SELL';
+  r.alert_alignment.agreement=7;
+  s.history=[{pair:'EUR/USD',rule:'intraday_7_of_8',agreement:7,bias:'BUY',at:s.updated_at}];
+  const h=harness(s);
+  assert.equal(h.nodes.status.textContent,'Intraday only');
+  assert.match(h.nodes.dataHealth.textContent,/28\/28 pairs current.*28 intraday only/);
+  assert.match(h.nodes.history.innerHTML,/7\/8 intraday/);
+  assert.match(h.nodes.pairName.textContent,/Intraday/);
+  assert.match(h.nodes.signalGate.textContent,/7\/8 ALERT-QUALIFIED/);
+  assert.equal(h.nodes.strongCount.textContent,28);
+  assert.equal(h.nodes.buyCount.textContent,28);
+  h.run("E('filterState').value='strong';renderPairs()");
+  assert.match(h.nodes.pairs.innerHTML,/2\/2/);
+  assert.match(h.nodes.pairs.innerHTML,/7\/8/);
+  assert.doesNotMatch(h.nodes.pairs.innerHTML,/7\/12/);
+  assert.equal(h.nodes.matrix.innerHTML.match(/30.0%/g).length,8);
+  assert.doesNotMatch(h.nodes.validation.innerHTML,/91.0%/);
+  h.run("chartTF='1d';chart()");
+  assert.match(h.nodes.chartNote.textContent,/Historical chart only/);
+});
+
+test('incomplete, forged, mismatched and expired intraday inputs block alerts',()=>{
+  const s=intradayFixture();
+  delete s.rows[pairs[0]].timeframes['1h'].forecasts['6'];
+  s.rows[pairs[1]].timeframes['15m'].candles[1].l=2;
+  s.rows[pairs[2]].timeframes['1h'].candles[1].t-=3600;
+  s.rows[pairs[3]].alert_alignment.agreement=6;
+  s.rows[pairs[4]].timeframes['1d'].status='Updated';
+  delete s.rows[pairs[5]].timeframes['1d'];
+  const h=harness(s);
+  assert.equal(h.nodes.strongCount.textContent,23);
+  h.setNow(NOW+600000);h.run('render()');
+  assert.equal(h.nodes.strongCount.textContent,0);
+  assert.equal(h.nodes.buyCount.textContent,0);
+  assert.match(h.nodes.dataHealth.textContent,/0\/28 pairs current/);
+});
+
+test('daily recovery restores full rule and the browser cannot invent a fallback',()=>{
+  const s=intradayFixture(),r=s.rows['EUR/USD'];
+  r.timeframes['1d'].status='Updated';
+  r.alert_alignment={...r.alert_alignment,scope:'full',total:12,minimum_agreement:10,agreement:12};
+  const h=harness(s);
+  assert.match(h.nodes.signalGate.textContent,/12\/12 ALERT-QUALIFIED/);
+  assert.equal(h.nodes.status.textContent,'Mixed coverage');
+  h.run("row(selected).timeframes['1d'].status='Unavailable';render()");
+  assert.equal(h.nodes.signalGate.textContent,'NO CONSENSUS ALERT');
+  assert.equal(h.nodes.strongCount.textContent,27);
+});

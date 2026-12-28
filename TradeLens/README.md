@@ -1,19 +1,26 @@
-# TradeLens 1.6.0
+# TradeLens 1.7.0
 
-Telegram technical alerts require **at least 10 of 12** forecasts to agree:
-10/12, 11/12 or 12/12. Nine or fewer does not qualify. All twelve forecasts
-across 15m, 1h, 1D and 1/3/6/12-bar horizons must exist on fresh completed
-candles. A tied forecast counts as no directional vote; the denominator stays
-12. Missing or stale forecasts block alerts. Strength is diagnostic only,
-preserving the chosen direction-based rule.
+Each scan checks the latest completed 15-minute and hourly candles for each forex pair.
+The alert rule depends on daily coverage.
 
-Messages use `USDJPY - BUY (10/12)`, one line per pair, grouped into one message.
-An unchanged qualifying direction is eligible again **15 minutes after its
-last successful delivery**. Fresh data is fetched and agreement rechecked before
-every reminder. Below 10/12, missing or stale data suppresses the reminder;
-if the pair later qualifies again, the same delivery timer applies. A newly
-confirmed opposite direction can alert immediately. Score changes between
-10, 11 and 12 do not bypass the timer. A failed delivery does not advance it.
+| Available candles | Required directional agreement | Example Telegram line |
+| --- | --- | --- |
+| 15m, 1h and current daily | At least 10 of 12 | `USDJPY - BUY (10/12)` |
+| 15m and 1h, with daily missing or stale | At least 7 of 8 | `USDJPY - BUY (7/8) · INTRADAY 15m + 1h` |
+
+Each active timeframe must supply all four horizons (1, 3, 6 and 12 bars).
+A tie adds no directional vote and the total stays fixed. The intraday threshold
+rounds the same agreement fraction up to seven votes. Current opposing daily
+forecasts always count. Incomplete forecasts on a current frame block the alert.
+Telegram groups watchlist results into one message. The Windows app separately
+checks one-minute candles and other conditions before a five-minute review.
+
+Both modes share the same **15-minute timer** after successful delivery.
+A fresh scan must qualify again. An opposite direction can alert immediately.
+Changing the agreement count or scope leaves the timer in place. Failed
+deliveries do not advance it. The snapshot publishes the active rule in
+`rows[pair].alert_alignment`. The original `full_alignment` and `ready`
+fields still require all three timeframes for compatibility.
 
 The delivery ledger persists the direction and successful-send timestamp for
 each pair across runs. Previous 12/12 and consensus delivery timestamps are
@@ -70,8 +77,9 @@ reliably reconstructed, so this is a record of known gaps, not proof of full cov
 ## Analysis quality
 
 The nine-feature analog model is unchanged mathematically. Vectorization makes
-its historical checks practical. The 15m freshness limit is now 30 minutes after
-candle close (previously two hours); 1h remains two hours. Daily freshness now
+its historical checks practical. Alerts require the most recent completed 15m and
+1h UTC intervals with valid OHLC and matching timestamps and closes. An
+unfinished bar, off-grid quote or skipped interval cannot replace one. Daily freshness
 requires the latest completed weekday bar, with a two-hour publication grace
 after UTC midnight and a one-hour provider/DST timestamp tolerance. Friday's
 bar remains valid over the weekend and on Monday; Thursday's bar cannot pass
@@ -83,7 +91,7 @@ scores, labels historical charts, and shows current pair coverage and refresh
 failures. A 30-second render timer expires data even if a request stalls; fetches
 time out after 15 seconds. Forecast matrices show the highest-scoring outcome,
 including SIDEWAYS; low-strength consensus has a visible label. These diagnostics
-do not change the user's directional 10/12 rule or Telegram message format.
+leave the directional agreement rules unchanged.
 
 Each scanned timeframe/horizon includes up to 40 historical walk-forward tests.
 Every training label ends strictly before the test forecast origin. Outcomes
@@ -93,9 +101,8 @@ baseline are reported with sample counts. Ties are excluded from forecast tests
 and count as misses for the momentum baseline. No accuracy filter has been
 silently added to the user's alert rule.
 
-These small samples diagnose **individual forecasts**, not the combined 10/12-or-higher
-strategy. There is no validated win rate and no deduction for spread,
-slippage or fees, nor any stop-loss/take-profit simulation. The 12 outputs are
+These small samples diagnose **individual forecasts**. There is no validated win rate and no deduction for spread,
+slippage or fees, nor any stop-loss/take-profit simulation. The forecast outputs are
 correlated. Agreement is not confidence or a measured probability of profit.
 Relaxing the threshold increases eligible signals; improved precision has not
 been demonstrated. A strategy-level historical replay with synchronized
