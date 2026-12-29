@@ -1,26 +1,25 @@
-# TradeLens 1.7.0
+# TradeLens 1.8.0
 
-Each scan checks the latest completed 15-minute and hourly candles for each forex pair.
-The alert rule depends on daily coverage.
+TradeLens always uses **intraday alerts**. A direction needs **7/8 or 8/8**
+matching votes. Every scan checks the latest completed 15-minute and hourly
+candles. Each timeframe supplies four horizons (1, 3, 6 and 12 bars). A tie
+adds no directional vote. Incomplete votes, a missing intraday candle or an
+unfinished bar cannot qualify. The daily chart is for reference only. Daily
+data can agree, disagree, change or disappear without affecting a signal.
 
-| Available candles | Required directional agreement | Example Telegram line |
-| --- | --- | --- |
-| 15m, 1h and current daily | At least 10 of 12 | `USDJPY - BUY (10/12)` |
-| 15m and 1h, with daily missing or stale | At least 7 of 8 | `USDJPY - BUY (7/8) · INTRADAY 15m + 1h` |
+Telegram groups all due pairs into one message. A line looks like
+`USDJPY - BUY (7/8) · INTRADAY 15m + 1h`. A continuing direction may repeat
+after **15 minutes** from the last successful delivery if it still qualifies.
+An opposite direction may alert immediately. A failed send leaves the timer
+unchanged. The Windows app separately checks one-minute data before a
+five-minute review.
 
-Each active timeframe must supply all four horizons (1, 3, 6 and 12 bars).
-A tie adds no directional vote and the total stays fixed. The intraday threshold
-rounds the same agreement fraction up to seven votes. Current opposing daily
-forecasts always count. Incomplete forecasts on a current frame block the alert.
-Telegram groups watchlist results into one message. The Windows app separately
-checks one-minute candles and other conditions before a five-minute review.
-
-Both modes share the same **15-minute timer** after successful delivery.
-A fresh scan must qualify again. An opposite direction can alert immediately.
-Changing the agreement count or scope leaves the timer in place. Failed
-deliveries do not advance it. The snapshot publishes the active rule in
-`rows[pair].alert_alignment`. The original `full_alignment` and `ready`
-fields still require all three timeframes for compatibility.
+Use `rows[pair].alert_alignment` for current intraday votes. The `ready`
+flag and `status.fresh_pairs` refer to complete, current intraday data.
+The selected horizon compares 15m and 1h. The `timeframes` collection retains
+daily reference data, while `settings.alert_timeframes` lists the two voting
+timeframes. New snapshots omit the former `full_alignment` field. Historical
+deliveries retain their original counts.
 
 The delivery ledger persists the direction and successful-send timestamp for
 each pair across runs. Previous 12/12 and consensus delivery timestamps are

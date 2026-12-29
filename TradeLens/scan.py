@@ -1,9 +1,7 @@
 """TradeLens online multi-timeframe scanner. Technical-only, non-execution alerts.
 
-Every scanned pair evaluates 15m, 1h and 1d at 1/3/6/12 future-bar horizons.
-With fresh daily data, 10 of 12 directional forecasts must agree. If the
-daily candle is unavailable, 7 of 8 on the latest closed 15m and 1h bars
-must agree. The two modes share a per-pair delivery clock.
+All alerts require at least seven of eight forecasts across the latest
+completed 15m and 1h bars. The daily series is for chart reference only.
 One Telegram message per scan lists qualifying pairs. An unchanged direction
 can repeat after 15 minutes since its last successful delivery, provided a new
 scan still qualifies. A newly confirmed opposite direction can alert immediately.
@@ -27,10 +25,10 @@ from validation import walk_forward
 
 ROOT = Path(__file__).resolve().parent
 PAIRS = 'EUR/USD GBP/USD AUD/USD NZD/USD USD/JPY USD/CHF USD/CAD EUR/GBP EUR/JPY EUR/CHF EUR/AUD EUR/CAD EUR/NZD GBP/JPY GBP/CHF GBP/AUD GBP/CAD GBP/NZD AUD/JPY AUD/CHF AUD/CAD AUD/NZD NZD/JPY NZD/CHF NZD/CAD CAD/JPY CAD/CHF CHF/JPY'.split()
-TIMEFRAMES = ('15m', '1h', '1d')
-HORIZONS = (1, 3, 6, 12)
-MIN_AGREEMENT = 10
 INTRADAY = ('15m', '1h')
+TIMEFRAMES = INTRADAY + ('1d',)
+HORIZONS = (1, 3, 6, 12)
+VOTE_TOTAL = len(INTRADAY) * len(HORIZONS)
 INTRADAY_MIN = 7
 INTRADAY_RULE = 'intraday_7_of_8'
 REPEAT_SECONDS = 15 * 60
@@ -162,9 +160,9 @@ def forecast(model, horizon, origin=None):
     }
 
 
-def alignment(timeframes, horizon, min_signal, min_gap, active=TIMEFRAMES):
+def alignment(timeframes, horizon, min_signal, min_gap):
     forecasts = []
-    for tf in active:
+    for tf in INTRADAY:
         entry = timeframes.get(tf, {})
         f = entry.get('forecasts', {}).get(str(horizon))
         if entry.get('status') != 'Updated' or not isinstance(f, dict) or not f.get('bias'):
@@ -178,17 +176,17 @@ def alignment(timeframes, horizon, min_signal, min_gap, active=TIMEFRAMES):
     strong = all(f.get('direction_leads') and f.get('signal', 0) >= min_signal
                  and f.get('gap', 0) >= min_gap for f in forecasts)
     return {'bias': biases[0], 'aligned': True, 'eligible': True, 'strong': strong,
-            'reason': f'All {len(active)} timeframes agree with stronger technical confirmation' if strong
-                      else f'All {len(active)} timeframes agree with low strength or sideways risk',
+            'reason': 'Both intraday timeframes agree with stronger technical confirmation' if strong
+                      else 'Both intraday timeframes agree with low strength or sideways risk',
             'minimum_signal': round(min(f['signal'] for f in forecasts), 3),
             'minimum_gap': round(min(f['gap'] for f in forecasts), 3)}
 
 
 
-def vote_alignment(timeframes, active, minimum):
+def vote_alignment(timeframes):
     """Count every configured horizon exactly once, with ties in the denominator."""
     forecasts = []
-    for tf in active:
+    for tf in INTRADAY:
         entry = timeframes.get(tf, {})
         if entry.get('status') != 'Updated':
             return {'bias': 'WAIT', 'aligned': False, 'eligible': False,
@@ -204,23 +202,17 @@ def vote_alignment(timeframes, active, minimum):
     counts = {b: biases.count(b) for b in ('BUY', 'SELL')}
     direction = max(counts, key=counts.get)
     agreement = counts[direction]
-    eligible = agreement >= minimum
+    eligible = agreement >= INTRADAY_MIN
     leads = sum(bool(f.get('direction_leads')) for f in forecasts if f['bias'] == direction)
     return {'bias': direction if eligible else 'MIXED', 'aligned': eligible,
             'eligible': eligible, 'agreement': agreement, 'total': total,
-            'scope': 'intraday' if active == INTRADAY else 'full',
+            'scope': 'intraday',
             'buy_count': counts['BUY'], 'sell_count': counts['SELL'],
-            'tie_count': biases.count('TIE'), 'minimum_agreement': minimum,
+            'tie_count': biases.count('TIE'), 'minimum_agreement': INTRADAY_MIN,
             'direction_leads_count': leads, 'low_strength': leads < agreement,
             'reason': (f'{agreement}/{total} agree {direction}' if counts['BUY'] != counts['SELL']
-                       else 'BUY and SELL votes are tied') + f'. {minimum}/{total} required.' +
-                      (' Daily data excluded.' if active == INTRADAY else '') +
+                       else 'BUY and SELL votes are tied') + f'. {INTRADAY_MIN}/{total} required.' +
                       (' Sideways leads or ties in some forecasts.' if leads < agreement else '')}
-
-
-def full_alignment(timeframes):
-    """Keep the original three-frame field strict for existing readers."""
-    return vote_alignment(timeframes, TIMEFRAMES, MIN_AGREEMENT)
 
 
 def latest_intraday(frame, tf, now):
@@ -240,15 +232,12 @@ def latest_intraday(frame, tf, now):
 
 
 def alert_alignment(timeframes, now):
-    """Use the intraday rule only when daily data is unavailable, never for opposing daily votes."""
+    """Use the two latest closed intraday bars regardless of daily availability."""
     for tf in INTRADAY:
         if not latest_intraday(timeframes.get(tf, {}), tf, now):
             return {'bias': 'WAIT', 'aligned': False, 'eligible': False,
                     'reason': f'Waiting for the latest completed {tf} candle'}
-    daily = timeframes.get('1d', {})
-    if daily.get('status') == 'Updated' and is_fresh(daily.get('candle_epoch'), '1d', now):
-        return full_alignment(timeframes)
-    return vote_alignment(timeframes, INTRADAY, INTRADAY_MIN)
+    return vote_alignment(timeframes)
 
 
 def expire_frames(timeframes, now):
@@ -262,11 +251,10 @@ def expire_frames(timeframes, now):
 
 
 def should_notify(last_delivered, pair, result, now):
-    """Changing scope never resets the successful delivery clock."""
-    minimum, total = ((INTRADAY_MIN, 8) if result.get('scope') == 'intraday'
-                      else (MIN_AGREEMENT, 12))
-    if (result.get('eligible') is not True or result.get('bias') not in ('BUY', 'SELL')
-            or result.get('total') != total or not minimum <= result.get('agreement', 0) <= total):
+    """Allow only intraday votes. The delivery timer survives rule upgrades."""
+    if (result.get('scope') != 'intraday' or result.get('total') != VOTE_TOTAL
+            or result.get('eligible') is not True or result.get('bias') not in ('BUY', 'SELL')
+            or result.get('agreement') not in range(INTRADAY_MIN, VOTE_TOTAL + 1)):
         return False
     previous = last_delivered.get(pair)
     return (previous is None or previous['bias'] != result['bias']
@@ -275,10 +263,12 @@ def should_notify(last_delivered, pair, result, now):
 
 def telegram_alert_summary(alerts):
     """One message, one concise line per qualifying pair."""
-    def line(pair, direction, agreement, total=12):
-        suffix = ' · INTRADAY 15m + 1h' if total == 8 else ''
-        return f'{pair.replace("/", "")} - {direction} ({agreement}/{total}){suffix}'
-    return '\n'.join(line(*alert) for alert in alerts)
+    lines = []
+    for pair, direction, agreement in alerts:
+        if direction not in ('BUY', 'SELL') or agreement not in range(INTRADAY_MIN, VOTE_TOTAL + 1):
+            raise ValueError('Invalid intraday alert')
+        lines.append(f'{pair.replace("/", "")} - {direction} ({agreement}/{VOTE_TOTAL}) · INTRADAY 15m + 1h')
+    return '\n'.join(lines)
 
 
 def alert_memory(state):
@@ -353,7 +343,7 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
     errors = []
     sent = 0
     pending_alerts = []
-    full_alerts = alert_memory(state)
+    deliveries = alert_memory(state)
     news_sent = 0
     with session_factory() as session:
         calendar = load_calendar(session, state, now, fetch=news_fetch)
@@ -405,20 +395,20 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
             timeframes = rows[pair]['timeframes']
             expire_frames(timeframes, decision_at)
             result = alert_alignment(timeframes, decision_at)
-            if should_notify(full_alerts, pair, result, decision_at):
-                pending_alerts.append((pair, result['bias'], result['agreement'], result['total']))
+            if should_notify(deliveries, pair, result, decision_at):
+                pending_alerts.append((pair, result['bias'], result['agreement']))
         # One concise message for all due pairs, including unchanged reminders.
         if pending_alerts and token and chat and cfg.get('enable_telegram', True):
             message = telegram_alert_summary(pending_alerts)
             if send(session, token, chat, message):
                 sent = 1
                 delivered_at = clock()
-                for pair, direction, agreement, total in pending_alerts:
-                    full_alerts[pair] = {'bias': direction, 'sent_at': delivered_at}
+                for pair, direction, agreement in pending_alerts:
+                    deliveries[pair] = {'bias': direction, 'sent_at': delivered_at}
                     history.append({
                         'pair': pair, 'bias': direction,
-                        'rule': INTRADAY_RULE if total == 8 else 'at_least_10_of_12',
-                        'agreement': agreement, 'total': total,
+                        'rule': INTRADAY_RULE,
+                        'agreement': agreement, 'total': VOTE_TOTAL,
                         'horizons': list(HORIZONS), 'at': iso(delivered_at),
                     })
             else:
@@ -442,21 +432,20 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
     for row in rows.values():
         timeframes = row.get('timeframes', {})
         expire_frames(timeframes, finished_at)
-        row['full_alignment'] = full_alignment(timeframes)
+        row.pop('full_alignment', None)  # Discard any pre-upgrade cached 12-vote result.
         result = row['alert_alignment'] = alert_alignment(timeframes, finished_at)
-        active = INTRADAY if result.get('scope') == 'intraday' else TIMEFRAMES
-        row['alignments'] = {str(h): alignment(timeframes, h, min_signal, min_gap, active) for h in HORIZONS}
+        row['alignments'] = {str(h): alignment(timeframes, h, min_signal, min_gap) for h in HORIZONS}
         row['news_events'] = [e for e in events if row.get('pair') in e['pairs']]
-        row['ready'] = all(timeframes.get(tf, {}).get('status') == 'Updated' for tf in TIMEFRAMES)
-        row['status'] = ('Updated' if row['ready'] else
-                         'Intraday only' if active == INTRADAY else 'Incomplete / old')
+        row['ready'] = result.get('total') == VOTE_TOTAL
+        row['status'] = 'Intraday only' if row['ready'] else 'Incomplete / old'
     state['run_index'] = run_index + 1
     state['history'] = history[-150:]
     state['last_run'] = iso(finished_at)
-    output = {'app': 'TradeLens Online', 'version': '1.7.0', 'updated_at': iso(finished_at),
+    output = {'app': 'TradeLens Online', 'version': '1.8.0', 'updated_at': iso(finished_at),
         'model': '9-feature technical analog; walk-forward diagnostics; separate scheduled news warnings',
         'provider': 'Unofficial Yahoo Finance',
-        'settings': {**cfg, 'alert_rule': 'at_least_10_of_12', 'minimum_agreement': MIN_AGREEMENT,
+        'settings': {**cfg, 'alert_rule': INTRADAY_RULE, 'minimum_agreement': INTRADAY_MIN,
+                     'alert_timeframes': list(INTRADAY), 'alert_total': VOTE_TOTAL,
                      'intraday_rule': INTRADAY_RULE, 'intraday_minimum_agreement': INTRADAY_MIN,
                      'repeat_alert_minutes': REPEAT_SECONDS // 60,
                      'snapshot_max_age_seconds': SNAPSHOT_MAX_AGE,
@@ -468,7 +457,7 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                    'previous_scan_gap_seconds': scan_gap,
                    'schedule_delayed': scan_gap is not None and scan_gap > SNAPSHOT_MAX_AGE,
                    'fresh_pairs': sum(r['ready'] for r in rows.values()),
-                   'intraday_pairs': sum(r['status'] == 'Intraday only' for r in rows.values()),
+                   'intraday_pairs': sum(r['ready'] for r in rows.values()),
                    'stale_timeframes': sum(t.get('status') != 'Updated'
                        for r in rows.values() for t in r.get('timeframes', {}).values()),
                    'telegram_configured': bool(token and chat)},
