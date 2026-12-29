@@ -31,9 +31,9 @@ class CoreTests(unittest.TestCase):
     def test_signal_is_recomputed_not_taken_from_eligibility_flag(self):
         data = snapshot()
         signal = candidates(data, NOW)[0]
-        self.assertEqual(signal["agreement"], 12)
+        self.assertEqual((signal["agreement"], signal["total"], signal["scope"]), (8, 8, "intraday"))
         self.assertEqual(signal["direction"], "BUY")
-        data["rows"]["EUR/USD"]["timeframes"]["1d"]["forecasts"].pop("12")
+        data["rows"]["EUR/USD"]["timeframes"]["1h"]["forecasts"].pop("12")
         self.assertEqual(candidates(data, NOW), [])
 
     def test_gold_and_other_assets_are_never_candidates(self):
@@ -57,7 +57,7 @@ class CoreTests(unittest.TestCase):
         signal = candidates(data, NOW)[0]
         self.assertEqual((signal["scope"], signal["total"], signal["minimum_agreement"]), ("intraday", 8, 7))
         self.assertEqual(list(signal["forecasts"]), ["15m", "1h"])
-        self.assertNotEqual(signal["id"], full["id"])
+        self.assertEqual(signal, full)
         del frames["1d"]
         self.assertEqual(candidates(data, NOW+30)[0]["id"], signal["id"])
         frames["1d"] = {"status": "Unavailable"}
@@ -68,14 +68,24 @@ class CoreTests(unittest.TestCase):
         frames = data["rows"]["EUR/USD"]["timeframes"]
         for fc in frames["1d"]["forecasts"].values():
             fc.update(bias="SELL", up=20, down=60)
-        self.assertEqual(candidates(data, NOW), [])
+        baseline = candidates(data, NOW)[0]
+        self.assertEqual(baseline["agreement"], 8)
         frames["1d"]["status"] = "Old / closed"
+        self.assertEqual(candidates(data, NOW)[0], baseline)
         votes = frames["1h"]["forecasts"]
         votes["1"].update(bias="TIE", up=40, down=40)
         self.assertEqual(candidates(data, NOW)[0]["agreement"], 7)
         votes["3"].update(bias="SELL", up=20, down=60)
         self.assertEqual(candidates(data, NOW), [])
         del votes["3"]
+        self.assertEqual(candidates(data, NOW), [])
+
+    def test_six_intraday_votes_cannot_be_rescued_by_four_daily_votes(self):
+        data = snapshot()
+        row = data["rows"]["EUR/USD"]
+        row["full_alignment"] = {"agreement": 10, "total": 12, "eligible": True, "bias": "BUY"}
+        for h in ("1", "3"):
+            row["timeframes"]["15m"]["forecasts"][h].update(bias="SELL", up=20, down=60)
         self.assertEqual(candidates(data, NOW), [])
 
     def test_intraday_requires_valid_latest_hourly_and_quarter_hour_data(self):

@@ -65,7 +65,7 @@ def parse_minutes(pair, payload, now):
 def fetch_minutes(pair, history=False):
     span = "5d" if history else "1d"
     url = "https://query1.finance.yahoo.com/v8/finance/chart/" + symbol(pair) + "?interval=1m&range=" + span
-    request = Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; TradeLensAI/0.5.1)",
+    request = Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; TradeLensAI/0.5.2)",
                                     "Cache-Control": "no-cache", "Accept": "application/json"})
     # Capture before I/O so a forming bar cannot become final in transit.
     requested_at = time.time()

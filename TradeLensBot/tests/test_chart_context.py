@@ -19,7 +19,7 @@ class ChartContextTests(unittest.TestCase):
         signal = candidates(data, NOW)[0]
         enriched = build_context(data, signal, NOW)
         context = enriched["market_context"]
-        self.assertEqual(set(context["timeframes"]), {"15m", "1h", "1d"})
+        self.assertEqual(set(context["timeframes"]), {"15m", "1h"})
         self.assertEqual(context["snapshot_age_seconds"], 0)
         self.assertEqual(context["news"]["events"][0]["seconds_from_review"], 7200)
         self.assertEqual(context["news"]["restriction_window"]["future_seconds"], 3600)

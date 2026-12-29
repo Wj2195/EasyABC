@@ -127,7 +127,7 @@ class ScreenTests(unittest.TestCase):
     def test_5m_chart_has_newest_1m_prices_and_longer_context(self):
         data, sig, plan = eligible()
         result = build_context(data, sig, NOW)
-        self.assertEqual(list(result["market_context"]["timeframes"]), ["1m", "15m", "1h", "1d"])
+        self.assertEqual(list(result["market_context"]["timeframes"]), ["1m", "15m", "1h"])
         self.assertNotIn("minute_bars", result)
         self.assertEqual(result["market_context"]["timeframes"]["1m"]["candles"], minutes())
         sig["short_term"]["reference_close"] = .01
@@ -146,6 +146,8 @@ class ScreenTests(unittest.TestCase):
         self.assertIn("moved", recheck(data, data, sig, old, moved, NOW, NOW+60, 1))
         fresh = copy.deepcopy(data)
         fresh["rows"]["EUR/USD"]["timeframes"]["1d"]["price"] += .02
+        self.assertFalse(recheck(data, fresh, sig, old, old, NOW, NOW+5, 1))
+        fresh["rows"]["EUR/USD"]["timeframes"]["1h"]["price"] += .02
         self.assertIn("changed", recheck(data, fresh, sig, old, old, NOW, NOW+5, 1))
 
     def test_intraday_ignores_excluded_daily_revisions_but_requires_same_hourly_data(self):
@@ -166,7 +168,7 @@ class ScreenTests(unittest.TestCase):
             seed_reason(updated, sig, NOW)
         with self.assertRaises(ValueError):
             build_context(updated, sig, NOW)
-        self.assertIn("changed", recheck(data, snapshot(), sig, recent, recent, NOW, NOW+10, 1))
+        self.assertFalse(recheck(data, snapshot(), sig, recent, recent, NOW, NOW+10, 1))
 
     def test_hold_starts_at_next_minute_and_always_requires_five_closed_minutes(self):
         plan = fix_window({}, NOW+59.9)

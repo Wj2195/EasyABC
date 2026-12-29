@@ -221,11 +221,11 @@ class AppTriggerTests(unittest.TestCase):
             codex.assert_not_called()
         self.assertEqual(self.desk.journal.records()[0]["status"], "WAIT")
 
-    def test_restored_daily_data_requires_new_review(self):
+    def test_daily_recovery_during_review_does_not_cancel_intraday_confirmation(self):
         data = snapshot()
         del data["rows"]["EUR/USD"]["timeframes"]["1d"]
         with patch.object(app, "HOME", self.home), patch.object(app.time, "time", return_value=NOW), \
              patch.object(app, "fetch_snapshot", side_effect=[data, snapshot()]), \
              patch.object(app, "analyse", return_value={"decision":"PASS","score":100,"reason":"Fixture"}):
             self.desk.work("local", 85, True, "Ollama")
-        self.assertEqual(self.desk.journal.records()[0]["status"], "WAIT")
+        self.assertEqual(self.desk.journal.records()[0]["status"], "SIMULATED")

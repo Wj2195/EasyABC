@@ -33,9 +33,12 @@ if 'market_context' in signal:
     picture = pathlib.Path(args[args.index('--image')+1])
     assert picture.read_bytes().startswith(bytes([137,80,78,71,13,10,26,10]))
     assert len(signal['market_context']['timeframes']['15m']['candles']) == 60
-if signal.get('scope') == 'intraday':
-    assert '1d' not in signal['forecasts'] and 'OLD_DAILY_MARKER' not in prompt
-    assert set(signal['market_context']['timeframes']) == {'1m', '15m', '1h'}
+assert signal['scope'] == 'intraday' and signal['total'] == 8
+assert set(signal['forecasts']) == {'15m', '1h'} and 'OLD_DAILY_MARKER' not in prompt
+if 'market_context' in signal:
+    panels = {'1m', '15m', '1h'} if 'short_term' in signal else {'15m', '1h'}
+    assert set(signal['market_context']['timeframes']) == panels
+if 'short_term' in signal:
     assert signal['short_term']['minutes'] == 5
 if 'SLOW_FIXTURE' in prompt:
     time.sleep(10)

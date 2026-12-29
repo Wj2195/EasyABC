@@ -25,7 +25,7 @@ HOME = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "TradeLensAI"
 class App:
     def __init__(self, root):
         self.root = root
-        self.root.title("TradeLens AI Desk 0.5.1 — Five-minute research")
+        self.root.title("TradeLens AI Desk 0.5.2 — Five-minute research")
         self.root.geometry("1100x740")
         self.root.minsize(850, 680)
         self.events = queue.Queue()
@@ -58,7 +58,7 @@ class App:
         frame = ttk.Frame(self.root, padding=16)
         frame.pack(fill="both", expand=True)
         ttk.Label(frame, text="TradeLens AI Desk", font=("Segoe UI", 21, "bold")).pack(anchor="w")
-        ttk.Label(frame, text="5-minute review   /   1m price action   /   28 forex pairs   /   Gold excluded",
+        ttk.Label(frame, text="5-minute review   /   Intraday 15m + 1h   /   1m price action   /   Gold excluded",
                   font=("Segoe UI", 11)).pack(anchor="w", pady=(3, 12))
         ttk.Label(frame, text="Research only. XM is disconnected. Prices may be delayed and no orders are placed.",
                   foreground="#a23a12").pack(anchor="w", pady=5)
@@ -215,10 +215,8 @@ class App:
             for line in self.journal.reconcile(snapshot, time.time()):
                 self.events.put(("log", line))
             signals = candidates(snapshot, time.time())
-            intraday = sum(s["scope"] == "intraday" for s in signals)
-            self.events.put(("log", f"{len(signals) - intraday} full (≥10/12) and {intraday} intraday (≥7/8) "
-                             "forex candidates, snapshot " + snapshot["updated_at"] + " via " +
-                             snapshot.get("_feed_source", "feed")))
+            self.events.put(("log", f"{len(signals)} intraday candidates (7/8 or 8/8 · 15m + 1h) · "
+                             + snapshot["updated_at"] + " via " + snapshot.get("_feed_source", "feed")))
             count = blocked = 0
             last_wait = ""
             for signal in signals:
@@ -228,7 +226,7 @@ class App:
                 if self.journal.seen(signal["id"]) or self.journal.has_open(pair):
                     continue
                 votes = {key: signal[key] for key in ("scope", "agreement", "total", "minimum_agreement")}
-                scope = "Intraday · 15m + 1h · daily excluded" if signal["scope"] == "intraday" else "15m + 1h + daily"
+                scope = "Intraday · 15m + 1h · daily excluded"
                 self.events.put(("log", f"{pair} · {signal['agreement']}/{signal['total']} · {scope}"))
                 try:
                     why = seed_reason(snapshot, signal, time.time())

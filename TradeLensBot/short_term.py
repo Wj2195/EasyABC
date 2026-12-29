@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import math
 from statistics import median
 
-from core import INTRADAY, active_timeframes, epoch, finite, intraday_reference, latest_interval, news_gate, paper_outcome
+from core import INTRADAY, epoch, finite, intraday_reference, latest_interval, news_gate, paper_outcome
 from minute_feed import MINUTE, MinuteUnavailable, recent_minutes, valid_bar
 
 MINUTES = 5
@@ -38,7 +38,7 @@ def seed_reason(snapshot, signal, now):
             if not latest_interval(frames.get(tf), tf, published, now):
                 return problem
             raise MinuteUnavailable(problem)
-    if set(signal["forecasts"]) != set(active_timeframes(frames, now)):
+    if set(signal["forecasts"]) != set(INTRADAY):
         return "TradeLens coverage changed before review"
     return news_gate(snapshot, signal["pair"], now)[1]
 
@@ -81,9 +81,9 @@ def recheck(first, latest, signal, previous_bars, latest_bars, began, now, cost)
     if epoch(latest["updated_at"]) < epoch(first["updated_at"]):
         return "Confirmation snapshot went backwards"
     frames = latest.get("rows", {}).get(pair, {}).get("timeframes", {})
-    if set(signal["forecasts"]) != set(active_timeframes(frames, now)):
+    if set(signal["forecasts"]) != set(INTRADAY):
         return "TradeLens coverage changed during review"
-    for tf in signal["forecasts"]:
+    for tf in INTRADAY:
         old, new = first["rows"][pair]["timeframes"][tf], frames.get(tf) or {}
         if any(old.get(k) != new.get(k) for k in ("candle_epoch", "price", "candles", "forecasts", "validation")):
             return "TradeLens data changed during review"

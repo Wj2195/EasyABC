@@ -14,7 +14,7 @@ RAW_FEED = "https://raw.githubusercontent.com/Wj2195/EasyABC/main/TradeLens/data
 PAIRS = set("EUR/USD GBP/USD AUD/USD NZD/USD USD/JPY USD/CHF USD/CAD EUR/GBP EUR/JPY EUR/CHF EUR/AUD EUR/CAD EUR/NZD GBP/JPY GBP/CHF GBP/AUD GBP/CAD GBP/NZD AUD/JPY AUD/CHF AUD/CAD AUD/NZD NZD/JPY NZD/CHF NZD/CAD CAD/JPY CAD/CHF CHF/JPY".split())
 TF = {"15m": 900, "1h": 3600, "1d": 86400}
 INTRADAY = ("15m", "1h")
-FULL = tuple(TF)
+MIN_AGREEMENT = 7
 SCHEMA = {"type": "object", "additionalProperties": False,
           "properties": {"decision": {"type": "string", "enum": ["PASS", "WAIT"]},
                          "score": {"type": "number", "minimum": 0, "maximum": 100},
@@ -51,7 +51,7 @@ def fresh(start, tf, now):
 
 def read_json(url, payload=None, timeout=20, max_bytes=5_000_000):
     raw = json.dumps(payload, allow_nan=False).encode() if payload is not None else None
-    request = Request(url, data=raw, headers={"User-Agent": "TradeLensAI/0.5.1", "Cache-Control": "no-cache", "Content-Type": "application/json"})
+    request = Request(url, data=raw, headers={"User-Agent": "TradeLensAI/0.5.2", "Cache-Control": "no-cache", "Content-Type": "application/json"})
     with urlopen(request, timeout=timeout) as response:
         body = response.read(max_bytes + 1)
     if len(body) > max_bytes:
@@ -110,14 +110,6 @@ class SnapshotNotReady(ValueError):
     """The feed is valid JSON but too old (or ahead of the PC clock)."""
 
 
-def active_timeframes(frames, now):
-    """Only an unavailable or expired daily frame can remove daily votes."""
-    daily = frames.get("1d") or {}
-    if daily.get("status") == "Updated" and fresh(daily.get("candle_epoch"), "1d", now):
-        return FULL
-    return INTRADAY
-
-
 def latest_interval(frame, tf, published, now):
     """Check the latest completed interval both at publication and review time."""
     step = TF[tf]
@@ -156,11 +148,9 @@ def candidates(snapshot, now):
         frames = row.get("timeframes", {})
         if any(intraday_reference(frames.get(tf), tf, published, now) for tf in INTRADAY):
             continue
-        active = active_timeframes(frames, now)
-        minimum = 7 if active == INTRADAY else 10
         votes, model_data = [], {}
         valid = True
-        for tf in active:
+        for tf in INTRADAY:
             frame = frames[tf]
             fcs = frame.get("forecasts")
             if not isinstance(fcs, dict):
@@ -182,18 +172,18 @@ def candidates(snapshot, now):
                 break
             model_data[tf] = {"candle_time": frame.get("candle_time"), "forecasts": fcs,
                               "validation": frame.get("validation", {})}
-        if not valid or len(votes) != 4 * len(active):
+        if not valid or len(votes) != 4 * len(INTRADAY):
             continue
         direction = "BUY" if votes.count("BUY") >= votes.count("SELL") else "SELL"
         agreement = votes.count(direction)
-        if agreement < minimum:
+        if agreement < MIN_AGREEMENT:
             continue
-        identity = [pair, direction, [frames[t]["candle_epoch"] for t in active]]
+        identity = [pair, direction, [frames[t]["candle_epoch"] for t in INTRADAY]]
         signal_id = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
         allowed, reason = news_gate(snapshot, pair, now)
         output.append({"id": signal_id, "pair": pair, "direction": direction,
-                       "scope": "intraday" if active == INTRADAY else "full",
-                       "agreement": agreement, "total": len(votes), "minimum_agreement": minimum,
+                       "scope": "intraday",
+                       "agreement": agreement, "total": len(votes), "minimum_agreement": MIN_AGREEMENT,
                        "forecasts": model_data,
                        "news_clear": allowed, "news_reason": reason,
                        "snapshot_at": snapshot["updated_at"]})
@@ -223,7 +213,7 @@ def analyse(signal, model, request=read_json):
              + json.dumps(SCHEMA) +
              ". PASS requires coherent evidence; otherwise WAIT. The score is a heuristic review score, never a win probability. "
              "For short_term reviews judge only the next five minutes using the 1m candles, recent signed changes "
-             "and cost assumption. Treat longer forecasts as context. For intraday scope, omit daily evidence. A large past range gives no direction. "
+             "and cost assumption. Treat longer forecasts as context. Use only 15m and 1h for context. Omit daily evidence. A large past range gives no direction. "
              "Require a specific 1m reason to expect movement beyond costs, otherwise WAIT. "
              "Account for correlated forecasts, sideways-leading scores and small historical samples. Do not invent expert positions or quote prices."},
             {"role": "user", "content": json.dumps(signal, allow_nan=False)}

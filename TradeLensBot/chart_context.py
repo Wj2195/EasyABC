@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from core import TF, INTRADAY, active_timeframes, epoch, finite, fresh, intraday_reference, news_gate
+from core import TF, INTRADAY, epoch, finite, intraday_reference, news_gate
 from minute_feed import recent_minutes
 
 
@@ -65,17 +65,13 @@ def build_context(snapshot, signal, now):
             "indicators": indicators(minutes), "source": "Yahoo Finance FX 1m, may contain single-price samples"}
         context["source"] = "Yahoo Finance 1m and TradeLens snapshot candles. No broker quotes."
     frames = snapshot["rows"][signal["pair"]]["timeframes"]
-    active = active_timeframes(frames, now)
-    if set(signal["forecasts"]) != set(active):
+    if set(signal["forecasts"]) != set(INTRADAY):
         raise ValueError("TradeLens coverage changed before chart preparation")
-    for tf in active:
+    for tf in INTRADAY:
         seconds, frame = TF[tf], frames.get(tf, {})
-        if tf in INTRADAY:
-            problem = intraday_reference(frame, tf, epoch(snapshot["updated_at"]), now)
-            if problem:
-                raise ValueError(problem)
-        if frame.get("status") != "Updated" or not fresh(frame.get("candle_epoch"), tf, now):
-            raise ValueError(tf + " candles expired before chart preparation")
+        problem = intraday_reference(frame, tf, epoch(snapshot["updated_at"]), now)
+        if problem:
+            raise ValueError(problem)
         bars = frame.get("candles", [])[-60:]
         if len(bars) < 20:
             raise ValueError("At least 20 closed candles required for " + tf + " chart")
@@ -122,7 +118,7 @@ def render_chart(context_signal, destination):
 
     context = context_signal["market_context"]
     panels = len(context["timeframes"])
-    figure = Figure(figsize=(14, 14 if panels == 4 else 11), dpi=120, facecolor="#0e1726")
+    figure = Figure(figsize=(14, 11 if panels == 3 else 9), dpi=120, facecolor="#0e1726")
     FigureCanvasAgg(figure)
     axes = figure.subplots(panels, 1)
     for ax, (tf, frame) in zip(axes, context["timeframes"].items()):
@@ -159,8 +155,7 @@ def render_chart(context_signal, destination):
         ax.set_xlim(-1, len(bars))
     label = "Five-minute review" if "short_term" in context_signal else "Snapshot candles"
     votes = f"{context_signal['agreement']}/{context_signal['total']}"
-    scope = "intraday" if context_signal["scope"] == "intraday" else "full"
-    figure.suptitle(f"{context_signal['pair']} | {context_signal['direction']} candidate | {votes} {scope} | {label}",
+    figure.suptitle(f"{context_signal['pair']} | {context_signal['direction']} candidate | {votes} intraday | {label}",
                     color="white", fontsize=17, y=.982)
     figure.text(.06, .946, "Snapshot " + context_signal["snapshot_at"] + " | Prepared " + context["review_at"] + " | All chart times UTC",
                 color="#c8d7ea", fontsize=9)
