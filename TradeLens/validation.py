@@ -1,4 +1,4 @@
-"""Causal walk-forward diagnostics; not a backtest of the 10/12-or-higher alert strategy."""
+"""Causal walk-forward diagnostics for individual forecasts only."""
 import math
 
 

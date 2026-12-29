@@ -13,15 +13,15 @@ function fixture(){
   for(const pair of pairs){
     const timeframes={};
     for(const [tf,start]of Object.entries({'15m':NOW/1000-1200,'1h':NOW/1000-4800,'1d':Date.parse('2026-11-23T00:00:00Z')/1000})){
-      timeframes[tf]={status:'Updated',candle_epoch:start,candle_time:new Date(start*1000).toISOString(),
+      timeframes[tf]={status:'Updated',price:1.2,candle_epoch:start,candle_time:new Date(start*1000).toISOString(),
         candles:[{t:start-900,o:1,h:1.2,l:.9,c:1.1},{t:start,o:1.1,h:1.3,l:1,c:1.2}],
         forecasts:Object.fromEntries([1,3,6,12].map(h=>[h,{bias:'BUY',up:30,down:20,sideways:50,signal:30,gap:10,top_outcome:'SIDEWAYS'}])),
         validation:{}};
     }
     rows[pair]={timeframes,alignments:Object.fromEntries([1,3,6,12].map(h=>[h,{bias:'BUY',aligned:true}])),
-      full_alignment:{bias:'BUY',agreement:12,eligible:true,low_strength:true,reason:'Sideways exceeds directional score'}};
+      alert_alignment:{bias:'BUY',scope:'intraday',total:8,minimum_agreement:7,agreement:8,eligible:true,low_strength:true,reason:'Sideways exceeds directional score'}};
   }
-  return {updated_at:new Date(NOW).toISOString(),rows,settings:{alert_rule:'at_least_10_of_12'},
+  return {updated_at:new Date(NOW).toISOString(),rows,settings:{alert_rule:'intraday_7_of_8'},
     status:{pairs_checked_this_run:28,errors:[]},history:[],
     news:{usable:true,status:'Updated',checked_at:new Date(NOW).toISOString(),events:[],history:[]}};
 }
@@ -39,7 +39,7 @@ function harness(snapshot=fixture()){
 
 test('fresh data renders scores, sideways outcome and low-strength qualification',()=>{
   const h=harness();
-  assert.equal(h.nodes.status.textContent,'Snapshot current');
+  assert.equal(h.nodes.status.textContent,'Intraday only');
   assert.equal(h.nodes.strongCount.textContent,28);
   assert.match(h.nodes.pairBadge.textContent,/Low strength/);
   assert.match(h.nodes.matrix.innerHTML,/SIDEWAYS/);
@@ -59,13 +59,15 @@ test('data expires on the render timer while fetch is stalled',()=>{
   assert.doesNotMatch(h.nodes.chartNote.textContent,/Updated/);
 });
 
-test('lagging daily candle cannot qualify and receives a stale label',()=>{
+test('late daily chart is historical and never changes intraday signals',()=>{
   const s=fixture();s.rows['EUR/USD'].timeframes['1d'].candle_epoch=Date.parse('2026-11-20T00:00:00Z')/1000;
   const h=harness(s);
-  assert.equal(h.nodes.status.textContent,'Partial / stale candles');
-  assert.match(h.nodes.dataHealth.textContent,/27\/28 pairs current/);
-  assert.equal(h.run("fullConsensus('EUR/USD').eligible"),false);
-  assert.match(h.nodes.matrix.innerHTML,/Stale candle/);
+  assert.equal(h.nodes.status.textContent,'Intraday only');
+  assert.match(h.nodes.dataHealth.textContent,/28\/28 pairs current/);
+  assert.equal(h.run("intradayConsensus('EUR/USD').eligible"),true);
+  assert.doesNotMatch(h.nodes.matrix.innerHTML,/>1D</);
+  h.run("chartTF='1d';chart()");
+  assert.match(h.nodes.chartNote.textContent,/reference only.*Stale candle.*Historical chart only/);
 });
 
 test('failed refresh retains cached data and recovery clears the failure',async()=>{
@@ -75,7 +77,7 @@ test('failed refresh retains cached data and recovery clears the failure',async(
   assert.match(h.nodes.dataHealth.textContent,/offline/);
   h.context.fetch=async()=>({ok:true,json:async()=>fixture()});
   await h.run('load()');
-  assert.equal(h.nodes.status.textContent,'Snapshot current');
+  assert.equal(h.nodes.status.textContent,'Intraday only');
   h.context.fetch=async()=>({ok:true,json:async()=>({updated_at:'invalid'})});
   await h.run('load()');
   assert.match(h.nodes.dataHealth.textContent,/Invalid snapshot/);
@@ -151,9 +153,7 @@ test('unverified, delayed and stale expert snapshots never display positions or 
 
 function intradayFixture(){
   const s=fixture();
-  s.settings.intraday_rule='intraday_7_of_8';
   for(const r of Object.values(s.rows)){
-    for(const t of Object.values(r.timeframes))t.price=t.candles.at(-1).c;
     r.timeframes['1d'].status='Old / closed';
     r.timeframes['1d'].validation['3']={direction_hit_rate:91,samples:40};
     r.alert_alignment={scope:'intraday',total:8,minimum_agreement:7,agreement:8,bias:'BUY',
@@ -170,7 +170,7 @@ test('intraday coverage, filter, 2/2 horizon, history and stale daily scores',()
   s.history=[{pair:'EUR/USD',rule:'intraday_7_of_8',agreement:7,bias:'BUY',at:s.updated_at}];
   const h=harness(s);
   assert.equal(h.nodes.status.textContent,'Intraday only');
-  assert.match(h.nodes.dataHealth.textContent,/28\/28 pairs current.*28 intraday only/);
+  assert.match(h.nodes.dataHealth.textContent,/28\/28 pairs current.*15m \+ 1h/);
   assert.match(h.nodes.history.innerHTML,/7\/8 intraday/);
   assert.match(h.nodes.pairName.textContent,/Intraday/);
   assert.match(h.nodes.signalGate.textContent,/7\/8 ALERT-QUALIFIED/);
@@ -192,7 +192,7 @@ test('incomplete, forged, mismatched and expired intraday inputs block alerts',(
   s.rows[pairs[1]].timeframes['15m'].candles[1].l=2;
   s.rows[pairs[2]].timeframes['1h'].candles[1].t-=3600;
   s.rows[pairs[3]].alert_alignment.agreement=6;
-  s.rows[pairs[4]].timeframes['1d'].status='Updated';
+  s.rows[pairs[4]].alert_alignment.scope='full';
   delete s.rows[pairs[5]].timeframes['1d'];
   const h=harness(s);
   assert.equal(h.nodes.strongCount.textContent,23);
@@ -202,14 +202,29 @@ test('incomplete, forged, mismatched and expired intraday inputs block alerts',(
   assert.match(h.nodes.dataHealth.textContent,/0\/28 pairs current/);
 });
 
-test('daily recovery restores full rule and the browser cannot invent a fallback',()=>{
+test('daily recovery and disagreement cannot change 7/8, 2/2 or displayed strength',()=>{
   const s=intradayFixture(),r=s.rows['EUR/USD'];
-  r.timeframes['1d'].status='Updated';
-  r.alert_alignment={...r.alert_alignment,scope:'full',total:12,minimum_agreement:10,agreement:12};
+  r.timeframes['15m'].forecasts['12'].bias='SELL';
+  r.alert_alignment.agreement=7;
   const h=harness(s);
-  assert.match(h.nodes.signalGate.textContent,/12\/12 ALERT-QUALIFIED/);
-  assert.equal(h.nodes.status.textContent,'Mixed coverage');
-  h.run("row(selected).timeframes['1d'].status='Unavailable';render()");
+  const initial=h.nodes.pairs.innerHTML;
+  h.run("row(selected).timeframes['1d'].status='Updated';for(const f of Object.values(row(selected).timeframes['1d'].forecasts))f.bias='SELL';render()");
+  assert.equal(h.nodes.status.textContent,'Intraday only');
+  assert.equal(h.nodes.pairs.innerHTML,initial);
+  assert.match(h.nodes.signalGate.textContent,/7\/8 ALERT-QUALIFIED/);
+  assert.match(h.nodes.pairBadge.textContent,/Low strength/);
+  h.run("delete row(selected).timeframes['1d'];render()");
+  assert.equal(h.nodes.pairs.innerHTML,initial);
+});
+
+test('a previous 10/12 scan can only appear in history',()=>{
+  const s=fixture();
+  s.settings.alert_rule='at_least_10_of_12';
+  s.history=[{pair:'EUR/USD',rule:s.settings.alert_rule,agreement:10,bias:'BUY',at:s.updated_at}];
+  const h=harness(s);
+  assert.equal(h.nodes.strongCount.textContent,0);
+  assert.equal(h.nodes.buyCount.textContent,0);
+  assert.match(h.nodes.history.innerHTML,/10\/12 · previous rule/);
+  assert.doesNotMatch(h.nodes.pairs.innerHTML,/10\/12/);
   assert.equal(h.nodes.signalGate.textContent,'NO CONSENSUS ALERT');
-  assert.equal(h.nodes.strongCount.textContent,27);
 });
