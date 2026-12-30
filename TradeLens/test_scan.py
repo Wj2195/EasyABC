@@ -9,6 +9,12 @@ import scan
 from test_news import NOW, feed
 
 
+def minutes(pair, timestamp, history):
+    end = int(timestamp // 60) * 60
+    return {t: {'o': 1., 'h': 1.1, 'l': .9, 'c': 1 + (t // 60 % 5) * .001}
+            for t in range(end - 3600, end, 60)}
+
+
 class DummySession:
     def __enter__(self):
         return self
@@ -34,7 +40,8 @@ class DeliveryTests(unittest.TestCase):
 
     def run_scan(self, success=True, direction='BUY', agreement=8, broken=False, stale=False,
                  now=NOW, news=False, pairs=None, clock=None, after_send=None, credentials=True,
-                 news_payload=None, news_fetch_hook=None, stale_daily=False, expert_fetch_hook=None, missing_daily=False):
+                 news_payload=None, news_fetch_hook=None, stale_daily=False, expert_fetch_hook=None, missing_daily=False,
+                 minute_fetch=minutes):
         calls = 0
         def fetch(pair, tf, session, timestamp):
             if broken or (missing_daily and tf == '1d'):
@@ -69,7 +76,7 @@ class DeliveryTests(unittest.TestCase):
              patch.object(scan, 'walk_forward', return_value={'samples': 0}):
             return scan.scan(base=self.base, session_factory=DummySession, fetch=fetch, send=send,
                              now=None if clock else now, clock=clock or (lambda: now), sleep=lambda _: None,
-                             news_fetch=fetch_news,
+                             news_fetch=fetch_news, minute_fetch=minute_fetch,
                              expert_fetch=expert_fetch_hook or (lambda *_: '<html>Unavailable</html>'))
 
     def test_persisted_timer_repeats_every_fifteen_minutes(self):
@@ -243,3 +250,55 @@ class DeliveryTests(unittest.TestCase):
         self.assertTrue(all(len(a['positions']) == 1 for a in output['experts']['accounts']))
         self.assertTrue(all(a['positions'][0]['pair'] == 'EUR/USD' for a in output['experts']['accounts']))
         self.assertIn('expert_watch', self.state())
+
+    def test_quiet_alerts_preserve_real_timer_and_track_independent_comparison(self):
+        def flat(*args):
+            return {t: dict.fromkeys('ohlc', 1.) for t in minutes(*args)}
+        result = self.run_scan(now=NOW+900, minute_fetch=flat)
+        self.assertEqual(self.messages, [])
+        self.assertEqual(self.state()['last_signal_deliveries']['EUR/USD']['sent_at'], NOW)
+        self.assertEqual(result['rows']['EUR/USD']['activity']['state'], 'quiet')
+        self.assertEqual(result['status']['activity_checks']['quiet'], 1)
+        self.assertFalse(result['rows']['EUR/USD']['alert_alignment']['eligible'])
+        self.assertEqual(result['five_minute']['sent']['total'], 0)
+        self.assertEqual(result['five_minute']['baseline']['total'], 1)
+        self.run_scan(now=NOW+960)
+        self.assertEqual(len(self.messages), 1)
+        s = self.run_scan(now=NOW+1500)['five_minute']
+        self.assertEqual((s['sent']['measured'], s['baseline']['measured']), (1, 1))
+        self.assertEqual(s['sent_8']['total'], 1)
+        self.assertEqual(s['sent_7']['total'], 0)
+
+    def test_minute_outage_is_pair_local_and_no_send_if_hour_rolls(self):
+        def mixed(pair, timestamp, history):
+            if pair == 'EUR/USD':
+                raise ValueError('Missing series')
+            return minutes(pair, timestamp, history)
+        result = self.run_scan(now=NOW+900, pairs=['EUR/USD', 'USD/JPY'], minute_fetch=mixed)
+        self.assertEqual(self.messages, ['USDJPY - BUY (8/8) · INTRADAY 15m + 1h'])
+        self.assertEqual(result['status']['activity_checks']['unavailable'], 1)
+        self.assertEqual(result['five_minute']['sent']['pending'], 1)
+        self.assertEqual(result['five_minute']['baseline']['pending'], 2)
+        self.assertEqual(result['status']['fresh_pairs'], 2)
+        current = [NOW+3599]
+        def rollover(*args):
+            current[0] += 2
+            return minutes(*args)
+        self.run_scan(clock=lambda: current[0], minute_fetch=rollover)
+        self.assertEqual(len(self.messages), 1)
+
+    def test_failed_send_never_counts_as_delivered_or_restarts_timer(self):
+        result = self.run_scan(now=NOW+900, success=False)
+        self.assertEqual(result['five_minute']['sent']['total'], 0)
+        self.assertEqual(result['five_minute']['baseline']['total'], 1)
+        self.assertEqual(self.state()['last_signal_deliveries']['EUR/USD']['sent_at'], NOW)
+        result = self.run_scan(now=NOW+1020)
+        self.assertEqual(result['five_minute']['sent']['total'], 1)
+        self.assertEqual(result['five_minute']['baseline']['total'], 1)
+
+    def test_no_minute_calls_for_ineligible_pair_without_prior_observations(self):
+        def unexpected(*_):
+            self.fail('Unnecessary minute request')
+        self.run_scan(agreement=6, minute_fetch=unexpected)
+        self.run_scan(stale=True, minute_fetch=unexpected)
+        self.assertEqual(self.messages, [])

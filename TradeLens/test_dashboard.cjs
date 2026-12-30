@@ -18,10 +18,10 @@ function fixture(){
         forecasts:Object.fromEntries([1,3,6,12].map(h=>[h,{bias:'BUY',up:30,down:20,sideways:50,signal:30,gap:10,top_outcome:'SIDEWAYS'}])),
         validation:{}};
     }
-    rows[pair]={timeframes,alignments:Object.fromEntries([1,3,6,12].map(h=>[h,{bias:'BUY',aligned:true}])),
+    rows[pair]={timeframes,activity:{state:'active',closed_at:NOW/1000,distinct_closes:3,median_range_pips:3},alignments:Object.fromEntries([1,3,6,12].map(h=>[h,{bias:'BUY',aligned:true}])),
       alert_alignment:{bias:'BUY',scope:'intraday',total:8,minimum_agreement:7,agreement:8,eligible:true,low_strength:true,reason:'Sideways exceeds directional score'}};
   }
-  return {updated_at:new Date(NOW).toISOString(),rows,settings:{alert_rule:'intraday_7_of_8'},
+  return {updated_at:new Date(NOW).toISOString(),rows,settings:{alert_rule:'intraday_7_of_8',activity_rule:'minute_activity_v1'},
     status:{pairs_checked_this_run:28,errors:[]},history:[],
     news:{usable:true,status:'Updated',checked_at:new Date(NOW).toISOString(),events:[],history:[]}};
 }
@@ -90,7 +90,7 @@ test('news expiry, rolling 24-hour limit and missed warnings remain distinct',()
   const h=harness(s);
   assert.equal(h.run('liveNews().length'),1);
   assert.match(h.nodes.newsHistory.innerHTML,/MISSED WARNING/);
-  assert.match(h.nodes.dataHealth.textContent,/1 news warnings missed/);
+  assert.match(h.nodes.dataHealth.textContent,/1 news warning missed/);
   h.setNow(NOW+10801000);h.run('render()');
   assert.equal(h.run('liveNews().length'),0);
   assert.equal(h.nodes.newsStatus.textContent,'Unavailable / stale');
@@ -227,4 +227,49 @@ test('a previous 10/12 scan can only appear in history',()=>{
   assert.match(h.nodes.history.innerHTML,/10\/12 · previous rule/);
   assert.doesNotMatch(h.nodes.pairs.innerHTML,/10\/12/);
   assert.equal(h.nodes.signalGate.textContent,'NO CONSENSUS ALERT');
+});
+
+test('quiet, unavailable and contradictory activity hold even unanimous votes',()=>{
+  const s=fixture();
+  s.rows[pairs[0]].activity={state:'quiet',closed_at:NOW/1000,distinct_closes:2,median_range_pips:5,reason:'Only two closes'};
+  s.rows[pairs[0]].alert_alignment.eligible=false;
+  s.rows[pairs[1]].activity={state:'unavailable',reason:'Need 20 consecutive closed minutes'};
+  delete s.rows[pairs[2]].activity;
+  s.rows[pairs[3]].activity.median_range_pips=2.999;
+  s.rows[pairs[4]].activity.closed_at+=60;
+  const h=harness(s);
+  assert.equal(h.nodes.strongCount.textContent,23);
+  assert.equal(h.nodes.buyCount.textContent,28);
+  assert.equal(h.nodes.pairBadge.textContent,'WAIT');
+  assert.match(h.nodes.consensusReason.textContent,/Only two closes/);
+  assert.match(h.nodes.signalGate.textContent,/WAIT · Quiet/);
+  assert.match(h.nodes.pairs.innerHTML,/No 1m data/);
+  h.run("E('filterState').value='strong';renderPairs()");
+  assert.doesNotMatch(h.nodes.pairs.innerHTML,/EUR\/USD/);
+});
+
+test('expired activity removes alert eligibility but retains 15m and 1h forecast coverage',()=>{
+  const h=harness();
+  h.setNow(NOW+90000);h.run('render()');
+  assert.equal(h.nodes.strongCount.textContent,28);
+  h.setNow(NOW+91000);h.run('render()');
+  assert.equal(h.nodes.strongCount.textContent,0);
+  assert.equal(h.nodes.buyCount.textContent,28);
+  assert.match(h.nodes.dataHealth.textContent,/28\/28 pairs current/);
+  assert.match(h.nodes.signalGate.textContent,/1m expired/);
+  assert.match(h.nodes.matrix.innerHTML,/30.0%/);
+});
+
+test('the forward panel reports only measured windows and labels simulation and empty samples',()=>{
+  const s=fixture(),empty={total:0,measured:0,pending:0,missing:0,correct:0,above_cost:0,mean_net_pips:null};
+  const sent={total:5,measured:3,pending:1,missing:1,correct:2,above_cost:1,mean_net_pips:-.25};
+  s.five_minute={sent,baseline:{...sent,total:7,pending:3},sent_7:sent,sent_8:empty,cost_pips:1,first_start:NOW/1000-1200};
+  const h=harness(s);
+  assert.match(h.nodes.outcomeRows.innerHTML,/2\/3 · 66.7%/);
+  assert.match(h.nodes.outcomeRows.innerHTML,/1\/3 · 33.3%/);
+  assert.match(h.nodes.outcomeRows.innerHTML,/-0.25/);
+  assert.match(h.nodes.outcomeRows.innerHTML,/Votes only · sim/);
+  assert.doesNotMatch(h.nodes.outcomeRows.innerHTML,/0\/0|NaN/);
+  h.run('snapshot.five_minute.sent.correct=4;render()');
+  assert.equal(h.nodes.outcomeRows.innerHTML,'');
 });

@@ -1,4 +1,4 @@
-# TradeLens 1.8.0
+# TradeLens 1.9.0
 
 TradeLens always uses **intraday alerts**. A direction needs **7/8 or 8/8**
 matching votes. Every scan checks the latest completed 15-minute and hourly
@@ -11,10 +11,48 @@ Telegram groups all due pairs into one message. A line looks like
 `USDJPY - BUY (7/8) · INTRADAY 15m + 1h`. A continuing direction may repeat
 after **15 minutes** from the last successful delivery if it still qualifies.
 An opposite direction may alert immediately. A failed send leaves the timer
-unchanged. The Windows app separately checks one-minute data before a
-five-minute review.
+unchanged. Quiet or unavailable minute data also leaves this timer untouched.
+The Windows app continues to check one-minute data at its own review time.
 
-Use `rows[pair].alert_alignment` for current intraday votes. The `ready`
+## Five-minute activity and outcomes
+
+Once the intraday vote qualifies, the scanner checks one-minute activity before
+sending. These quotes never vote or change BUY to SELL. The check matches AI
+Desk 0.5.2 at its default one-pip round-trip cost assumption.
+
+- Require 20 consecutive closed minutes. The latest close must be at most 90
+  seconds old at the decision. Check the currency, symbol, interval, timestamps
+  and OHLC. Discard forming and off-grid prices.
+- Require at least three different closing prices in the last five minutes.
+- Split the 20 minutes into four consecutive five-minute blocks. The median
+  high-to-low range must reach three pips. A pip is 0.01 for JPY quotes and
+  0.0001 otherwise. This tests activity only.
+- Recheck 15m and 1h at dispatch. Hold a pair if a candle rolls over, the
+  market is too quiet or the provider cannot supply enough recent bars.
+  The next scan may retry. News notifications remain independent.
+
+The five-minute report compares confirmed Telegram deliveries with a simulated
+vote-only rule. The simulation runs on the same completed scans with a separate
+15-minute timer seeded from actual delivery times at upgrade. One decision
+can count in both groups. The comparison can include votes that a failed
+delivery, a quiet period or a missing minute quote kept out of Telegram.
+The simulation never sends messages or changes live timers.
+
+The state retains up to 500 recent pair decisions across both groups, including
+reminders. For a sent pair, measure from the next whole minute after successful
+delivery to the end of the fifth full minute. Simulation-only decisions use the
+scan decision time. Score direction using the first open and final close.
+A flat move is a miss. The net result deducts an illustrative one pip. A move
+of exactly one pip does not clear that cost. If any minute is missing, retry on
+later scans and mark incomplete after a 30-minute grace period. No interpolation
+or shifted windows. Only complete windows enter the rates. These observations
+do not represent actual fills, fees, slippage, stops, targets or profitability.
+
+`rows[pair].alert_alignment.aligned` represents the vote threshold.
+`eligible` also requires `rows[pair].activity.state` to be `active`.
+The browser expires activity separately from the underlying intraday candles.
+`five_minute` reports results for sent alerts (including 7/8 and 8/8 subgroups)
+and the simulation. The `ready`
 flag and `status.fresh_pairs` refer to complete, current intraday data.
 The selected horizon compares 15m and 1h. The `timeframes` collection retains
 daily reference data, while `settings.alert_timeframes` lists the two voting
@@ -97,16 +135,14 @@ Every training label ends strictly before the test forecast origin. Outcomes
 do not overlap within that timeframe/horizon. Features are causal. Directional
 hits, significant-move hits (0.35 × sqrt(horizon) × ATR), and a causal momentum
 baseline are reported with sample counts. Ties are excluded from forecast tests
-and count as misses for the momentum baseline. No accuracy filter has been
-silently added to the user's alert rule.
+and count as misses for the momentum baseline. These individual diagnostics
+do not control delivery.
 
 These small samples diagnose **individual forecasts**. There is no validated win rate and no deduction for spread,
 slippage or fees, nor any stop-loss/take-profit simulation. The forecast outputs are
 correlated. Agreement is not confidence or a measured probability of profit.
-Relaxing the threshold increases eligible signals; improved precision has not
-been demonstrated. A strategy-level historical replay with synchronized
-timeframes and broker costs is needed before changing model weights or
-claiming better trade precision. [Time-series evaluation reference](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html).
+The five-minute report above evaluates a different horizon.
+A small historical difference cannot establish a future advantage. [Time-series evaluation reference](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html).
 
 Run tests: `PYTHONPATH=TradeLens python -m unittest discover -s TradeLens -p 'test_*.py'`
 

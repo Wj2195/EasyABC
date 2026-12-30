@@ -5,7 +5,7 @@ completed 15m and 1h bars. The daily series is for chart reference only.
 One Telegram message per scan lists qualifying pairs. An unchanged direction
 can repeat after 15 minutes since its last successful delivery, provided a new
 scan still qualifies. A newly confirmed opposite direction can alert immediately.
-Strength is reported on the dashboard but does not block alignment.
+One-minute activity can block delivery but never votes on direction.
 Scheduled medium/high-impact news warnings are sent before release, independently of alignment.
 """
 import json
@@ -22,6 +22,7 @@ from news import load_calendar, fetch_calendar, upcoming_events, pending_news, n
 from freshness import SECS, SNAPSHOT_MAX_AGE, is_fresh
 from experts import load_experts, with_estimates, get_page as fetch_expert_page, unavailable as experts_unavailable
 from validation import walk_forward
+import five_minute as five
 
 ROOT = Path(__file__).resolve().parent
 PAIRS = 'EUR/USD GBP/USD AUD/USD NZD/USD USD/JPY USD/CHF USD/CAD EUR/GBP EUR/JPY EUR/CHF EUR/AUD EUR/CAD EUR/NZD GBP/JPY GBP/CHF GBP/AUD GBP/CAD GBP/NZD AUD/JPY AUD/CHF AUD/CAD AUD/NZD NZD/JPY NZD/CHF NZD/CAD CAD/JPY CAD/CHF CHF/JPY'.split()
@@ -303,7 +304,7 @@ def send_telegram(session, token, chat, message):
 
 def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=send_telegram,
          now=None, sleep=time.sleep, news_fetch=fetch_calendar, clock=time.time,
-         expert_fetch=fetch_expert_page):
+         expert_fetch=fetch_expert_page, minute_fetch=five.fetch_minutes):
     if now is None:
         now = clock()
     else:
@@ -344,6 +345,11 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
     sent = 0
     pending_alerts = []
     deliveries = alert_memory(state)
+    # A second timer tracks what the vote-only rule would have selected.
+    # Only the real delivery timer controls Telegram.
+    baseline = state.setdefault('vote_only_timers', deliveries.copy())
+    ledger = state.setdefault('five_minute_windows', [])
+    enabled = bool(token and chat and cfg.get('enable_telegram', True))
     news_sent = 0
     with session_factory() as session:
         calendar = load_calendar(session, state, now, fetch=news_fetch)
@@ -389,30 +395,53 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                     pair_errors.append(f'{pair} {tf}: {type(exc).__name__}: {str(exc)[:90]}')
             rows[pair] = {'pair': pair, 'checked_at': iso(checked_at), 'timeframes': timeframes}
             errors.extend(pair_errors)
-        # Recheck freshness at send time. Never repeat from a cached prior scan.
+        # Only aligned pairs need activity data before delivery. Read outcomes later.
+        before_minutes = clock()
+        candidates = [p for p in targets if alert_alignment(rows[p]['timeframes'], before_minutes)['eligible']]
+        previous_day = {r['pair'] for r in ledger if r['state'] == 'pending'
+                        and r['start'] // 86400 < before_minutes // 86400}
+        quotes = five.read_pairs(candidates, clock, minute_fetch, errors, previous_day)
+        # Recheck both voting intervals and the minute data after network I/O.
         decision_at = clock()
+        virtual = {}
         for pair in targets:
             timeframes = rows[pair]['timeframes']
             expire_frames(timeframes, decision_at)
             result = alert_alignment(timeframes, decision_at)
+            if not result['eligible']:
+                continue
+            if enabled and should_notify(baseline, pair, result, decision_at):
+                virtual[pair] = (result['bias'], result['agreement'])
+            check = five.activity(pair, quotes.get(pair), decision_at)
+            result = five.screened(result, check)
             if should_notify(deliveries, pair, result, decision_at):
                 pending_alerts.append((pair, result['bias'], result['agreement']))
         # One concise message for all due pairs, including unchanged reminders.
-        if pending_alerts and token and chat and cfg.get('enable_telegram', True):
+        delivered = set()
+        if pending_alerts and enabled:
             message = telegram_alert_summary(pending_alerts)
             if send(session, token, chat, message):
                 sent = 1
                 delivered_at = clock()
                 for pair, direction, agreement in pending_alerts:
+                    delivered.add(pair)
                     deliveries[pair] = {'bias': direction, 'sent_at': delivered_at}
+                    five.observe(ledger, pair, direction, agreement, delivered_at, True, pair in virtual)
                     history.append({
                         'pair': pair, 'bias': direction,
                         'rule': INTRADAY_RULE,
+                        'activity_rule': five.RULE,
                         'agreement': agreement, 'total': VOTE_TOTAL,
                         'horizons': list(HORIZONS), 'at': iso(delivered_at),
                     })
             else:
                 errors.append('Telegram summary delivery failed')
+        for pair, (direction, agreement) in virtual.items():
+            when = delivered_at if pair in delivered else decision_at
+            baseline[pair] = {'bias': direction, 'sent_at': when}
+            if pair not in delivered:
+                five.observe(ledger, pair, direction, agreement, when, False, True)
+        five.settle(ledger, quotes, PAIRS, clock, minute_fetch, errors)
         # Public expert data is independent of our forecasts and Telegram.
         # Fetch after deliveries so a slow public profile cannot delay an alert.
         experts = (load_experts(session, state, clock(), PAIRS, fetch=expert_fetch)
@@ -433,7 +462,12 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
         timeframes = row.get('timeframes', {})
         expire_frames(timeframes, finished_at)
         row.pop('full_alignment', None)  # Discard any pre-upgrade cached 12-vote result.
-        result = row['alert_alignment'] = alert_alignment(timeframes, finished_at)
+        result = alert_alignment(timeframes, finished_at)
+        row.pop('activity', None)
+        if result['eligible']:
+            check = row['activity'] = five.activity(row['pair'], quotes.get(row['pair']), finished_at)
+            result = five.screened(result, check)
+        row['alert_alignment'] = result
         row['alignments'] = {str(h): alignment(timeframes, h, min_signal, min_gap) for h in HORIZONS}
         row['news_events'] = [e for e in events if row.get('pair') in e['pairs']]
         row['ready'] = result.get('total') == VOTE_TOTAL
@@ -441,10 +475,12 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
     state['run_index'] = run_index + 1
     state['history'] = history[-150:]
     state['last_run'] = iso(finished_at)
-    output = {'app': 'TradeLens Online', 'version': '1.8.0', 'updated_at': iso(finished_at),
+    output = {'app': 'TradeLens Online', 'version': '1.9.0', 'updated_at': iso(finished_at),
         'model': '9-feature technical analog; walk-forward diagnostics; separate scheduled news warnings',
         'provider': 'Unofficial Yahoo Finance',
         'settings': {**cfg, 'alert_rule': INTRADAY_RULE, 'minimum_agreement': INTRADAY_MIN,
+                     'activity_rule': five.RULE, 'minimum_range_pips': five.MIN_RANGE,
+                     'minute_max_age_seconds': five.MAX_AGE,
                      'alert_timeframes': list(INTRADAY), 'alert_total': VOTE_TOTAL,
                      'intraday_rule': INTRADAY_RULE, 'intraday_minimum_agreement': INTRADAY_MIN,
                      'repeat_alert_minutes': REPEAT_SECONDS // 60,
@@ -458,13 +494,15 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                    'schedule_delayed': scan_gap is not None and scan_gap > SNAPSHOT_MAX_AGE,
                    'fresh_pairs': sum(r['ready'] for r in rows.values()),
                    'intraday_pairs': sum(r['ready'] for r in rows.values()),
+                   'activity_checks': {k: sum(r.get('activity', {}).get('state') == k
+                                        for r in rows.values()) for k in ('active', 'quiet', 'unavailable')},
                    'stale_timeframes': sum(t.get('status') != 'Updated'
                        for r in rows.values() for t in r.get('timeframes', {}).values()),
                    'telegram_configured': bool(token and chat)},
         'news': {**calendar, 'events': events, 'history': state['news_history'][-20:],
                  'missed_warnings': state['news_missed'][-20:]},
         'experts': with_estimates(experts, rows, finished_at),
-        'history': history[-50:], 'rows': rows}
+        'five_minute': five.summary(ledger), 'history': history[-50:], 'rows': rows}
     save(base/'state/state.json', state)
     save(base/'data/snapshot.json', output)
     print(f'TradeLens: scanned {len(targets)} pairs, {len(errors)} errors, {sent} signal messages, {news_sent} news messages')
