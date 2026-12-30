@@ -8,13 +8,28 @@
 *{box-sizing:border-box}body{margin:0}a{color:#8bccff}header{border-bottom:1px solid #30425c;background:#121f31;padding:21px clamp(14px,3vw,42px)}h1{font-size:27px;margin:0 0 5px;letter-spacing:.7px}small,.sub{color:#a9bbcf}main{max-width:1520px;margin:auto;padding:20px clamp(11px,3vw,42px) 45px}header .row{gap:16px}
 .row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:14px 0 8px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.expert-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.expert-grid a{overflow-wrap:anywhere}.stats b{font-size:25px;display:block;margin-top:6px}.card,.panel{background:#15243a;border:1px solid #30445e;border-radius:12px;padding:15px}.layout{display:grid;grid-template-columns:minmax(350px,1.07fr) minmax(425px,1.45fr);gap:16px;margin-top:17px}.stack{display:flex;flex-direction:column;gap:16px}.note{font-size:12px;line-height:1.6;color:#aabed3}.small{font-size:12px}input,select,button{background:#1d324d;color:#ecf4ff;border:1px solid #49617d;border-radius:6px;padding:9px 10px;font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #78caff;outline-offset:2px}button[aria-pressed=true]{background:#246496;border-color:#73bcfa}label{color:#bed0e8;font-size:12px}.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.tools label{display:flex;flex-direction:column;gap:4px}.badge{border:1px solid #435873;padding:3px 9px;border-radius:99px;font-size:12px;white-space:nowrap;color:#d1e4ff}.badge.buy{border-color:#277c70;background:#123c38}.badge.sell{border-color:#9a4e67;background:#4a263b}.badge.strong{box-shadow:inset 0 0 0 1px #64d4b0}.buy{color:#60e2b4}.sell{color:#ff8c9c}.muted{color:#9fb2ca}.warn{color:#ffd484}.scroll{overflow:auto;max-height:710px}table{border-collapse:collapse;width:100%}td,th{padding:9px 8px;border-bottom:1px solid #2b4057;text-align:left;white-space:nowrap}thead{position:sticky;top:0;background:#25394f;z-index:1}th{font-size:11px;letter-spacing:.3px;color:#c7d6e7}tbody tr[data-pair]{cursor:pointer}tbody tr[data-pair]:hover{background:#253a52}tbody tr.selected{background:#264159}td.score{text-align:right;font-variant-numeric:tabular-nums}.pill{font-size:11px;padding:4px 8px;border:1px solid #425a77;border-radius:8px}.matrix table td,.matrix table th{padding:8px 7px;font-size:12px}.matrix .selected-h{background:#203c57}.subheading{font-size:12px;color:#a7bcdc;margin-bottom:10px}.banner{background:#102b40;border:1px solid #3b7396;border-radius:8px;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.banner strong{font-size:14px}.chartbuttons{display:flex;gap:6px}.chartbuttons button{padding:6px 10px;font-size:12px}.chart{width:100%;height:230px;background:#0c1b2e;border:1px solid #253c56;border-radius:8px;margin-top:8px}.bar{width:100%;height:6px;border-radius:5px;background:#364960;overflow:hidden;margin:5px 0 10px}.bar div{height:100%;background:#5fddb4}.bar.down div{background:#ff8497}.bar.side div{background:#96aac3}#history{max-height:220px;overflow:auto;padding-left:20px}#history li{padding:4px 0}.mini{font-size:11px}footer{margin-top:20px} .copy{color:#bfcbd9}
 @media(max-width:1090px){.layout{grid-template-columns:1fr}}@media(max-width:590px){.expert-grid{grid-template-columns:1fr}header{padding:16px}h1{font-size:23px}.stats{grid-template-columns:repeat(2,1fr)}.stats b{font-size:20px}.card,.panel{padding:11px}.scroll{max-height:480px}.matrix{margin-left:-3px;margin-right:-3px}.matrix table th,.matrix table td{font-size:11px;padding:8px 5px}td,th{padding:9px 5px}}
+.stack,.layout>*{min-width:0}.layout{align-items:start}
+#outcomes{scroll-margin-top:16px;container-type:inline-size}
+#outcomes .scroll{max-height:none}#outcomes td,#outcomes th{padding-inline:5px}
+@container (max-width: 530px){
+  #outcomes table,#outcomes tbody{display:block}
+  #outcomes thead{display:block;overflow:hidden;position:absolute;clip-path:inset(50%);height:1px;width:1px}
+  #outcomes tbody tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid #354e6b}
+  #outcomes td{grid-column:span 2;border:0;padding:5px 7px 9px;white-space:normal}
+  #outcomes td:first-child{grid-column:1/-1;color:#c3d9f5;padding:9px 7px 6px}
+  #outcomes td:nth-child(2),#outcomes td:nth-child(3){grid-column:span 3}
+  #outcomes td[data-label]::before{display:block;content:attr(data-label);font-size:10px;color:#aac0da;margin-bottom:3px}
+}#outcomes table{font-size:12px;font-variant-numeric:tabular-nums}
+#outcomes td:first-child{font-weight:600}#outcomes tr:first-child td{background:#173448}
+#outcomes .note:last-child{margin-bottom:0}#outcomes summary{cursor:pointer}
+@media(max-width:1090px){.layout{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
-<header><div class="row"><div><h1>TRADE<span class="buy">LENS</span> / SIGNAL DESK</h1><div class="sub small">Forex · 28 pairs · Intraday 15m + 1h · 7/8 or 8/8 agreement</div></div><div class="tools"><span class="badge" id="status">Loading snapshot…</span><button type="button" id="refresh">Refresh data</button><a href="https://wj2195.github.io/EasyABC/">EasyABC ↗</a></div></div></header>
+<header><div class="row"><div><h1>TRADE<span class="buy">LENS</span> / SIGNAL DESK</h1><div class="sub small">Forex · 28 pairs · Intraday 15m + 1h · 7/8 or 8/8 agreement</div></div><div class="tools"><span class="badge" id="status">Loading snapshot…</span><a href="#outcomes" class="small">5-minute results ↓</a><button type="button" id="refresh">Refresh data</button><a href="https://wj2195.github.io/EasyABC/">EasyABC ↗</a></div></div></header>
 <main>
 <div id="dataHealth" class="banner note" role="status" style="margin-bottom:16px">Checking data freshness…</div>
-<div class="stats"><div class="card"><small>Aligned BUY · selected horizon</small><b class="buy" id="buyCount">—</b></div><div class="card"><small>Aligned SELL · selected horizon</small><b class="sell" id="sellCount">—</b></div><div class="card"><small>Intraday alerts · ≥7/8</small><b id="strongCount">—</b></div><div class="card"><small>Last scanner run (MYT)</small><b id="updated" style="font-size:15px">Pending</b></div></div>
+<div class="stats"><div class="card"><small>Aligned BUY · selected horizon</small><b class="buy" id="buyCount">—</b></div><div class="card"><small>Aligned SELL · selected horizon</small><b class="sell" id="sellCount">—</b></div><div class="card"><small>Alert-ready · ≥7/8 + activity</small><b id="strongCount">—</b></div><div class="card"><small>Last scanner run (MYT)</small><b id="updated" style="font-size:15px">Pending</b></div></div>
 <section class="panel" style="margin-top:17px" aria-labelledby="expertHeading">
 <div class="row"><h2 id="expertHeading">Expert trade watch · top 3</h2><span id="expertStatus" class="badge">Awaiting source</span></div>
 <p id="expertInfo" class="note"></p>
@@ -23,11 +38,19 @@
 <p class="note">Forex only: Gold/XAU, other metals, crypto and indices are excluded. BUY/SELL describes a published position, not a new entry signal. Private, unverified or stale positions are not shown. A blank expert TP/SL means not disclosed.</p>
 <details class="note"><summary>Ranking and estimate method</summary><p>Ranked by reported total gain on Myfxbook’s public real-account leaderboard, excluding advertisements and duplicate owners. This is a ranking within that source, not the world’s top traders. Account gains may include Gold and other instruments; filtering displayed trades does not recalculate performance. See the drawdown and source profile for context.</p><p>Where fresh price data is available, illustrative levels use the latest completed 1h close: TP at 3 × ATR(14), SL at 1.5 × ATR(14) in the position’s direction. These estimates are generated by TradeLens, are not the expert’s orders, and do not account for spread or costs. Published accounts can lag broker activity; these are snapshots, not a real-time execution feed.</p><a href="https://www.myfxbook.com/systems/1" target="_blank" rel="noopener">Source leaderboard</a></details>
 </section>
-<div class="layout"><section class="panel"><div class="row"><h2>Intraday signals</h2><span class="note" id="coverage">—</span></div>
+<div class="layout"><div class="stack"><section class="panel"><div class="row"><h2>Intraday signals</h2><span class="note" id="coverage">—</span></div>
 <div class="tools" style="margin-bottom:12px"><label>Forecast horizon<select id="horizon"><option value="1">1 bar</option><option value="3" selected>3 bars</option><option value="6">6 bars</option><option value="12">12 bars</option></select></label><label>Show<select id="filterState"><option value="all">All pairs</option><option value="aligned">Aligned BUY / SELL</option><option value="strong">Alert-qualified only</option></select></label><label>Pair search<input id="search" placeholder="e.g. GBP/USD" autocomplete="off"></label></div>
 <div class="scroll"><table><thead><tr><th>Pair</th><th>15m</th><th>1h</th><th>Selected horizon</th><th>Agreement / alert</th><th>Medium/high-impact news</th></tr></thead><tbody id="pairs"></tbody></table></div>
 <p class="note" id="scanInfo">Telegram uses agreement across all horizons. The selected horizon is for comparison.</p></section>
-<div class="stack"><section class="panel"><div class="row"><h2 id="pairName">EUR/USD · pair detail</h2><span id="pairBadge" class="badge">Pending</span></div><div class="banner"><div><strong id="consensusTitle">15m + 1h + 1D alignment</strong><div class="note" id="consensusReason">Waiting for data.</div></div><span class="badge" id="signalGate">NO ALERT</span></div>
+<section id="outcomes" class="panel" aria-labelledby="outcomeTitle">
+<div class="row"><h2 id="outcomeTitle">Five-minute results</h2><span id="outcomePeriod" class="note"></span></div>
+<p class="note" id="outcomeNote"></p>
+<div class="scroll"><table aria-label="Five-minute pair outcomes"><thead><tr><th>Sample</th><th>Direction</th><th>Over 1 pip</th><th>Net pips</th><th>Pending</th><th>Missing</th></tr></thead><tbody id="outcomeRows"></tbody></table></div>
+<details class="note" style="margin-top:12px"><summary>How to read these results</summary>
+<p>Each delivered pair counts once, including reminders. The comparison simulates votes alone on the same scans with its own 15-minute timer. It sends no messages. Groups can overlap and the two timing schedules may differ.</p>
+<p>We compare the next full minute’s open with the fifth minute’s close. Flat moves count as misses. Mean net deducts an assumed one pip per pair. Missing candles are retried for 30 minutes and excluded if still incomplete. Rates use measured pairs only.</p>
+<p>These are Yahoo Finance observations. Related pairs and repeats can move together. No broker fills, stops or targets are simulated.</p></details></section></div>
+<div class="stack"><section class="panel"><div class="row"><h2 id="pairName">EUR/USD · pair detail</h2><span id="pairBadge" class="badge">Pending</span></div><div class="banner"><div><strong id="consensusTitle">15m + 1h alignment</strong><div class="note" id="consensusReason">Waiting for data.</div></div><span class="badge" id="signalGate">NO ALERT</span></div>
 <div id="pairNews" class="note warn" style="margin-top:12px"></div><h3>Intraday forecasts · 8 votes</h3><div class="scroll matrix"><table><thead><tr><th>TF</th><th>Bars</th><th>Directional bias</th><th>Top outcome</th><th>Signal</th><th>Up</th><th>Down</th><th>Side</th><th>Gap pp</th><th>Candle MYT</th></tr></thead><tbody id="matrix"></tbody></table></div>
 <div class="subheading" id="matrixFoot">Scores are hidden for expired candles.</div>
 <h3>Historical checks · <span id="validationHorizon">3</span>-bar forecasts</h3>
@@ -84,10 +107,27 @@ function intradayConsensus(pair){
   if(f?.scope!=='intraday' || f.total!==total || f.minimum_agreement!==minimum ||
       votes.some(b=>!['BUY','SELL','TIE'].includes(b)))return waiting('Waiting for a complete scan');
   const buy=votes.filter(v=>v==='BUY').length,sell=votes.filter(v=>v==='SELL').length;
-  const agreement=Math.max(buy,sell),eligible=agreement>=minimum;
-  if(f.agreement!==agreement || f.eligible!==eligible || f.bias!==(eligible?(buy>sell?'BUY':'SELL'):'MIXED'))
+  const agreement=Math.max(buy,sell),aligned=agreement>=minimum;
+  if(f.agreement!==agreement || f.bias!==(aligned?(buy>sell?'BUY':'SELL'):'MIXED'))
     return waiting('Waiting for consistent forecasts');
-  return f;
+  if(!aligned)return f.eligible===false?f:waiting('Waiting for consistent forecasts');
+  const check=r.activity,close=check?.closed_at,scan=Date.parse(snapshot.updated_at)/1000;
+  const hold=(label,reason)=>({...f,eligible:false,hold:label,reason});
+  if(snapshot.settings.activity_rule!=='minute_activity_v1' || !check)
+    return hold('No 1m data','Waiting for the minute activity check.');
+  if(check.state==='unavailable')return hold('No 1m data',check.reason || 'Waiting for minute data.');
+  if(!Number.isInteger(close) || close%60 || scan<close || scan-close>90 ||
+     !Number.isFinite(check.median_range_pips) || check.median_range_pips<0 ||
+     !Number.isInteger(check.distinct_closes) || check.distinct_closes<1 || check.distinct_closes>5)
+    return hold('No 1m data','Incomplete activity check. Waiting for the next scan.');
+  const active=check.distinct_closes>=3 && check.median_range_pips>=3;
+  if(check.state!==(active?'active':'quiet') || f.eligible!==active)
+    return hold('Check pending','Waiting for consistent activity data.');
+  const detail=' Median five-minute range '+num(check.median_range_pips,2)+' pips. Last close '+myt(close*1000)+' MYT.';
+  const age=Date.now()/1000-close;
+  if(age<0 || age>90)return hold('1m expired','Waiting for a fresh activity check.'+detail);
+  if(!active)return hold('Quiet',check.reason+'.'+detail);
+  return {...f,reason:f.reason+detail};
 }
 function consensus(pair,h){
   const f=intradayConsensus(pair);
@@ -104,7 +144,7 @@ const visible=PAIRS.filter(p=>p.includes(f)&&((which==='all')||(which==='aligned
 E('pairs').innerHTML=visible.map(p=>{
 const c=consensus(p,horizon),vote=intradayConsensus(p);
 const chosen=c.aligned?badge(c.bias)+' <span class="mini">2/2</span>'+(c.strong?' <span class="buy mini">★</span>':''):'<span class="muted">'+safe(c.bias||'WAIT')+'</span>';
-const voteTag=(vote.eligible?badge(vote.bias):'<span class="muted">'+safe(vote.bias)+'</span>')+(vote.agreement!=null?' <span class="mini">'+safe(vote.agreement)+'/'+vote.total+'</span>':'')+(vote.eligible&&vote.low_strength?' <span class="warn mini">Low strength</span>':'');
+const voteTag=(vote.eligible?badge(vote.bias):'<span class="muted">'+safe(vote.hold?'WAIT · '+vote.hold:vote.bias)+'</span>')+(vote.agreement!=null?' <span class="mini">'+safe(vote.agreement)+'/'+vote.total+'</span>':'')+(vote.eligible&&vote.low_strength?' <span class="warn mini">Low strength</span>':'');
 const news=liveNews().filter(e=>e.pairs.includes(p)),newsTag=news.length?'<span class="warn mini" title="'+safe(news[0].impact+' impact · '+news[0].title)+'">'+safe(news[0].impact)+' · '+safe(myt(news[0].at))+' MYT</span>':'<span class="muted">—</span>';
 return '<tr data-pair="'+p+'" class="'+(p===selected?'selected':'')+'"><td><b>'+p+'</b></td>'+TF.map(tf=>'<td>'+currentTF(p,tf,horizon)+'</td>').join('')+'<td>'+chosen+'</td><td>'+voteTag+'</td><td>'+newsTag+'</td></tr>'
 }).join('')||'<tr><td colspan="6" class="muted">No pairs match the filter.</td></tr>';
@@ -126,12 +166,13 @@ svg.innerHTML=c.map((v,i)=>{const x=14+(i+.5)*w,col=v.c>=v.o?'#59dfb3':'#ff8394'
 function renderDetail(){
 const c=consensus(selected,horizon),vote=intradayConsensus(selected);
 E('pairName').textContent=selected+' / Intraday · 15m + 1h';
-E('pairBadge').textContent=vote.eligible?(vote.bias+(vote.low_strength?' · Low strength':'')):(c.aligned?c.bias:'WAIT');
+E('pairBadge').textContent=vote.eligible?(vote.bias+(vote.low_strength?' · Low strength':'')):(vote.hold?'WAIT':c.aligned?c.bias:'WAIT');
 E('pairBadge').className='badge '+(vote.eligible?(vote.bias==='BUY'?'buy':'sell'):'');
 E('consensusTitle').textContent=vote.eligible?(vote.agreement+'/'+vote.total+' aligned '+vote.bias):
+vote.hold?(vote.agreement+'/8 '+vote.bias+' · waiting for activity'):
 (c.aligned?('2/2 '+c.bias+' at '+horizon+' bars · below alert threshold'):'15m + 1h'+' · '+horizon+' bars');
 E('consensusReason').textContent=vote.reason||'Waiting for consensus results';
-E('signalGate').textContent=vote.eligible?vote.agreement+'/'+vote.total+' ALERT-QUALIFIED':'NO CONSENSUS ALERT';
+E('signalGate').textContent=vote.eligible?vote.agreement+'/'+vote.total+' ALERT-QUALIFIED':vote.hold?'WAIT · '+vote.hold:'NO CONSENSUS ALERT';
 E('signalGate').className='badge '+(vote.eligible?(vote.low_strength?'warn':vote.bias==='BUY'?'buy':'sell'):'');
 const events=liveNews().filter(e=>e.pairs.includes(selected));
 E('pairNews').textContent=events.length?'NEWS: '+events.map(e=>e.impact+' impact · '+e.currency+' · '+e.title+' · '+myt(e.at)+' MYT').join(' | '):(!newsFresh()?'News calendar unavailable — risk unknown.':'No scheduled medium- or high-impact event listed for this pair in the next 24 hours.');
@@ -147,11 +188,17 @@ const freshPairs=PAIRS.filter(p=>intradayConsensus(p).total===8).length;
 E('status').textContent=loadError?'Refresh failed · cached data':stale?'Snapshot stale':freshPairs<PAIRS.length?'Partial / stale candles':'Intraday only';
 E('status').className='badge '+(stale||loadError||freshPairs<PAIRS.length?'warn':'');
 const missed=(snapshot.news?.missed_warnings||[]).filter(e=>Date.now()-Date.parse(e.at)<=86400000);
-E('dataHealth').textContent=(loadError?'Refresh failed: '+loadError+'. ':'')+(stale?'STALE DATA — ':'')+'Last scan '+myt(snapshot.updated_at)+' MYT'+(Number.isFinite(age)?' ('+age+' min ago)':'')+' · '+freshPairs+'/28 pairs current.'+' Signals always use 15m + 1h. Daily candles are for reference only.'+(st.schedule_delayed?' Previous scan gap: '+Math.round(st.previous_scan_gap_seconds/60)+' minutes.':'')+(missed.length?' '+missed.length+' news warnings missed in the last 24 hours.':'')+' Scan times can vary. Expired candles cannot qualify.';
+E('dataHealth').textContent=(loadError?'Refresh failed: '+loadError+'. ':'')+(stale?'STALE DATA — ':'')+'Last scan '+myt(snapshot.updated_at)+' MYT'+(Number.isFinite(age)?' ('+age+' min ago)':'')+' · '+freshPairs+'/28 pairs current.'+' Signals always use 15m + 1h. Daily candles are for reference only.'+(st.schedule_delayed?' Previous scan gap: '+Math.round(st.previous_scan_gap_seconds/60)+' minutes.':'')+(missed.length?' '+missed.length+(missed.length===1?' news warning':' news warnings')+' missed in the last 24 hours.':'')+' Scan times can vary. Expired candles cannot qualify.';
 E('dataHealth').className='banner note '+(stale||loadError||freshPairs<PAIRS.length||st.schedule_delayed||missed.length?'warn':'');
+if(!stale && freshPairs<PAIRS.length){
+  const late=TF.map(tf=>[tf,PAIRS.filter(p=>!freshTF(row(p).timeframes?.[tf],tf)).length]).filter(([,n])=>n);
+  if(late.length)E('dataHealth').textContent+=' Waiting for '+late.map(([tf,n])=>tf+' candles on '+n+' pairs').join(' and ')+'.';
+}
+const checks=st.activity_checks;
+if(!stale && checks)E('dataHealth').textContent+=' At last scan · '+checks.active+' active · '+checks.quiet+' quiet · '+checks.unavailable+' waiting for minute data.';
 E('coverage').textContent=(st.pairs_checked_this_run||0)+' pairs checked last run';
-E('scanInfo').textContent=(st.pairs_checked_this_run||0)+' pairs checked, '+(st.errors?.length||0)+' feed or analysis errors. The selected horizon compares 15m and 1h. Telegram checks all four horizons.';
-E('rules').textContent='Intraday alerts require 7/8 or 8/8 matching BUY or SELL votes. The latest completed 15m and 1h candles each provide forecasts for 1, 3, 6 and 12 bars. All eight forecasts are required. A tie adds no vote. Daily data has no effect on alerts. News warnings are separate.';
+E('scanInfo').textContent=(st.pairs_checked_this_run||0)+' pairs checked, '+(st.errors?.length||0)+' feed or analysis errors. Telegram checks all four horizons. A one-minute activity check expires after 90 seconds. WAIT leaves the vote count unchanged.';
+E('rules').textContent='Intraday alerts require 7/8 or 8/8 matching BUY or SELL votes. The latest completed 15m and 1h candles each provide forecasts for 1, 3, 6 and 12 bars. All eight forecasts are required. A tie adds no vote. Daily data has no effect on alerts. The last 20 closed minutes must be consecutive, with at least three distinct closes in the last five and a median range of at least three pips across four five-minute blocks. Activity never adds a vote. News warnings are separate.';
 E('telegramStatus').textContent=st.telegram_configured?'Telegram configured':'Telegram not configured';
 const h=snapshot.history||[];
 E('history').innerHTML=h.length?h.slice(-12).reverse().map(x=>'<li>'+safe(x.pair)+' · <b class="'+(x.bias==='BUY'?'buy':'sell')+'">'+safe(x.bias)+'</b> · '+(x.rule==='intraday_7_of_8'?safe(x.agreement)+'/8 intraday': ['at_least_10_of_12','above_10_of_12'].includes(x.rule)?safe(x.agreement)+'/12 · previous rule':x.rule==='12/12'?'12/12 · previous rule':'Older 3/3 rule')+' · '+myt(x.at)+' MYT</li>').join(''):'<li class="muted">No delivered alerts yet.</li>';
@@ -184,7 +231,28 @@ rows.push('<tr><td>#'+safe(a.rank)+' '+safe(a.owner)+'</td><td>'+safe(t.pair)+'<
 }}
 E('expertTrades').innerHTML=rows.join('')||'<tr><td colspan="8" class="muted">'+(available?'No current publicly visible forex positions from these three accounts. See each account’s disclosure status above.':'Expert positions unavailable or stale. No BUY/SELL or TP/SL can be confirmed.')+'</td></tr>';
 }
-function render(){renderSettings();renderPairs();renderDetail();renderNews();renderExperts()}
+function renderOutcomes(){
+  const m=snapshot.five_minute,body=E('outcomeRows'),note=E('outcomeNote'),period=E('outcomePeriod');
+  const groups=[['sent','Telegram'],['baseline','Votes only · sim.'],['sent_7','Telegram · 7/8'],['sent_8','Telegram · 8/8']];
+  const valid=g=>g && ['total','measured','pending','missing','correct','above_cost'].every(k=>Number.isInteger(g[k]) && g[k]>=0)
+    && g.total===g.measured+g.pending+g.missing && g.total<=500 && g.correct<=g.measured && g.above_cost<=g.correct
+    && (!g.measured || Number.isFinite(g.mean_net_pips));
+  period.textContent='';
+  if(m?.cost_pips!==1 || !groups.every(([key])=>valid(m[key]))){
+    note.textContent='Waiting for a five-minute report.';
+    body.innerHTML='';
+    return;
+  }
+  period.textContent=m.first_start?'From '+myt(m.first_start*1000)+' MYT':'';
+  const hit=(n,total)=>total?n+'/'+total+' · '+num(100*n/total)+'%':'—';
+  body.innerHTML=groups.map(([key,label])=>{
+    const g=m[key];
+    return '<tr><td>'+label+'</td><td data-label="Direction">'+hit(g.correct,g.measured)+'</td><td data-label="Over 1 pip">'+hit(g.above_cost,g.measured)+'</td><td data-label="Mean net pips">'+(g.measured?num(g.mean_net_pips,2):'—')+'</td><td data-label="Pending">'+g.pending+'</td><td data-label="Missing">'+g.missing+'</td></tr>';
+  }).join('');
+  note.textContent=(snapshotStale()?'Last saved report. ':'')+(!m.sent.measured?'Waiting for completed Telegram windows. ':'')+
+    'Up to 500 recent pair decisions. Net results assume a one-pip cost. Small samples can change quickly.';
+}
+function render(){renderSettings();renderPairs();renderDetail();renderNews();renderExperts();renderOutcomes()}
 async function load(){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{
 const r=await fetch('./data/snapshot.json?'+Date.now(),{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);
 const next=await r.json();if(!next.rows||!Number.isFinite(Date.parse(next.updated_at)))throw Error('Invalid snapshot');snapshot=next;loadError='';render();
