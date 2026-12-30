@@ -302,3 +302,30 @@ class DeliveryTests(unittest.TestCase):
         self.run_scan(agreement=6, minute_fetch=unexpected)
         self.run_scan(stale=True, minute_fetch=unexpected)
         self.assertEqual(self.messages, [])
+
+    def test_strict_label_never_suppresses_or_reschedules_other_alerts(self):
+        def mixed(pair, timestamp, history):
+            bars = minutes(pair, timestamp, history)
+            if pair == 'EUR/USD':
+                for i, t in enumerate(sorted(bars)):
+                    bars[t]['c'] = 1.02 - i*.0002
+            return bars
+        pairs = ['EUR/USD','GBP/USD']
+        first = self.run_scan(now=NOW+900, pairs=pairs, minute_fetch=mixed)
+        self.assertEqual(self.messages, ['EURUSD - BUY (8/8) · INTRADAY 15m + 1h · ✓ STRICT\n'
+                                         'GBPUSD - BUY (8/8) · INTRADAY 15m + 1h'])
+        self.assertTrue(first['rows']['EUR/USD']['strict_check']['passed'])
+        self.assertFalse(first['rows']['GBP/USD']['strict_check']['passed'])
+        self.assertEqual([event['strict_passed'] for event in first['history'][-2:]], [True,False])
+        for name in ('marked','unmarked'):
+            self.assertEqual(first['strict_results'][name]['pending'],1)
+        second = self.run_scan(now=NOW+1500, pairs=pairs)
+        self.assertEqual(len(self.messages),1)
+        self.assertEqual(second['strict_results']['marked']['measured'],1)
+        self.assertEqual(second['strict_results']['unmarked']['measured'],1)
+        self.run_scan(now=NOW+1800, pairs=pairs)
+        self.assertEqual(len(self.messages),2)
+        self.assertNotIn('STRICT',self.messages[-1])
+        result = self.run_scan(now=NOW+2700, pairs=pairs, minute_fetch=mixed, success=False)
+        self.assertEqual(result['strict_results']['marked']['total'],1)
+        self.assertEqual(result['strict_results']['unmarked']['total'],3)

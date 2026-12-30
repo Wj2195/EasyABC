@@ -273,3 +273,54 @@ test('the forward panel reports only measured windows and labels simulation and 
   h.run('snapshot.five_minute.sent.correct=4;render()');
   assert.equal(h.nodes.outcomeRows.innerHTML,'');
 });
+
+function markedFixture(){
+  const s=fixture();
+  s.settings.strict_rule='steady_minutes_v1';
+  const r=s.rows['EUR/USD'];
+  r.strict_check={closed_at:NOW/1000,bias:'BUY',passed:true,distinct:18,mean_pips:1.2,signed_move_pips:2};
+  s.history=[{at:s.updated_at,pair:'EUR/USD',bias:'BUY',rule:'intraday_7_of_8',agreement:8,
+              strict_rule:s.settings.strict_rule,strict_passed:true}];
+  const group={total:6,measured:4,correct:2,above_cost:1,pending:1,missing:1,mean_net_pips:-.25};
+  s.strict_results={rule:s.settings.strict_rule,since:NOW/1000-7200,days:30,cost_pips:1,
+                    marked:group,unmarked:{...group,correct:3}};
+  return s;
+}
+
+test('strict is optional and never changes which intraday alerts are eligible',()=>{
+  const h=harness(markedFixture());
+  assert.equal(h.nodes.strongCount.textContent,28);
+  assert.match(h.nodes.strictDetail.textContent,/✓ STRICT/);
+  assert.match(h.nodes.history.innerHTML,/✓ STRICT/);
+  h.run("E('filterState').value='strict';renderPairs()");
+  assert.equal(h.nodes.pairs.innerHTML.match(/data-pair=/g).length,1);
+  assert.match(h.nodes.pairs.innerHTML,/EUR\/USD/);
+  h.setNow(NOW+91000);h.run('render()');
+  assert.doesNotMatch(h.nodes.pairs.innerHTML,/✓ STRICT/);
+  assert.equal(h.nodes.strictDetail.textContent,'');
+  assert.match(h.nodes.history.innerHTML,/✓ STRICT/);
+});
+
+test('stale, inconsistent or malformed extra checks cannot display a marker',()=>{
+  for(const invalid of [{closed_at:NOW/1000-60},{distinct:17},{mean_pips:.99},{bias:'SELL'},
+                        {signed_move_pips:3},{mean_pips:null},{passed:false}]){
+    const s=markedFixture();
+    Object.assign(s.rows['EUR/USD'].strict_check,invalid);
+    const h=harness(s);
+    assert.doesNotMatch(h.nodes.pairs.innerHTML,/✓ STRICT/);
+    assert.equal(h.nodes.strongCount.textContent,28);
+  }
+});
+
+test('actual tagged groups use complete windows and stay separate from older alerts',()=>{
+  const h=harness(markedFixture());
+  assert.match(h.nodes.strictRows.innerHTML,/2\/4 · 50.0%/);
+  assert.match(h.nodes.strictRows.innerHTML,/3\/4 · 75.0%/);
+  assert.match(h.nodes.strictRows.innerHTML,/1\/4 · 25.0%/);
+  assert.match(h.nodes.strictNote.textContent,/6 marked and 6 unmarked/);
+  h.run("snapshot.strict_results.marked.correct=5;render()");
+  assert.equal(h.nodes.strictRows.innerHTML,'');
+  const older=harness();
+  assert.equal(older.nodes.strictRows.innerHTML,'');
+  assert.equal(older.nodes.strongCount.textContent,28);
+});

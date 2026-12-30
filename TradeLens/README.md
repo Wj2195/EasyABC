@@ -1,4 +1,4 @@
-# TradeLens 1.9.0
+# TradeLens 1.10.0
 
 TradeLens always uses **intraday alerts**. A direction needs **7/8 or 8/8**
 matching votes. Every scan checks the latest completed 15-minute and hourly
@@ -13,6 +13,36 @@ after **15 minutes** from the last successful delivery if it still qualifies.
 An opposite direction may alert immediately. A failed send leaves the timer
 unchanged. Quiet or unavailable minute data also leaves this timer untouched.
 The Windows app continues to check one-minute data at its own review time.
+
+## Optional ✓ STRICT marker
+
+An alert can read `USDJPY - BUY (7/8) · INTRADAY 15m + 1h · ✓ STRICT`.
+Each pair is checked independently after it qualifies. An unmarked alert
+arrives on the same schedule as before. Gaining or losing the mark never
+restarts a timer, triggers a send or suppresses a pair.
+
+The marker uses 20 consecutive closed one-minute bars. It requires all three
+conditions below.
+
+- At least 18 distinct closing prices.
+- The average absolute change across the 19 steps between closes is at
+  least one pip.
+- The net move from the first close to the last in the alert direction is
+  below the median range of the four five-minute blocks. A move against
+  the alert direction is negative and passes this last test.
+
+This experimental marker describes recent price movement. Replay results
+were mixed. It does not establish a higher probability of success.
+
+The website filter shows current matches. Delivery history preserves the mark
+from the actual message, even after prices change. The five-minute results
+section compares confirmed marked and unmarked deliveries for up to 30 MYT
+calendar days. Each pair on a message counts once. Earlier ungraded alerts,
+failed sends and simulations are excluded. Pending and missing outcomes are
+shown separately. Direction requires a positive signed move. Clearing the
+assumed one-pip cost requires a move strictly above one pip. Mean net pips
+deduct this same cost. The groups use the same five full minutes described
+below. The comparison starts when tagging is enabled.
 
 ## Five-minute activity and outcomes
 
