@@ -23,6 +23,7 @@ from freshness import SECS, SNAPSHOT_MAX_AGE, is_fresh
 from experts import load_experts, with_estimates, get_page as fetch_expert_page, unavailable as experts_unavailable
 from validation import walk_forward
 import five_minute as five
+import strict_filter
 
 ROOT = Path(__file__).resolve().parent
 PAIRS = 'EUR/USD GBP/USD AUD/USD NZD/USD USD/JPY USD/CHF USD/CAD EUR/GBP EUR/JPY EUR/CHF EUR/AUD EUR/CAD EUR/NZD GBP/JPY GBP/CHF GBP/AUD GBP/CAD GBP/NZD AUD/JPY AUD/CHF AUD/CAD AUD/NZD NZD/JPY NZD/CHF NZD/CAD CAD/JPY CAD/CHF CHF/JPY'.split()
@@ -61,16 +62,25 @@ def fetch_bars(pair, tf, session, now):
     response = session.get(url, params={'interval': tf, 'range': limit},
                            headers={'User-Agent': 'Mozilla/5.0'}, timeout=20)
     response.raise_for_status()
-    data = response.json().get('chart', {}).get('result') or []
-    if not data:
+    chart = response.json().get('chart') or {}
+    data = chart.get('result') or []
+    if chart.get('error') or len(data) != 1:
         raise ValueError('No market candles returned')
     quote = data[0]
-    returned = quote.get('meta', {}).get('symbol', '').upper()
+    meta = quote.get('meta') or {}
+    returned = str(meta.get('symbol', '')).upper()
     if returned not in (symbol(pair).upper(), pair.replace('/', '') + '=X'):
         raise ValueError('Market symbol mismatch')
+    if tf in INTRADAY and (meta.get('instrumentType') != 'CURRENCY'
+            or meta.get('currency') != pair[-3:]
+            or meta.get('dataGranularity') not in (('1h', '60m') if tf == '1h' else ('15m',))):
+        raise ValueError('Wrong instrument, quote currency or voting interval')
     prices = quote['indicators']['quote'][0]
+    timestamps = quote.get('timestamp', [])
+    if tf in INTRADAY and any(len(prices[k]) != len(timestamps) for k in ('open', 'high', 'low', 'close')):
+        raise ValueError('Inconsistent intraday candle arrays')
     points = {}
-    for i, timestamp in enumerate(quote.get('timestamp', [])):
+    for i, timestamp in enumerate(timestamps):
         try:
             o, h, l, c = (float(prices[k][i]) for k in ('open', 'high', 'low', 'close'))
             if not all(math.isfinite(v) for v in (o, h, l, c)) or o <= 0 or l <= 0:
@@ -80,10 +90,13 @@ def fetch_bars(pair, tf, session, now):
             t = int(timestamp)
             if tf in INTRADAY and (t != timestamp or t % SECS[tf]):
                 continue  # The provider may append a single off-grid quote.
-            if t + SECS[tf] <= now:
-                points[t] = {'t': t, 'o': o, 'h': h, 'l': l, 'c': c}
-        except (KeyError, IndexError, ValueError, TypeError):
+        except (KeyError, IndexError, ValueError, TypeError, OverflowError):
             continue
+        if t + SECS[tf] <= now:
+            bar = {'t': t, 'o': o, 'h': h, 'l': l, 'c': c}
+            if tf in INTRADAY and t in points and points[t] != bar:
+                raise ValueError('Conflicting candles for the same intraday interval')
+            points[t] = bar
     candles = [points[k] for k in sorted(points)]
     if len(candles) < 370:
         raise ValueError(f'Insufficient completed {tf} candles: {len(candles)}')
@@ -262,13 +275,14 @@ def should_notify(last_delivered, pair, result, now):
             or now - previous['sent_at'] >= REPEAT_SECONDS)
 
 
-def telegram_alert_summary(alerts):
+def telegram_alert_summary(alerts, strict_pairs=()):
     """One message, one concise line per qualifying pair."""
     lines = []
     for pair, direction, agreement in alerts:
         if direction not in ('BUY', 'SELL') or agreement not in range(INTRADAY_MIN, VOTE_TOTAL + 1):
             raise ValueError('Invalid intraday alert')
-        lines.append(f'{pair.replace("/", "")} - {direction} ({agreement}/{VOTE_TOTAL}) · INTRADAY 15m + 1h')
+        suffix = ' · ✓ STRICT' if pair in strict_pairs else ''
+        lines.append(f'{pair.replace("/", "")} - {direction} ({agreement}/{VOTE_TOTAL}) · INTRADAY 15m + 1h{suffix}')
     return '\n'.join(lines)
 
 
@@ -349,6 +363,7 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
     # Only the real delivery timer controls Telegram.
     baseline = state.setdefault('vote_only_timers', deliveries.copy())
     ledger = state.setdefault('five_minute_windows', [])
+    strict_pairs = set()
     enabled = bool(token and chat and cfg.get('enable_telegram', True))
     news_sent = 0
     with session_factory() as session:
@@ -390,7 +405,8 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                         'candle_epoch': epoch, 'candle_time': iso(epoch),
                         'price': candles[-1]['c'],
                         'candles': candles[-60:], 'forecasts': fcs, 'validation': validation}
-                except (requests.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
+                except (requests.RequestException, ValueError, KeyError, TypeError, IndexError,
+                        AttributeError, OverflowError) as exc:
                     timeframes[tf] = {'status': 'Unavailable', 'error': str(exc)[:130]}
                     pair_errors.append(f'{pair} {tf}: {type(exc).__name__}: {str(exc)[:90]}')
             rows[pair] = {'pair': pair, 'checked_at': iso(checked_at), 'timeframes': timeframes}
@@ -415,19 +431,25 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
             check = five.activity(pair, quotes.get(pair), decision_at)
             result = five.screened(result, check)
             if should_notify(deliveries, pair, result, decision_at):
+                strict = strict_filter.check(pair, result['bias'], quotes.get(pair), check)
+                if strict and strict['passed']:
+                    strict_pairs.add(pair)
                 pending_alerts.append((pair, result['bias'], result['agreement']))
         # One concise message for all due pairs, including unchanged reminders.
         delivered = set()
         if pending_alerts and enabled:
-            message = telegram_alert_summary(pending_alerts)
+            message = telegram_alert_summary(pending_alerts, strict_pairs)
             if send(session, token, chat, message):
                 sent = 1
                 delivered_at = clock()
                 for pair, direction, agreement in pending_alerts:
                     delivered.add(pair)
                     deliveries[pair] = {'bias': direction, 'sent_at': delivered_at}
+                    # Keep the grade actually sent, even if candles expire before publication.
+                    grade = {'strict_rule': strict_filter.RULE, 'strict_passed': pair in strict_pairs}
                     five.observe(ledger, pair, direction, agreement, delivered_at, True, pair in virtual)
-                    history.append({
+                    ledger[-1].update(grade)
+                    history.append({**grade,
                         'pair': pair, 'bias': direction,
                         'rule': INTRADAY_RULE,
                         'activity_rule': five.RULE,
@@ -464,8 +486,10 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
         row.pop('full_alignment', None)  # Discard any pre-upgrade cached 12-vote result.
         result = alert_alignment(timeframes, finished_at)
         row.pop('activity', None)
+        row.pop('strict_check', None)
         if result['eligible']:
             check = row['activity'] = five.activity(row['pair'], quotes.get(row['pair']), finished_at)
+            row['strict_check'] = strict_filter.check(row['pair'], result['bias'], quotes.get(row['pair']), check)
             result = five.screened(result, check)
         row['alert_alignment'] = result
         row['alignments'] = {str(h): alignment(timeframes, h, min_signal, min_gap) for h in HORIZONS}
@@ -475,10 +499,12 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
     state['run_index'] = run_index + 1
     state['history'] = history[-150:]
     state['last_run'] = iso(finished_at)
-    output = {'app': 'TradeLens Online', 'version': '1.9.0', 'updated_at': iso(finished_at),
+    output = {'app': 'TradeLens Online', 'version': '1.10.0', 'updated_at': iso(finished_at),
         'model': '9-feature technical analog; walk-forward diagnostics; separate scheduled news warnings',
         'provider': 'Unofficial Yahoo Finance',
         'settings': {**cfg, 'alert_rule': INTRADAY_RULE, 'minimum_agreement': INTRADAY_MIN,
+                     'strict_rule': strict_filter.RULE, 'strict_min_distinct': strict_filter.MIN_DISTINCT,
+                     'strict_min_mean_pips': strict_filter.MIN_MEAN_PIPS,
                      'activity_rule': five.RULE, 'minimum_range_pips': five.MIN_RANGE,
                      'minute_max_age_seconds': five.MAX_AGE,
                      'alert_timeframes': list(INTRADAY), 'alert_total': VOTE_TOTAL,
@@ -502,7 +528,9 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
         'news': {**calendar, 'events': events, 'history': state['news_history'][-20:],
                  'missed_warnings': state['news_missed'][-20:]},
         'experts': with_estimates(experts, rows, finished_at),
-        'five_minute': five.summary(ledger), 'history': history[-50:], 'rows': rows}
+        'five_minute': five.summary(ledger),
+        'strict_results': strict_filter.report(state, ledger, finished_at),
+        'history': history[-50:], 'rows': rows}
     save(base/'state/state.json', state)
     save(base/'data/snapshot.json', output)
     print(f'TradeLens: scanned {len(targets)} pairs, {len(errors)} errors, {sent} signal messages, {news_sent} news messages')
