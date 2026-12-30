@@ -1,7 +1,7 @@
 {
   "app": "TradeLens Online",
   "version": "1.10.0",
-  "updated_at": "2026-12-30T12:02:53Z",
+  "updated_at": "2026-12-30T12:09:38Z",
   "model": "9-feature technical analog; walk-forward diagnostics; separate scheduled news warnings",
   "provider": "Unofficial Yahoo Finance",
   "settings": {
@@ -65,10 +65,6 @@
       "GBP/USD",
       "USD/JPY",
       "GBP/JPY",
-      "GBP/CAD",
-      "GBP/NZD",
-      "AUD/JPY",
-      "AUD/CHF",
       "AUD/CAD",
       "AUD/NZD",
       "NZD/JPY",
@@ -88,19 +84,23 @@
       "EUR/CAD",
       "EUR/NZD",
       "GBP/CHF",
-      "GBP/AUD"
+      "GBP/AUD",
+      "GBP/CAD",
+      "GBP/NZD",
+      "AUD/JPY",
+      "AUD/CHF"
     ],
     "errors": [],
-    "alerts_sent": 1,
+    "alerts_sent": 0,
     "news_alerts_sent": 0,
-    "previous_scan_gap_seconds": 355,
+    "previous_scan_gap_seconds": 380,
     "schedule_delayed": false,
     "fresh_pairs": 28,
     "intraday_pairs": 28,
     "activity_checks": {
       "active": 8,
-      "quiet": 3,
-      "unavailable": 0
+      "quiet": 2,
+      "unavailable": 1
     },
     "stale_timeframes": 0,
     "telegram_configured": true
@@ -991,7 +991,7 @@
     "ranking": "Top 3 distinct owners by reported total gain on the public leaderboard; advertisements excluded. Full-account returns may include Gold or other assets. Displayed trades are forex only. This is not a worldwide or risk-adjusted ranking.",
     "status": "Expert source unavailable / layout changed",
     "usable": false,
-    "checked_at": "2026-12-30T12:02:53.370222Z",
+    "checked_at": "2026-12-30T12:09:38.035807Z",
     "accounts": []
   },
   "five_minute": {
@@ -1000,39 +1000,39 @@
     "first_start": 1798592640,
     "sent": {
       "total": 324,
-      "measured": 318,
-      "pending": 6,
+      "measured": 324,
+      "pending": 0,
       "missing": 0,
-      "correct": 150,
-      "above_cost": 108,
-      "mean_net_pips": -1.132
+      "correct": 153,
+      "above_cost": 111,
+      "mean_net_pips": -1.118
     },
     "baseline": {
-      "total": 436,
-      "measured": 398,
-      "pending": 8,
+      "total": 437,
+      "measured": 404,
+      "pending": 3,
       "missing": 30,
-      "correct": 189,
-      "above_cost": 129,
-      "mean_net_pips": -1.021
+      "correct": 192,
+      "above_cost": 132,
+      "mean_net_pips": -1.012
     },
     "sent_7": {
       "total": 218,
-      "measured": 214,
-      "pending": 4,
+      "measured": 218,
+      "pending": 0,
       "missing": 0,
-      "correct": 111,
-      "above_cost": 82,
-      "mean_net_pips": -0.916
+      "correct": 113,
+      "above_cost": 84,
+      "mean_net_pips": -0.901
     },
     "sent_8": {
       "total": 106,
-      "measured": 104,
-      "pending": 2,
+      "measured": 106,
+      "pending": 0,
       "missing": 0,
-      "correct": 39,
-      "above_cost": 26,
-      "mean_net_pips": -1.575
+      "correct": 40,
+      "above_cost": 27,
+      "mean_net_pips": -1.565
     }
   },
   "strict_results": {
@@ -1041,22 +1041,22 @@
     "days": 30,
     "since": 1798597284,
     "marked": {
-      "measured": 62,
+      "measured": 64,
       "missing": 0,
-      "pending": 2,
-      "correct": 32,
-      "above_cost": 23,
+      "pending": 0,
+      "correct": 33,
+      "above_cost": 24,
       "total": 64,
-      "mean_net_pips": -1.318
+      "mean_net_pips": -1.192
     },
     "unmarked": {
-      "measured": 217,
+      "measured": 221,
       "missing": 0,
-      "pending": 4,
-      "correct": 99,
-      "above_cost": 68,
+      "pending": 0,
+      "correct": 101,
+      "above_cost": 70,
       "total": 221,
-      "mean_net_pips": -1.089
+      "mean_net_pips": -1.105
     }
   },
   "history": [
@@ -1914,7 +1914,7 @@
   "rows": {
     "EUR/USD": {
       "pair": "EUR/USD",
-      "checked_at": "2026-12-30T12:02:24Z",
+      "checked_at": "2026-12-30T12:09:13Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -3707,7 +3707,7 @@
     },
     "GBP/USD": {
       "pair": "GBP/USD",
-      "checked_at": "2026-12-30T12:02:25Z",
+      "checked_at": "2026-12-30T12:09:14Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -5427,11 +5427,9 @@
         }
       },
       "activity": {
-        "state": "quiet",
-        "reason": "Median five-minute range below three pips",
-        "closed_at": 1798632120,
-        "distinct_closes": 5,
-        "median_range_pips": 2.906322479248047
+        "state": "unavailable",
+        "reason": "Latest closed minute delayed",
+        "closed_at": 1798632480
       },
       "strict_check": null,
       "alert_alignment": {
@@ -5447,7 +5445,7 @@
         "minimum_agreement": 7,
         "direction_leads_count": 1,
         "low_strength": true,
-        "reason": "8/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Median five-minute range below three pips."
+        "reason": "8/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Latest closed minute delayed."
       },
       "alignments": {
         "1": {
@@ -5514,7 +5512,7 @@
     },
     "AUD/USD": {
       "pair": "AUD/USD",
-      "checked_at": "2026-12-30T12:02:40Z",
+      "checked_at": "2026-12-30T12:09:24Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -7307,7 +7305,7 @@
     },
     "NZD/USD": {
       "pair": "NZD/USD",
-      "checked_at": "2026-12-30T12:02:41Z",
+      "checked_at": "2026-12-30T12:09:24Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -9097,7 +9095,7 @@
     },
     "USD/JPY": {
       "pair": "USD/JPY",
-      "checked_at": "2026-12-30T12:02:26Z",
+      "checked_at": "2026-12-30T12:09:15Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -10819,9 +10817,9 @@
       "activity": {
         "state": "quiet",
         "reason": "Median five-minute range below three pips",
-        "closed_at": 1798632120,
-        "distinct_closes": 4,
-        "median_range_pips": 2.500152587890625
+        "closed_at": 1798632540,
+        "distinct_closes": 5,
+        "median_range_pips": 2.25067138671875
       },
       "strict_check": null,
       "alert_alignment": {
@@ -10901,7 +10899,7 @@
     },
     "USD/CHF": {
       "pair": "USD/CHF",
-      "checked_at": "2026-12-30T12:02:42Z",
+      "checked_at": "2026-12-30T12:09:25Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -12691,7 +12689,7 @@
     },
     "USD/CAD": {
       "pair": "USD/CAD",
-      "checked_at": "2026-12-30T12:02:43Z",
+      "checked_at": "2026-12-30T12:09:26Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -14413,18 +14411,18 @@
       "activity": {
         "state": "active",
         "reason": "Activity check passed",
-        "closed_at": 1798632120,
+        "closed_at": 1798632540,
         "distinct_closes": 5,
-        "median_range_pips": 7.650256156921387
+        "median_range_pips": 7.350444793701172
       },
       "strict_check": {
         "passed": false,
         "reason": "Fewer than 18 distinct closes in 20 minutes",
         "bias": "BUY",
-        "closed_at": 1798632120,
+        "closed_at": 1798632540,
         "distinct": 16,
-        "mean_pips": 1.5473993201004832,
-        "signed_move_pips": -3.401041030883789
+        "mean_pips": 1.4211002149079974,
+        "signed_move_pips": 1.1992454528808594
       },
       "alert_alignment": {
         "bias": "BUY",
@@ -14503,7 +14501,7 @@
     },
     "EUR/GBP": {
       "pair": "EUR/GBP",
-      "checked_at": "2026-12-30T12:02:44Z",
+      "checked_at": "2026-12-30T12:09:27Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -16275,7 +16273,7 @@
     },
     "EUR/JPY": {
       "pair": "EUR/JPY",
-      "checked_at": "2026-12-30T12:02:45Z",
+      "checked_at": "2026-12-30T12:09:28Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -17997,9 +17995,9 @@
       "activity": {
         "state": "quiet",
         "reason": "Median five-minute range below three pips",
-        "closed_at": 1798632120,
+        "closed_at": 1798632540,
         "distinct_closes": 4,
-        "median_range_pips": 2.7008056640625
+        "median_range_pips": 2.65045166015625
       },
       "strict_check": null,
       "alert_alignment": {
@@ -18058,7 +18056,7 @@
     },
     "EUR/CHF": {
       "pair": "EUR/CHF",
-      "checked_at": "2026-12-30T12:02:46Z",
+      "checked_at": "2026-12-30T12:09:29Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -19827,7 +19825,7 @@
     },
     "EUR/AUD": {
       "pair": "EUR/AUD",
-      "checked_at": "2026-12-30T12:02:47Z",
+      "checked_at": "2026-12-30T12:09:30Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -21549,18 +21547,18 @@
       "activity": {
         "state": "active",
         "reason": "Activity check passed",
-        "closed_at": 1798632120,
+        "closed_at": 1798632540,
         "distinct_closes": 5,
-        "median_range_pips": 7.199645042419434
+        "median_range_pips": 7.700324058532715
       },
       "strict_check": {
         "passed": false,
         "reason": "Fewer than 18 distinct closes in 20 minutes",
         "bias": "SELL",
-        "closed_at": 1798632120,
-        "distinct": 16,
-        "mean_pips": 1.01076929192794,
-        "signed_move_pips": 4.799365997314453
+        "closed_at": 1798632540,
+        "distinct": 17,
+        "mean_pips": 1.2265381060148541,
+        "signed_move_pips": 5.699396133422852
       },
       "alert_alignment": {
         "bias": "SELL",
@@ -21621,7 +21619,7 @@
     },
     "EUR/CAD": {
       "pair": "EUR/CAD",
-      "checked_at": "2026-12-30T12:02:48Z",
+      "checked_at": "2026-12-30T12:09:31Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -23393,7 +23391,7 @@
     },
     "EUR/NZD": {
       "pair": "EUR/NZD",
-      "checked_at": "2026-12-30T12:02:49Z",
+      "checked_at": "2026-12-30T12:09:31Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -25115,18 +25113,18 @@
       "activity": {
         "state": "active",
         "reason": "Activity check passed",
-        "closed_at": 1798632120,
+        "closed_at": 1798632540,
         "distinct_closes": 4,
-        "median_range_pips": 9.399652481079102
+        "median_range_pips": 11.349916458129883
       },
       "strict_check": {
-        "passed": true,
-        "reason": "",
+        "passed": false,
+        "reason": "Fewer than 18 distinct closes in 20 minutes",
         "bias": "SELL",
-        "closed_at": 1798632120,
-        "distinct": 18,
-        "mean_pips": 1.5051741349069696,
-        "signed_move_pips": -0.2002716064453125
+        "closed_at": 1798632540,
+        "distinct": 17,
+        "mean_pips": 1.5736881055329974,
+        "signed_move_pips": 6.699562072753906
       },
       "alert_alignment": {
         "bias": "SELL",
@@ -25184,7 +25182,7 @@
     },
     "GBP/JPY": {
       "pair": "GBP/JPY",
-      "checked_at": "2026-12-30T12:02:27Z",
+      "checked_at": "2026-12-30T12:09:16Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -26956,7 +26954,7 @@
     },
     "GBP/CHF": {
       "pair": "GBP/CHF",
-      "checked_at": "2026-12-30T12:02:50Z",
+      "checked_at": "2026-12-30T12:09:32Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -28734,7 +28732,7 @@
     },
     "GBP/AUD": {
       "pair": "GBP/AUD",
-      "checked_at": "2026-12-30T12:02:51Z",
+      "checked_at": "2026-12-30T12:09:33Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -30456,18 +30454,18 @@
       "activity": {
         "state": "active",
         "reason": "Activity check passed",
-        "closed_at": 1798632120,
-        "distinct_closes": 5,
-        "median_range_pips": 7.650256156921387
+        "closed_at": 1798632540,
+        "distinct_closes": 4,
+        "median_range_pips": 7.350444793701172
       },
       "strict_check": {
         "passed": true,
         "reason": "",
         "bias": "SELL",
-        "closed_at": 1798632120,
-        "distinct": 19,
-        "mean_pips": 1.4422441783704256,
-        "signed_move_pips": 3.7992000579833984
+        "closed_at": 1798632540,
+        "distinct": 18,
+        "mean_pips": 1.5685432835629112,
+        "signed_move_pips": 1.1992454528808594
       },
       "alert_alignment": {
         "bias": "SELL",
@@ -30528,7 +30526,7 @@
     },
     "GBP/CAD": {
       "pair": "GBP/CAD",
-      "checked_at": "2026-12-30T12:02:28Z",
+      "checked_at": "2026-12-30T12:09:34Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -32300,7 +32298,7 @@
     },
     "GBP/NZD": {
       "pair": "GBP/NZD",
-      "checked_at": "2026-12-30T12:02:29Z",
+      "checked_at": "2026-12-30T12:09:35Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -34072,7 +34070,7 @@
     },
     "AUD/JPY": {
       "pair": "AUD/JPY",
-      "checked_at": "2026-12-30T12:02:30Z",
+      "checked_at": "2026-12-30T12:09:36Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -35794,18 +35792,18 @@
       "activity": {
         "state": "active",
         "reason": "Activity check passed",
-        "closed_at": 1798632120,
-        "distinct_closes": 4,
-        "median_range_pips": 3.549957275390625
+        "closed_at": 1798632540,
+        "distinct_closes": 5,
+        "median_range_pips": 3.800201416015625
       },
       "strict_check": {
         "passed": false,
-        "reason": "Average one-minute movement below one pip",
+        "reason": "Fewer than 18 distinct closes in 20 minutes",
         "bias": "SELL",
-        "closed_at": 1798632120,
-        "distinct": 18,
-        "mean_pips": 0.5894309596011513,
-        "signed_move_pips": -4.199981689453125
+        "closed_at": 1798632540,
+        "distinct": 17,
+        "mean_pips": 0.8157428942228618,
+        "signed_move_pips": -5.699920654296875
       },
       "alert_alignment": {
         "bias": "SELL",
@@ -35863,7 +35861,7 @@
     },
     "AUD/CHF": {
       "pair": "AUD/CHF",
-      "checked_at": "2026-12-30T12:02:31Z",
+      "checked_at": "2026-12-30T12:09:37Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -37641,7 +37639,7 @@
     },
     "AUD/CAD": {
       "pair": "AUD/CAD",
-      "checked_at": "2026-12-30T12:02:32Z",
+      "checked_at": "2026-12-30T12:09:16Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -39363,18 +39361,18 @@
       "activity": {
         "state": "active",
         "reason": "Activity check passed",
-        "closed_at": 1798632120,
+        "closed_at": 1798632540,
         "distinct_closes": 5,
-        "median_range_pips": 9.44972038269043
+        "median_range_pips": 10.049939155578613
       },
       "strict_check": {
         "passed": false,
         "reason": "Fewer than 18 distinct closes in 20 minutes",
         "bias": "SELL",
-        "closed_at": 1798632120,
-        "distinct": 14,
-        "mean_pips": 0.6526394894248561,
-        "signed_move_pips": -1.0001659393310547
+        "closed_at": 1798632540,
+        "distinct": 16,
+        "mean_pips": 0.6158100931267989,
+        "signed_move_pips": -2.7000904083251953
       },
       "alert_alignment": {
         "bias": "SELL",
@@ -39435,7 +39433,7 @@
     },
     "AUD/NZD": {
       "pair": "AUD/NZD",
-      "checked_at": "2026-12-30T12:02:33Z",
+      "checked_at": "2026-12-30T12:09:17Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -41207,7 +41205,7 @@
     },
     "NZD/JPY": {
       "pair": "NZD/JPY",
-      "checked_at": "2026-12-30T12:02:34Z",
+      "checked_at": "2026-12-30T12:09:18Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -42979,7 +42977,7 @@
     },
     "NZD/CHF": {
       "pair": "NZD/CHF",
-      "checked_at": "2026-12-30T12:02:35Z",
+      "checked_at": "2026-12-30T12:09:19Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -44751,7 +44749,7 @@
     },
     "NZD/CAD": {
       "pair": "NZD/CAD",
-      "checked_at": "2026-12-30T12:02:36Z",
+      "checked_at": "2026-12-30T12:09:20Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -46523,7 +46521,7 @@
     },
     "CAD/JPY": {
       "pair": "CAD/JPY",
-      "checked_at": "2026-12-30T12:02:37Z",
+      "checked_at": "2026-12-30T12:09:21Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -48245,18 +48243,18 @@
       "activity": {
         "state": "active",
         "reason": "Activity check passed",
-        "closed_at": 1798632120,
+        "closed_at": 1798632540,
         "distinct_closes": 5,
-        "median_range_pips": 6.2999725341796875
+        "median_range_pips": 6.150054931640625
       },
       "strict_check": {
         "passed": false,
-        "reason": "Fewer than 18 distinct closes in 20 minutes",
+        "reason": "Average one-minute movement below one pip",
         "bias": "BUY",
-        "closed_at": 1798632120,
-        "distinct": 17,
-        "mean_pips": 0.5209671823601973,
-        "signed_move_pips": 3.70025634765625
+        "closed_at": 1798632540,
+        "distinct": 18,
+        "mean_pips": 0.7104170949835527,
+        "signed_move_pips": 3.1005859375
       },
       "alert_alignment": {
         "bias": "BUY",
@@ -48314,7 +48312,7 @@
     },
     "CAD/CHF": {
       "pair": "CAD/CHF",
-      "checked_at": "2026-12-30T12:02:38Z",
+      "checked_at": "2026-12-30T12:09:22Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -50036,18 +50034,18 @@
       "activity": {
         "state": "active",
         "reason": "Activity check passed",
-        "closed_at": 1798632120,
+        "closed_at": 1798632540,
         "distinct_closes": 5,
-        "median_range_pips": 9.250044822692871
+        "median_range_pips": 9.999573230743408
       },
       "strict_check": {
         "passed": false,
-        "reason": "Average one-minute movement below one pip",
+        "reason": "Fewer than 18 distinct closes in 20 minutes",
         "bias": "SELL",
-        "closed_at": 1798632120,
-        "distinct": 18,
-        "mean_pips": 0.5946661296643709,
-        "signed_move_pips": -6.099939346313477
+        "closed_at": 1798632540,
+        "distinct": 17,
+        "mean_pips": 0.589458565962942,
+        "signed_move_pips": -2.599954605102539
       },
       "alert_alignment": {
         "bias": "SELL",
@@ -50105,7 +50103,7 @@
     },
     "CHF/JPY": {
       "pair": "CHF/JPY",
-      "checked_at": "2026-12-30T12:02:39Z",
+      "checked_at": "2026-12-30T12:09:23Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
