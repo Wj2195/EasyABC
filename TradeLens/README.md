@@ -1,4 +1,4 @@
-# TradeLens 1.13.0
+# TradeLens 1.14.0
 
 TradeLens always uses **intraday alerts**. A direction needs **7/8 or 8/8**
 matching votes. Every scan checks the latest completed 15-minute and hourly
@@ -13,6 +13,61 @@ after **15 minutes** from the last successful delivery if it still qualifies.
 An opposite direction may alert immediately. A failed send leaves the timer
 unchanged. Quiet or unavailable minute data also leaves this timer untouched.
 The Windows app continues to check one-minute data at its own review time.
+
+## Five-minute performance check
+
+Select **Show → 5m performance check** to use the optional website view.
+If none of the four filters passes, the list is empty and the chart is
+labelled **Reference only**. All eligible intraday alerts, reminders, tags
+and scheduled news still go to Telegram. The original views remain available.
+
+The performance table shows actual five-minute outcomes through the latest
+scan, including today, for up to 30 Malaysian calendar days. Matches and
+Others show correct directions out of measured deliveries. Mean net pips
+subtract the same illustrative one-pip cost from each match. Each row has a
+different starting date and compares only alerts evaluated by that rule.
+
+| Filter in fixed priority order | Matches | Others |
+| --- | --- | --- |
+| 5m trial | Shortlisted | Other and low movement |
+| ✓ STRICT | Marked | Unmarked |
+| Direction model | Model matches | No match |
+| Related pairs | Both checks pass | Remaining 5m trial pairs with complete related data |
+
+The scanner evaluates these rules before sending or settling the current
+scan. It reads existing daily counts for the same rule version. It uses
+the latest ten prior MYT dates with results inside the 30-day window.
+A date is eligible after midnight plus 35 minutes for the five-minute
+window and the missing-price allowance. Pending outcomes on those dates
+block the check. The latest date must be at most four calendar days old.
+
+Each block of five dates must meet all of the following conditions.
+
+- Both groups have measured outcomes on every date, at least 50 measured
+  deliveries each in the block, and at most 5% missing in either group.
+- The matched group gets over half of directions right, beats the other
+  group on pooled direction accuracy and wins on accuracy on at least
+  three of the five dates. A tie does not count as a win.
+- Mean net movement for matches is positive and exceeds that of the
+  comparison group. The test uses unrounded aggregate values.
+
+These thresholds are conservative operating choices. They do not test
+statistical significance. Correlated alerts, changing markets and broker costs can affect results.
+The first passing filter in table order is applied to fresh, eligible
+pairs only. Its identity and the pre-delivery decision are frozen for
+confirmed sends. The forward table compares new graded deliveries while
+a filter was active. Standby scans and older alerts never enter that table.
+The results ledger retains the first open, fifth close and observation
+time for newly measured windows so a later data revision can be audited.
+
+### Why the extra check
+
+The 60.5% hit rate below came from an exploratory replay. From 15:46
+through the 22:52 MYT snapshot on 31 Dec 2026, 24 of 60 delivered
+alerts meeting both related-pair checks got the direction right. The
+other 68 comparable trial alerts got 36 right. Across all 208 measured
+deliveries over the same period, 101 were correct. Only 18 of the 60
+cleared one pip. No sustained gain has been established.
 
 ## Reading the two counts
 

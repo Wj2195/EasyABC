@@ -497,3 +497,18 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(len(self.messages), 2)
         self.assertTrue(follow['rows']['EUR/USD']['related']['related_passed'])
         self.assertEqual(follow['related_results']['both']['measured'], done['related_results']['both']['pending'])
+
+    def test_performance_view_only_tracks_confirmed_sends_without_affecting_text_or_timer(self):
+        with patch.object(scan.performance,'evaluate',return_value={'active':'strict'}):
+            first = self.run_scan(now=NOW+900,success=False)
+            self.assertEqual(first['performance_results']['other']['total'],0)
+            ok = self.run_scan(now=NOW+920)
+            self.assertEqual(ok['performance_results']['other']['pending'],1)
+            self.run_scan(now=NOW+920+899)
+            self.assertEqual(len(self.messages),2)
+            self.run_scan(now=NOW+920+900)
+            self.assertEqual(self.messages,['EURUSD - BUY (8/8) · INTRADAY 15m + 1h']*3)
+        out = self.run_scan(now=NOW+920+1500)
+        self.assertIsNone(out['performance']['active'])
+        self.assertEqual(out['performance_results']['other']['measured'],2)
+        self.assertEqual(len(self.messages),3)
