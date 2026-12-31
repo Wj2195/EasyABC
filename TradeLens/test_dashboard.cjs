@@ -516,3 +516,81 @@ test('related pair results compare nested samples and hide incompatible statisti
   const old=harness(shortlistFixture());
   assert.equal(old.nodes.relatedResults.hidden,true);
 });
+
+function performanceFixture(){
+  const s=relatedFixture();
+  s.settings.performance_rule='performance_5m_v1';
+  const matches={measured:50,correct:31,missing:0,mean_net_pips:.1};
+  const others={measured:50,correct:21,missing:0,mean_net_pips:-.2};
+  const periods=[['2026-11-12','2026-11-16'],['2026-11-17','2026-11-21']].map(([from,through])=>({
+    from,through,status:'pass',days_ahead:3,matches,others
+  }));
+  const checks=Object.fromEntries(['shortlist','strict','trial','related'].map(k=>[k,
+    {days:1,rule:s.settings[k+'_rule'],periods:[],status:'building'}]));
+  Object.assign(checks.shortlist,{days:10,status:'pass',periods});
+  s.performance={rule:s.settings.performance_rule,as_of:NOW/1000,cost_pips:1,active:'shortlist',checks};
+  Object.assign(s.shortlist_results,{
+    since:NOW/1000-14*86400,
+    shortlisted:{...matches,measured:100,correct:62,total:100,within_cost:22,above_cost:40,pending:0},
+    other:{...others,measured:100,correct:42,total:100,within_cost:40,above_cost:30,pending:0}
+  });
+  // The related experiment needs a separate, smaller subset of the full trial results.
+  s.related_results.lower={total:1,measured:1,correct:0,missing:0,pending:0,above_cost:0,mean_net_pips:-1};
+  return s;
+}
+
+test('performance check gates only its optional view and keeps current pair validation',()=>{
+  const h=harness(performanceFixture());
+  assert.equal(h.nodes.performance.hidden,false);
+  assert.match(h.nodes.performanceRows.innerHTML,/62.0%/);
+  assert.match(h.nodes.performanceStatus.textContent,/5m trial active/);
+  h.run("E('filterState').value='performance';filterPairs()");
+  assert.equal(h.nodes.pairs.innerHTML.match(/data-pair=/g).length,1);
+  assert.match(h.nodes.signalGate.textContent,/PERFORMANCE MATCH/);
+  assert.match(h.nodes.periodDetails.textContent,/31\/50 vs 21\/50/);
+  h.setNow(NOW+91000);h.run('render()');
+  assert.doesNotMatch(h.nodes.pairs.innerHTML,/data-pair=/);
+  assert.match(h.nodes.signalGate.textContent,/REFERENCE ONLY/);
+  assert.match(h.nodes.history.innerHTML,/5m trial/);
+});
+
+test('bad evidence, insufficient samples and overlapping periods cannot activate a view',()=>{
+  for(const edit of ["p.active=null","p.cost_pips=0","p.as_of++","p.checks.shortlist.days=9",
+    "p.checks.shortlist.status='below'","p.checks.shortlist.rule='old'","b.days_ahead=2",
+    "b.from='2026-11-15'","b.through='2026-11-24'","b.matches.measured=49","b.matches.missing=5",
+    "b.matches.correct=25","b.matches.mean_net_pips=0","b.others.correct=32","b.others.mean_net_pips=.2"]){
+    const h=harness(performanceFixture());
+    h.run("const p=snapshot.performance,b=p.checks.shortlist.periods[1];"+edit+";E('filterState').value='performance';render()");
+    assert.doesNotMatch(h.nodes.pairs.innerHTML,/data-pair=/,edit);
+    assert.equal(h.nodes.strongCount.textContent,28);
+    h.run("E('filterState').value='shortlist';filterPairs()");
+    assert.match(h.nodes.pairs.innerHTML,/EUR\/USD/);
+  }
+});
+
+test('initial performance view shows actual results without implying a pass or a zero hit rate',()=>{
+  const s=performanceFixture();
+  s.performance.active=null;
+  Object.assign(s.performance.checks.shortlist,{status:'building',days:1,periods:[]});
+  const h=harness(s);
+  assert.match(h.nodes.performanceRows.innerHTML,/1\/10 days/);
+  assert.match(h.nodes.performanceText.textContent,/No filter qualifies/);
+  assert.equal(h.nodes.performanceAudit.hidden,true);
+  h.run("E('filterState').value='performance';filterPairs()");
+  assert.match(h.nodes.pairs.innerHTML,/Telegram alerts continue/);
+  assert.doesNotMatch(h.nodes.performanceRows.innerHTML,/0\/0|NaN|Infinity/);
+  const old=harness(shortlistFixture());
+  assert.equal(old.nodes.performance.hidden,true);
+  assert.equal(old.nodes.performanceHint.hidden,true);
+});
+
+test('forward comparison excludes unavailable data and displays real measured counts',()=>{
+  const s=performanceFixture(),group={total:3,measured:2,correct:1,above_cost:1,missing:0,pending:1,mean_net_pips:-.2};
+  s.performance_results={rule:s.settings.performance_rule,days:30,cost_pips:1,since:NOW/1000,selected:group,other:{...group}};
+  const h=harness(s);
+  assert.equal(h.nodes.performanceAudit.hidden,false);
+  assert.match(h.nodes.performanceForward.innerHTML,/1\/2 · 50.0%/);
+  h.run('snapshot.performance_results.selected.correct=3;render()');
+  assert.equal(h.nodes.performanceAudit.hidden,true);
+  assert.equal(h.nodes.performanceForward.innerHTML,'');
+});

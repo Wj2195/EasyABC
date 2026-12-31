@@ -150,8 +150,11 @@ def measure(item, bars, now):
             item['state'] = 'missing'
         return
     sign = 1 if item['bias'] == 'BUY' else -1
-    move = (bars[end - 60]['c'] - bars[start]['o']) * sign / pip_size(item['pair'])
-    item.update(state='measured', gross_pips=round(move, 8))
+    # Retain the observed prices for audits even if the provider revises a bar later.
+    first, last = bars[start]['o'], bars[end - 60]['c']
+    move = (last - first) * sign / pip_size(item['pair'])
+    item.update(state='measured', gross_pips=round(move, 8),
+                first_open=first, fifth_close=last, observed_at=int(now))
 
 
 def settle(ledger, quotes, allowed, clock, fetch, errors):

@@ -95,7 +95,9 @@ class OutcomeTests(unittest.TestCase):
             five.measure(item, self.bars, NOW+359.99)
             self.assertEqual(item['state'], 'pending')
             five.measure(item, self.bars, NOW+360)
-            five.measure(item, {}, NOW+9999)
+            five.measure(item, {t: {'o': 99., 'c': 100.} for t in self.bars}, NOW+9999)
+            self.assertEqual((item['first_open'], item['fifth_close'], item['observed_at']),
+                             (1.1, 1.1002, NOW+360))
         s = five.summary(self.ledger)
         self.assertEqual(s['sent']['correct'], 1)
         self.assertEqual(s['sent']['above_cost'], 1)

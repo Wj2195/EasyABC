@@ -26,6 +26,7 @@ import five_minute as five
 import strict_filter
 import direction_trial
 import shortlist
+import performance
 
 ROOT = Path(__file__).resolve().parent
 PAIRS = 'EUR/USD GBP/USD AUD/USD NZD/USD USD/JPY USD/CHF USD/CAD EUR/GBP EUR/JPY EUR/CHF EUR/AUD EUR/CAD EUR/NZD GBP/JPY GBP/CHF GBP/AUD GBP/CAD GBP/NZD AUD/JPY AUD/CHF AUD/CAD AUD/NZD NZD/JPY NZD/CHF NZD/CAD CAD/JPY CAD/CHF CHF/JPY'.split()
@@ -469,6 +470,7 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
         quotes = five.read_pairs(candidates, clock, minute_fetch, errors, previous_day)
         # Recheck both voting intervals and the minute data after network I/O.
         decision_at = clock()
+        assessment = performance.evaluate(state, ledger, decision_at)
         market = market_votes(rows, targets, decision_at)
         related = {}
         virtual = {}
@@ -517,6 +519,7 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                     ledger[-1].update(grade)
                     if related.get(pair):
                         ledger[-1].update(related[pair])
+                    performance.record(ledger[-1], assessment['active'])
                     history.append({**grade,
                         'pair': pair, 'bias': direction,
                         'rule': INTRADAY_RULE,
@@ -580,13 +583,14 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
     state['run_index'] = run_index + 1
     state['history'] = history[-150:]
     state['last_run'] = iso(finished_at)
-    output = {'app': 'TradeLens Online', 'version': '1.13.0', 'updated_at': iso(finished_at),
+    output = {'app': 'TradeLens Online', 'version': '1.14.0', 'updated_at': iso(finished_at),
         'model': '9-feature technical analog; walk-forward diagnostics; separate scheduled news warnings',
         'provider': 'Unofficial Yahoo Finance',
         'settings': {**cfg, 'alert_rule': INTRADAY_RULE, 'minimum_agreement': INTRADAY_MIN,
                      'trial_rule': direction_trial.RULE,
                      'shortlist_rule': shortlist.RULE,
                      'related_rule': shortlist.RELATED_RULE,
+                     'performance_rule': performance.RULE,
                      'strict_rule': strict_filter.RULE, 'strict_min_distinct': strict_filter.MIN_DISTINCT,
                      'strict_min_mean_pips': strict_filter.MIN_MEAN_PIPS,
                      'activity_rule': five.RULE, 'minimum_range_pips': five.MIN_RANGE,
@@ -620,6 +624,8 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
         'trial_results': direction_trial.report(state, ledger, finished_at),
         'shortlist_results': shortlist.report(state, ledger, finished_at),
         'related_results': shortlist.related_report(state, ledger, finished_at),
+        'performance': assessment,
+        'performance_results': performance.report(state, ledger, finished_at),
         'history': history[-50:], 'rows': rows}
     save(base/'state/state.json', state)
     save(base/'data/snapshot.json', output)
