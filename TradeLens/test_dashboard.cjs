@@ -391,3 +391,70 @@ test('zero, missing and point-only quotes are distinguished from negative outcom
   assert.match(h.nodes.consensusReason.textContent,/10\/20/);
   assert.equal(h.nodes.trialDetail.textContent,'');
 });
+
+function shortlistFixture(){
+  const s=trialFixture(),r=s.rows['EUR/USD'];
+  s.settings.shortlist_rule='shortlist_5m_dec2026_v1';
+  r.shortlist={shortlist_rule:s.settings.shortlist_rule,shortlist_close:NOW/1000,shortlist_passed:true,low_move:false};
+  Object.assign(s.history[0],r.shortlist);
+  const g={...s.strict_results.marked,within_cost:2};
+  s.shortlist_results={rule:s.settings.shortlist_rule,days:30,cost_pips:1,since:NOW/1000-3600,
+                       shortlisted:g,other:{...g,correct:3},low:{...g,within_cost:3}};
+  return s;
+}
+
+test('5m trial filter follows either current check and leaves the Telegram history intact',()=>{
+  const s=shortlistFixture(),h=harness(s);
+  h.run("E('filterState').value='shortlist';filterPairs()");
+  assert.match(h.nodes.pairs.innerHTML,/5m trial/);
+  assert.match(h.nodes.shortlistCount.textContent,/1 of 1/);
+  assert.match(h.nodes.shortlistDetail.textContent,/both checks/);
+  assert.equal(h.nodes.pairs.innerHTML.match(/data-pair=/g).length,1);
+  h.run("row('EUR/USD').direction_trial.trial_passed=false;render()");
+  assert.match(h.nodes.shortlistDetail.textContent,/✓ STRICT/);
+  h.run("row('EUR/USD').direction_trial.trial_passed=true;Object.assign(row('EUR/USD').strict_check,{distinct:16,passed:false});render()");
+  assert.match(h.nodes.shortlistDetail.textContent,/direction model/);
+  h.run("Object.assign(row('EUR/USD').shortlist,{low_move:true,shortlist_passed:false});render()");
+  assert.doesNotMatch(h.nodes.pairs.innerHTML,/data-pair=/);
+  assert.match(h.nodes.shortlistDetail.textContent,/within one pip/);
+  assert.equal(h.nodes.strongCount.textContent,28);
+  h.run("E('filterState').value='all';render()");
+  assert.match(h.nodes.pairs.innerHTML,/Low move/);
+  h.setNow(NOW+91000);h.run('render()');
+  assert.doesNotMatch(h.nodes.pairs.innerHTML,/Low move|5m trial/);
+  assert.equal(h.nodes.shortlistDetail.textContent,'');
+  assert.match(h.nodes.history.innerHTML,/5m trial/);
+});
+
+test('stale or contradictory shortlist data cannot change signal eligibility',()=>{
+  for(const changes of [{shortlist_rule:'older'},{shortlist_passed:'yes'}, {low_move:1},
+     {shortlist_close:NOW/1000-60},{low_move:true},{shortlist_passed:false}]){
+    const s=shortlistFixture();
+    Object.assign(s.rows['EUR/USD'].shortlist,changes);
+    const h=harness(s);
+    assert.doesNotMatch(h.nodes.pairs.innerHTML,/5m trial|Low move/);
+    assert.equal(h.nodes.strongCount.textContent,28);
+    assert.match(h.nodes.pairs.innerHTML,/✓ STRICT/);
+  }
+  const old=harness(trialFixture());
+  assert.equal(old.nodes.shortlistInfo.hidden,true);
+  assert.doesNotMatch(old.nodes.history.innerHTML,/5m trial/);
+});
+
+test('shortlist results keep the low group separate and show actual completions only',()=>{
+  const h=harness(shortlistFixture());
+  assert.match(h.nodes.shortlistRows.innerHTML,/7\/12 · 58.3%/);
+  assert.match(h.nodes.shortlistNote.textContent,/6 of 18/);
+  assert.match(h.nodes.lowResults.textContent,/3 of 4.*75.0%.*7 of 12/);
+  h.run("snapshot.shortlist_results.low.within_cost=4;render()");
+  assert.equal(h.nodes.shortlistRows.innerHTML,'');
+  assert.equal(h.nodes.lowResults.textContent,'');
+  assert.match(h.nodes.trialRows.innerHTML,/5\/8/);
+  const s=shortlistFixture();
+  for(const k of ['low','other','shortlisted']){
+    s.shortlist_results[k]={total:1,pending:1,measured:0,correct:0,above_cost:0,within_cost:0,missing:0,mean_net_pips:null};
+  }
+  const empty=harness(s);
+  assert.doesNotMatch(empty.nodes.shortlistRows.innerHTML,/0\/0|NaN|Infinity/);
+  assert.equal(empty.nodes.lowResults.textContent,'');
+});

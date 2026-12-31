@@ -370,6 +370,48 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(ok['history'][-1]['sideways_count'], 3)
         self.assertEqual(ok['trial_results']['matched']['total'] + ok['trial_results']['other']['total'], 1)
 
+    def test_shortlist_history_and_grades_survive_retry_expiry_and_repeat(self):
+        def mixed(pair, timestamp, history):
+            bars = minutes(pair, timestamp, history)
+            for i, t in enumerate(sorted(bars)):
+                bars[t]['c'] = 1.02 - i*(.0002 if pair == 'EUR/USD' else .00001)
+            return bars
+        opts = dict(pairs=['EUR/USD','GBP/USD'], minute_fetch=mixed, sideways=8)
+        first = NOW + 900
+        failed = self.run_scan(now=first, success=False, **opts)
+        self.assertEqual(failed['shortlist_results']['shortlisted']['total'],0)
+        self.assertNotIn('shortlist_rule',failed['history'][-1])
+        def send_slowly():
+            clock[0] += 93
+        clock = [first+60]
+        ok = self.run_scan(clock=lambda:clock[0], after_send=send_slowly, **opts)
+        self.assertEqual(self.messages[0],self.messages[1])
+        self.assertEqual(self.messages[1].splitlines(),[
+            'EURUSD - BUY (8/8) · INTRADAY 15m + 1h · ✓ STRICT · SIDEWAYS 8/8 · 5m trial',
+            'GBPUSD - BUY (8/8) · INTRADAY 15m + 1h · SIDEWAYS 8/8'])
+        self.assertNotIn('shortlist',ok['rows']['EUR/USD'])
+        self.assertTrue(ok['history'][-2]['shortlist_passed'])
+        self.assertTrue(ok['history'][-1]['low_move'])
+        self.assertEqual(ok['shortlist_results']['shortlisted']['pending'],1)
+        self.assertEqual(ok['shortlist_results']['low']['pending'],1)
+        check = self.run_scan(now=clock[0]+899,**opts)
+        self.assertEqual(len(self.messages),2)
+        self.assertTrue(check['rows']['EUR/USD']['shortlist']['shortlist_passed'])
+        self.assertEqual(check['shortlist_results']['shortlisted']['measured'],1)
+        self.assertEqual(check['shortlist_results']['low']['measured'],1)
+        self.run_scan(now=clock[0]+900,**opts)
+        self.assertEqual(len(self.messages),3)
+        self.assertEqual(self.messages[1],self.messages[2])
+
+    def test_no_shortlist_on_missing_model_inputs_or_expired_prices(self):
+        out = self.run_scan(now=NOW+900)
+        self.assertNotIn('shortlist',out['rows']['EUR/USD'])
+        self.assertNotIn('shortlist_rule',out['history'][-1])
+        self.assertNotIn('5m trial',self.messages[-1])
+        out = self.run_scan(now=NOW+1800,sideways=5,stale=True)
+        self.assertNotIn('shortlist',out['rows']['EUR/USD'])
+        self.assertEqual(len(self.messages),1)
+
     def test_extra_check_is_not_required_for_delivery(self):
         result = self.run_scan(now=NOW+900)
         self.assertEqual(result['status']['alerts_sent'], 1)
