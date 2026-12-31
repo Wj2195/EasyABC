@@ -1,4 +1,4 @@
-# TradeLens 1.11.0
+# TradeLens 1.12.0
 
 TradeLens always uses **intraday alerts**. A direction needs **7/8 or 8/8**
 matching votes. Every scan checks the latest completed 15-minute and hourly
@@ -28,11 +28,53 @@ chart horizon. The website keeps the original delivery count in history.
 Older alerts with no saved count stay unlabelled. The count has no effect
 on delivery timing, direction or the STRICT marker.
 
+## Five-minute shortlist (experimental)
+
+A line can now read
+`EURJPY - BUY (7/8) · INTRADAY 15m + 1h · ✓ STRICT · SIDEWAYS 8/8 · 5m trial`.
+The tag is optional on each line. No existing alert, cooldown, news warning or
+vote changes. Opposite directions remain immediately eligible. There are no orders.
+
+**Show → 5m shortlist · trial** displays fresh shortlisted pairs. Pick a pair
+to see why it qualified. Under **Five-minute results**, the shortlist table
+compares only new Telegram deliveries evaluated at dispatch. The three groups
+below All scored are disjoint.
+
+- **5m trial** requires ✓ STRICT or a five-minute direction model match, plus
+  a forecast of at least 0.50 for a move larger than one pip in either direction.
+- **Other** passes that movement check but has neither of the two markers.
+- **Low movement** falls below the movement cutoff. It can still match the
+  direction model. This warning is website-only and is independent of the
+  eight SIDEWAYS outcomes.
+- Missing or inconsistent inputs leave the pair unscored. History keeps the
+  original tag, even after expiry. Failed sends never enter the comparison.
+  A reminder is a new observation. Complete, pending and missing results are
+  tracked separately for up to 30 Malaysian calendar days.
+
+The movement model in `shortlist.py` uses the 20 one-minute bars already used
+for the activity check. Its six inputs are log mean absolute step in pips
+(clipped to ±2), distinct closes minus 17, log median range relative to
+three pips (clipped to 0–2), cosine and sine of the closing minute in UTC,
+and the signed net move divided by the median range (clipped to ±4).
+The model was fitted on the same 18,518 chronological observations and
+with the same logistic regression settings as the direction trial. Its
+target is the **absolute** change from the next full minute's open to
+the fifth full minute's close exceeding one pip. The model can flag
+larger moves in either direction, including adverse moves.
+
+A retrospective check of the 690 completed pair alerts from 30 Dec at
+10:21 to 31 Dec at 13:27 MYT found 126/239 directions correct on the
+shortlist (52.7%) versus 341/690 overall (49.4%). Two missing outcomes
+were excluded. Net means after an illustrative one pip were −0.59 and
+−0.88 pips respectively. The gain varied across samples and the rule
+was explored using these data. It has not established profitability
+or a reliable increase in accuracy. The live table starts from zero.
+
 ## Five-minute direction test
 
 The website has an optional **5m model match · trial** filter. A frozen
 logistic model checks whether the chosen bias may hold over the next five
-full minutes. It never changes a Telegram message. Its 0.50 score threshold
+full minutes. A model match can contribute to the 5m trial tag. It never changes the direction or schedule. Its 0.50 score threshold
 is experimental. The score has not been validated as a win probability.
 
 The direction model was trained on 18,518 eligible pair observations from

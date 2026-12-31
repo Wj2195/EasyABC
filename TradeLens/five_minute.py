@@ -190,11 +190,14 @@ def _date(t):
     return datetime.fromtimestamp(t, MYT).date()
 
 
-def _counts():
-    return dict(measured=0, missing=0, pending=0, correct=0, above_cost=0, gross=0.0)
+def _counts(track_range=False):
+    values = dict(measured=0, missing=0, pending=0, correct=0, above_cost=0, gross=0.0)
+    if track_range:
+        values['within_cost'] = 0
+    return values
 
 
-def grouped_report(state, ledger, now, *, key, rule, groups, counted):
+def grouped_report(state, ledger, now, *, key, rule, groups, counted, low_flag=None):
     """Only compare real deliveries graded at dispatch. Persist each settled result once."""
     stats = state.setdefault(key + '_results', {}).setdefault(rule, {'since': int(now), 'daily': {}})
     first_day = _date(now) - timedelta(days=DAYS-1)
@@ -206,11 +209,17 @@ def grouped_report(state, ledger, now, *, key, rule, groups, counted):
                 or type(item.get(flag)) is not bool or item.get(counted)):
             continue
         group = groups[0] if item[flag] else groups[1]
+        if low_flag is not None:
+            # Keep low-movement forecasts disjoint from the two other groups.
+            if type(item.get(low_flag)) is not bool or (item[low_flag] and item[flag]):
+                continue
+            if item[low_flag]:
+                group = groups[2]
         if item['state'] == 'pending':
             pending[group] += 1
             continue
         day = daily.setdefault(str(_date(item['start'])), {})
-        g = day.setdefault(group, _counts())
+        g = day.setdefault(group, _counts(low_flag is not None))
         if item['state'] == 'missing':
             g['missing'] += 1
         elif item['state'] == 'measured':
@@ -219,6 +228,8 @@ def grouped_report(state, ledger, now, *, key, rule, groups, counted):
             g['correct'] += int(move > 0)
             g['above_cost'] += int(move > COST)
             g['gross'] += move
+            if low_flag is not None:
+                g['within_cost'] += int(abs(move) <= COST)
         else:
             continue
         item[counted] = True
@@ -226,7 +237,7 @@ def grouped_report(state, ledger, now, *, key, rule, groups, counted):
     result = {'rule': rule, 'cost_pips': COST, 'days': DAYS,
               'since': max(stats['since'], int(datetime.combine(first_day, datetime.min.time(), MYT).timestamp()))}
     for name in pending:
-        g = _counts()
+        g = _counts(low_flag is not None)
         for day in stats['daily'].values():
             for key, n in day.get(name, {}).items():
                 g[key] += n
