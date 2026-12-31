@@ -36,6 +36,7 @@ VOTE_TOTAL = len(INTRADAY) * len(HORIZONS)
 INTRADAY_MIN = 7
 INTRADAY_RULE = 'intraday_7_of_8'
 REPEAT_SECONDS = 15 * 60
+ROLLOVER_BUDGET = 30  # Stop starting extra market requests after this many seconds.
 
 
 def iso(epoch=None):
@@ -270,6 +271,18 @@ def expire_frames(timeframes, now):
             entry['status'] = 'Old / closed'
 
 
+def market_votes(rows, targets, now):
+    """Signed votes from complete intraday forecasts fetched in this scan only."""
+    values = {'BUY': 1, 'SELL': -1, 'TIE': 0}
+    market = {}
+    for pair in targets:
+        frames = rows[pair]['timeframes']
+        if alert_alignment(frames, now).get('total') == VOTE_TOTAL:
+            market[pair] = {tf: sum(values[frames[tf]['forecasts'][str(h)]['bias']] for h in HORIZONS)
+                            for tf in INTRADAY}
+    return market
+
+
 def should_notify(last_delivered, pair, result, now):
     """Allow only intraday votes. The delivery timer survives rule upgrades."""
     if (result.get('scope') != 'intraday' or result.get('total') != VOTE_TOTAL
@@ -401,30 +414,53 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                     errors.append('Telegram news delivery failed')
         state['news_delivered'] = {k: v for k, v in news_ledger.items() if now-v < 30*86400}
         state['news_history'] = news_history[-100:]
-        for position, pair in enumerate(targets):
-            if position:
-                sleep(float(cfg.get('request_delay_seconds', .5)))
-            timeframes = {}
-            pair_errors = []
-            checked_at = clock()
-            for tf in TIMEFRAMES:
-                try:
-                    candles = fetch(pair, tf, session, checked_at)
-                    model = model_features(candles)
-                    fcs = {str(h): forecast(model, h) for h in HORIZONS}
-                    validation = {str(h): walk_forward(model, candles, h, forecast) for h in HORIZONS}
-                    epoch = candles[-1]['t']
-                    fresh = is_fresh(epoch, tf, checked_at)
-                    timeframes[tf] = {'status': 'Updated' if fresh else 'Old / closed',
+
+        def read_frame(pair, tf, checked_at):
+            try:
+                candles = fetch(pair, tf, session, checked_at)
+                model = model_features(candles)
+                fcs = {str(h): forecast(model, h) for h in HORIZONS}
+                validation = {str(h): walk_forward(model, candles, h, forecast) for h in HORIZONS}
+                epoch = candles[-1]['t']
+                fresh = is_fresh(epoch, tf, checked_at)
+                return {'status': 'Updated' if fresh else 'Old / closed',
                         'candle_epoch': epoch, 'candle_time': iso(epoch),
                         'price': candles[-1]['c'],
                         'candles': candles[-60:], 'forecasts': fcs, 'validation': validation}
-                except (requests.RequestException, ValueError, KeyError, TypeError, IndexError,
-                        AttributeError, OverflowError) as exc:
-                    timeframes[tf] = {'status': 'Unavailable', 'error': str(exc)[:130]}
-                    pair_errors.append(f'{pair} {tf}: {type(exc).__name__}: {str(exc)[:90]}')
-            rows[pair] = {'pair': pair, 'checked_at': iso(checked_at), 'timeframes': timeframes}
-            errors.extend(pair_errors)
+            except (requests.RequestException, ValueError, KeyError, TypeError, IndexError,
+                    AttributeError, OverflowError) as exc:
+                errors.append(f'{pair} {tf}: {type(exc).__name__}: {str(exc)[:90]}')
+                return {'status': 'Unavailable', 'error': str(exc)[:130]}
+
+        checked = {}
+        delay = float(cfg.get('request_delay_seconds', .5))
+        for position, pair in enumerate(targets):
+            if position:
+                sleep(delay)
+            checked[pair] = clock()
+            rows[pair] = {'pair': pair, 'checked_at': iso(checked[pair]),
+                          'timeframes': {tf: read_frame(pair, tf, checked[pair]) for tf in TIMEFRAMES}}
+
+        # A sequential scan can straddle a quarter hour. Recompute only intervals
+        # that were current when fetched and closed again during this pass.
+        rollover_at = clock()
+        rechecks = []
+        for pair in targets:
+            frames = rows[pair]['timeframes']
+            rolled = [tf for tf in INTRADAY
+                      if checked[pair] // SECS[tf] < rollover_at // SECS[tf]
+                      and latest_intraday(frames[tf], tf, checked[pair])]
+            if not rolled:
+                continue
+            if clock() - rollover_at >= ROLLOVER_BUDGET:
+                break
+            sleep(delay)
+            for tf in rolled:
+                rechecked = clock()
+                if rechecked - rollover_at >= ROLLOVER_BUDGET:
+                    break
+                frames[tf] = read_frame(pair, tf, rechecked)
+                rechecks.append((pair, tf))
         # Only aligned pairs need activity data before delivery. Read outcomes later.
         before_minutes = clock()
         candidates = [p for p in targets if alert_alignment(rows[p]['timeframes'], before_minutes)['eligible']]
@@ -433,6 +469,8 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
         quotes = five.read_pairs(candidates, clock, minute_fetch, errors, previous_day)
         # Recheck both voting intervals and the minute data after network I/O.
         decision_at = clock()
+        market = market_votes(rows, targets, decision_at)
+        related = {}
         virtual = {}
         for pair in targets:
             timeframes = rows[pair]['timeframes']
@@ -453,6 +491,7 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                 choice = shortlist.grade(check, strict, trials[pair])
                 if choice is not None:
                     selections[pair] = choice
+                    related[pair] = shortlist.related_grade(pair, result['bias'], choice, market)
                 pending_alerts.append((pair, result['bias'], result['agreement']))
         # One concise message for all due pairs, including unchanged reminders.
         delivered = set()
@@ -476,6 +515,8 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                         # recompute them from historical quotes after delivery.
                         ledger[-1].update(trials[pair])
                     ledger[-1].update(grade)
+                    if related.get(pair):
+                        ledger[-1].update(related[pair])
                     history.append({**grade,
                         'pair': pair, 'bias': direction,
                         'rule': INTRADAY_RULE,
@@ -507,6 +548,7 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                 missed.append({**event, 'detected_at': iso(finished_at)})
                 known_missed.add(event['id'])
     state['news_missed'] = missed[-100:]
+    market = market_votes(rows, targets, finished_at)
     for row in rows.values():
         timeframes = row.get('timeframes', {})
         expire_frames(timeframes, finished_at)
@@ -516,6 +558,7 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
         row.pop('strict_check', None)
         row.pop('direction_trial', None)
         row.pop('shortlist', None)
+        row.pop('related', None)
         if result['eligible']:
             check = row['activity'] = five.activity(row['pair'], quotes.get(row['pair']), finished_at)
             row['strict_check'] = strict_filter.check(row['pair'], result['bias'], quotes.get(row['pair']), check)
@@ -526,6 +569,9 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                 choice = shortlist.grade(check, row['strict_check'], trial)
                 if choice is not None:
                     row['shortlist'] = choice
+                    comparison = shortlist.related_grade(row['pair'], result['bias'], choice, market)
+                    if comparison:
+                        row['related'] = comparison
         row['alert_alignment'] = result
         row['alignments'] = {str(h): alignment(timeframes, h, min_signal, min_gap) for h in HORIZONS}
         row['news_events'] = [e for e in events if row.get('pair') in e['pairs']]
@@ -534,12 +580,13 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
     state['run_index'] = run_index + 1
     state['history'] = history[-150:]
     state['last_run'] = iso(finished_at)
-    output = {'app': 'TradeLens Online', 'version': '1.12.0', 'updated_at': iso(finished_at),
+    output = {'app': 'TradeLens Online', 'version': '1.13.0', 'updated_at': iso(finished_at),
         'model': '9-feature technical analog; walk-forward diagnostics; separate scheduled news warnings',
         'provider': 'Unofficial Yahoo Finance',
         'settings': {**cfg, 'alert_rule': INTRADAY_RULE, 'minimum_agreement': INTRADAY_MIN,
                      'trial_rule': direction_trial.RULE,
                      'shortlist_rule': shortlist.RULE,
+                     'related_rule': shortlist.RELATED_RULE,
                      'strict_rule': strict_filter.RULE, 'strict_min_distinct': strict_filter.MIN_DISTINCT,
                      'strict_min_mean_pips': strict_filter.MIN_MEAN_PIPS,
                      'activity_rule': five.RULE, 'minimum_range_pips': five.MIN_RANGE,
@@ -552,6 +599,9 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                      'alert_horizons': list(HORIZONS),
                      'timeframes': list(TIMEFRAMES), 'horizons': list(HORIZONS)},
         'status': {'pairs_checked_this_run': len(targets), 'checked_pairs': targets,
+                   'rollover_rechecks': len(rechecks),
+                   'rollover_current': sum(latest_intraday(rows[p]['timeframes'][tf], tf, finished_at)
+                                           for p, tf in rechecks),
                    'errors': errors[:45], 'alerts_sent': sent, 'news_alerts_sent': news_sent,
                    'previous_scan_gap_seconds': scan_gap,
                    'schedule_delayed': scan_gap is not None and scan_gap > SNAPSHOT_MAX_AGE,
@@ -569,6 +619,7 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
         'strict_results': strict_filter.report(state, ledger, finished_at),
         'trial_results': direction_trial.report(state, ledger, finished_at),
         'shortlist_results': shortlist.report(state, ledger, finished_at),
+        'related_results': shortlist.related_report(state, ledger, finished_at),
         'history': history[-50:], 'rows': rows}
     save(base/'state/state.json', state)
     save(base/'data/snapshot.json', output)

@@ -1,4 +1,4 @@
-# TradeLens 1.12.0
+# TradeLens 1.13.0
 
 TradeLens always uses **intraday alerts**. A direction needs **7/8 or 8/8**
 matching votes. Every scan checks the latest completed 15-minute and hourly
@@ -69,6 +69,50 @@ were excluded. Net means after an illustrative one pip were −0.59 and
 −0.88 pips respectively. The gain varied across samples and the rule
 was explored using these data. It has not established profitability
 or a reliable increase in accuracy. The live table starts from zero.
+
+## Related pairs experiment
+
+Choose **Show → 5m trial + related pairs** to narrow the website view.
+This filter leaves the intraday votes, Telegram text, existing trial tag,
+reminders and the Windows app unchanged. It does not place orders.
+
+1. Start with a fresh 5m trial pair. Require complete forecasts from this
+   scan for the 12 other pairs containing either currency. The target never
+   contributes to its own support score. An unavailable cross leaves the
+   comparison unscored. A daily candle or a minute quote for a related pair
+   is unnecessary.
+2. Require a movement model score of at least ⅔ (logit ≥ ln 2). This is a
+   higher cutoff on the same model for an absolute move above one pip.
+   It says nothing about which direction a larger move would take.
+3. For each of 15m and 1h, sum the four votes on each of those 12 pairs.
+   A vote for the base currency or against the quote currency supports a
+   BUY. Reverse the signs for SELL. For example, EUR/GBP BUY and GBP/USD BUY
+   both support EUR/USD BUY. Supporting votes add one, opposing votes
+   subtract one and ties add zero. Both sums must be strictly positive.
+   The 48 votes per interval share inputs and are correlated.
+
+Under **Five-minute results**, expand **5m trial + related pairs**. Its
+three rows are nested. Each uses the same starting pool of confirmed
+trial deliveries with complete related data. The scanner saves the
+classification before delivery and counts each settled window once.
+Results start with new alerts only. The panel includes pending and missing
+counts and mean net pips with a one-pip illustrative cost.
+
+The rule was explored on these December 2026 replays. The 30–31 Dec sample
+reuses the 690 measured Telegram alerts above. Trial tags are reconstructed.
+Five of 239 trials lacked a full set of related pairs. The earlier sample
+simulates timed deliveries and omits eight of 1,710 trials for the same
+reason. The table compares like-for-like subsets.
+
+| Sample | Trials with data | Higher movement | Both checks | Both over one pip | Both mean net |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Earlier simulation, 16–30 Dec MYT | 842/1,702 (49.5%) | 718/1,443 (49.8%) | 383/771 (49.7%) | 306/771 (39.7%) | −0.86 pips |
+| Delivered, 30–31 Dec MYT | 125/234 (53.4%) | 103/184 (56.0%) | 52/86 (60.5%) | 39/86 (45.3%) | −0.11 pips |
+
+The recent subset covers just 65 delivery times. Resampling by hour
+gave a wide range for the change in hit rate compared with trials with
+data. Both samples are consistent with no improvement. The filter is
+experimental and neither sample covered the assumed cost on average.
 
 ## Five-minute direction test
 
@@ -147,7 +191,12 @@ Desk 0.5.2 at its default one-pip round-trip cost assumption.
 - Split the 20 minutes into four consecutive five-minute blocks. The median
   high-to-low range must reach three pips. A pip is 0.01 for JPY quotes and
   0.0001 otherwise. This tests activity only.
-- Recheck 15m and 1h at dispatch. Hold a pair if a candle rolls over, the
+- If a candle closes during the market scan, refresh only the intraday
+  intervals that were current when fetched and have just rolled over.
+  Make at most one extra pass before minute requests. Stop starting
+  extra requests after 30 seconds. Snapshot status records the number of
+  intervals rechecked and how many remained current at publication.
+- Recheck 15m and 1h at dispatch. Hold a pair if a candle rolls again, the
   market is too quiet or the provider cannot supply enough recent bars.
   The next scan may retry. News notifications remain independent.
 
@@ -320,5 +369,13 @@ execute/copy orders. Set `enable_expert_watch: false` in `config.json` to disabl
 The scanner workflow requests its next run five minutes after the current scan and Pages deployment finish (or fail). This uses a repository-scoped temporary GITHUB_TOKEN with actions:write only in the continuation job. The existing cron remains a recovery fallback. It avoids relying on cron for every update, but GitHub service outages and queued runners can still delay either route. No strict execution-time guarantee is implied.
 
 The workflow concurrency group permits one active scan workflow and one pending workflow. A Pages artifact includes the run ID and attempt so rerunning a scan cannot cause an ambiguous duplicate artifact name. A failed scan/publish still reaches continuation; cancelling a workflow skips it.
+
+If GitHub returns HTTP 500, 502, 503 or 504 when scheduling the next
+scan, the job waits 20 seconds, checks the main configuration again and
+reads the latest runs for this workflow on main. It retries once only
+if the current job is still active and no other run is pending or active.
+An ambiguous timeout, an unverifiable queue or a permissions error
+does not trigger another request. This retry never repeats the current
+scan or resends its message.
 
 To stop continuous requests, set `continuous_scans` to `false` in `TradeLens/config.json` on main. The job checks that setting both before and after its five-minute wait. The backup cron still scans independently. Disable the TradeLens Forex scanner workflow in GitHub Actions to stop all scans. Run the workflow once manually, or push a scanner/config/workflow change to main, to restart after re-enabling continuity. No personal access token or new third-party scheduler is needed. Existing freshness and news checks are unchanged.

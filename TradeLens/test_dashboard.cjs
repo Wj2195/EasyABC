@@ -458,3 +458,61 @@ test('shortlist results keep the low group separate and show actual completions 
   assert.doesNotMatch(empty.nodes.shortlistRows.innerHTML,/0\/0|NaN|Infinity/);
   assert.equal(empty.nodes.lowResults.textContent,'');
 });
+
+function relatedFixture(){
+  const s=shortlistFixture(),r=s.rows['EUR/USD'];
+  s.status.checked_pairs=pairs;
+  Object.assign(s.shortlist_results.shortlisted,{total:8,measured:6,correct:3,above_cost:2});
+  s.settings.related_rule='related_pairs_5m_v1';
+  r.shortlist.move_cutoff_met=true;
+  r.related={related_rule:s.settings.related_rule,related_close:NOW/1000,related_bias:'BUY',below_cutoff:false,
+    related_passed:true,related_net:{'15m':24,'1h':24}};
+  const g={total:2,measured:2,correct:1,above_cost:1,mean_net_pips:-.4,pending:0,missing:0};
+  s.related_results={rule:s.settings.related_rule,since:NOW/1000-600,days:30,cost_pips:1,
+    both:{...g,correct:2},mixed:g,lower:{...g,correct:0,above_cost:0}};
+  return s;
+}
+
+test('related pairs filter verifies both fresh signed totals and leaves base shortlist intact',()=>{
+  const h=harness(relatedFixture());
+  h.run("E('filterState').value='related';filterPairs()");
+  assert.match(h.nodes.pairs.innerHTML,/EUR\/USD/);
+  assert.match(h.nodes.shortlistDetail.textContent,/\+24 on 15m and \+24 on 1h/);
+  assert.equal(h.nodes.strongCount.textContent,28);
+  h.run("row('GBP/JPY').timeframes['15m'].status='Unavailable';render()");
+  assert.match(h.nodes.pairs.innerHTML,/EUR\/USD/);
+  h.run("row('USD/JPY').timeframes['1h'].status='Unavailable';render()");
+  assert.doesNotMatch(h.nodes.pairs.innerHTML,/data-pair=/);
+  h.run("E('filterState').value='shortlist';filterPairs()");
+  assert.match(h.nodes.pairs.innerHTML,/EUR\/USD/);
+  assert.match(h.nodes.history.innerHTML,/5m trial/);
+});
+
+test('missing, expired or inconsistent related data never promotes a trial',()=>{
+  for(const bad of ["snapshot.settings.related_rule='old'", "snapshot.status.checked_pairs=['EUR/USD']",
+    "row('EUR/USD').related.related_net['1h']=23","row('EUR/USD').shortlist.move_cutoff_met=false",
+    "row('EUR/USD').related.related_bias='SELL'","row('EUR/USD').related.related_close-=60",
+    "row('USD/JPY').timeframes['1h'].forecasts['6'].bias='SELL'"]){
+    const h=harness(relatedFixture());
+    h.run("E('filterState').value='related';"+bad+";render()");
+    assert.doesNotMatch(h.nodes.pairs.innerHTML,/data-pair=/);
+  }
+  const h=harness(relatedFixture());
+  h.setNow(NOW+91000);
+  h.run("E('filterState').value='related';render()");
+  assert.doesNotMatch(h.nodes.pairs.innerHTML,/data-pair=/);
+});
+
+test('related pair results compare nested samples and hide incompatible statistics',()=>{
+  const h=harness(relatedFixture());
+  assert.equal(h.nodes.relatedResults.hidden,false);
+  assert.match(h.nodes.relatedRows.innerHTML,/3\/6 · 50.0%/);
+  assert.match(h.nodes.relatedRows.innerHTML,/3\/4 · 75.0%/);
+  assert.match(h.nodes.relatedRows.innerHTML,/2\/2 · 100.0%/);
+  h.run('snapshot.related_results.both.total=3;render()');
+  assert.equal(h.nodes.relatedResults.hidden,true);
+  assert.equal(h.nodes.relatedRows.innerHTML,'');
+  assert.match(h.nodes.shortlistRows.innerHTML,/5m trial/);
+  const old=harness(shortlistFixture());
+  assert.equal(old.nodes.relatedResults.hidden,true);
+});

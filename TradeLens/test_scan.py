@@ -41,12 +41,14 @@ class DeliveryTests(unittest.TestCase):
     def run_scan(self, success=True, direction='BUY', agreement=8, broken=False, stale=False,
                  now=NOW, news=False, pairs=None, clock=None, after_send=None, credentials=True,
                  news_payload=None, news_fetch_hook=None, stale_daily=False, expert_fetch_hook=None, missing_daily=False,
-                 minute_fetch=minutes, sideways=None):
+                 minute_fetch=minutes, sideways=None, bar_hook=None):
         calls = 0
         def fetch(pair, tf, session, timestamp):
             if broken or (missing_daily and tf == '1d'):
                 raise ValueError('Unavailable test data')
             t = (int(timestamp) // scan.SECS[tf] - 1) * scan.SECS[tf]
+            if bar_hook:
+                t = bar_hook(pair, tf, timestamp, t)
             if stale and tf == '15m':
                 t -= 2700
             if stale_daily and tf == '1d':
@@ -274,6 +276,54 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(s['sent_8']['total'], 1)
         self.assertEqual(s['sent_7']['total'], 0)
 
+    def test_rolling_market_pass_only_recomputes_expired_intervals(self):
+        for elapsed, refreshed in [(900, ['15m']), (3600, ['15m', '1h'])]:
+            current = [NOW + elapsed - 1]
+            calls = []
+            def cross(pair, tf, timestamp, t):
+                calls.append((pair, tf))
+                if tf == '1d':
+                    current[0] = NOW + elapsed + 1
+                return t
+            out = self.run_scan(clock=lambda: current[0], bar_hook=cross, pairs=['EUR/USD', 'USD/JPY'])
+            first = [(p, tf) for p in ('EUR/USD', 'USD/JPY') for tf in scan.TIMEFRAMES]
+            self.assertEqual(calls, first + [('EUR/USD', tf) for tf in refreshed])
+            self.assertEqual(out['status']['rollover_rechecks'], len(refreshed))
+            self.assertEqual(out['status']['rollover_current'], len(refreshed))
+            self.assertEqual(out['status']['fresh_pairs'], 2)
+            self.assertEqual(len(self.messages), 1 if elapsed == 900 else 2)
+            self.assertEqual(self.messages[-1].count('INTRADAY'), 2)
+
+    def test_lagging_or_failed_refetch_cannot_reuse_old_votes(self):
+        for error in (False, True):
+            current = [NOW + 899]
+            def lag(pair, tf, timestamp, t):
+                if tf == '1d':
+                    current[0] = NOW + 901
+                if tf == '15m' and timestamp > NOW + 900:
+                    if error:
+                        raise ValueError('still waiting')
+                    return t - 900
+                return t
+            out = self.run_scan(clock=lambda: current[0], bar_hook=lag)
+            self.assertEqual(out['status']['rollover_rechecks'], 1)
+            self.assertEqual(out['status']['rollover_current'], 0)
+            self.assertFalse(out['rows']['EUR/USD']['alert_alignment']['eligible'])
+            self.assertEqual(self.messages, [])
+
+    def test_rollover_refresh_budget_limits_extra_reads(self):
+        current = [NOW + 3599]
+        def delay(pair, tf, timestamp, t):
+            if tf == '1d':
+                current[0] = NOW + 3601
+            if timestamp > NOW + 3600:
+                current[0] += scan.ROLLOVER_BUDGET
+            return t
+        out = self.run_scan(clock=lambda: current[0], bar_hook=delay)
+        self.assertEqual(out['status']['rollover_rechecks'], 1)
+        self.assertEqual(out['status']['fresh_pairs'], 0)
+        self.assertEqual(self.messages, [])
+
     def test_minute_outage_is_pair_local_and_no_send_if_hour_rolls(self):
         def mixed(pair, timestamp, history):
             if pair == 'EUR/USD':
@@ -418,3 +468,32 @@ class DeliveryTests(unittest.TestCase):
         self.assertNotIn('SIDEWAYS', self.messages[0])
         self.assertNotIn('direction_trial', result['rows']['EUR/USD'])
         self.assertEqual(result['trial_results']['matched']['total'] + result['trial_results']['other']['total'], 0)
+
+    def test_related_pair_comparison_is_frozen_only_on_shortlisted_delivery(self):
+        def active(pair, timestamp, history):
+            bars = minutes(pair, timestamp, history)
+            for i, t in enumerate(sorted(bars)):
+                bars[t]['c'] = (1.02 - i*.0002) * (100 if pair.endswith('/JPY') else 1)
+            return bars
+        opts = dict(pairs=scan.PAIRS, minute_fetch=active, sideways=8)
+        current = [NOW+900]
+        failed = self.run_scan(now=current[0], success=False, **opts)
+        self.assertEqual(failed['related_results']['both']['total'], 0)
+        def slow_send():
+            current[0] += 95
+        done = self.run_scan(clock=lambda: current[0], after_send=slow_send, **opts)
+        self.assertCountEqual(self.messages[0].splitlines(), self.messages[1].splitlines())
+        self.assertEqual(self.messages[1].count('5m trial'), 28)
+        self.assertNotIn('related', self.messages[1])
+        self.assertNotIn('related', done['rows']['EUR/USD'])
+        windows = self.state()['five_minute_windows']
+        records = [item for item in windows if item['sent']]
+        self.assertEqual(len(records), 28)
+        self.assertTrue(all('related_close' not in item for item in windows if not item['sent']))
+        self.assertTrue(all(item['related_close'] == NOW+900 for item in records))
+        self.assertEqual(done['related_results']['both']['pending'] + done['related_results']['mixed']['pending'], 28)
+        self.assertEqual(records[0]['related_net'], {'15m': 24, '1h': 24})
+        follow = self.run_scan(now=NOW+1500, **opts)
+        self.assertEqual(len(self.messages), 2)
+        self.assertTrue(follow['rows']['EUR/USD']['related']['related_passed'])
+        self.assertEqual(follow['related_results']['both']['measured'], done['related_results']['both']['pending'])
