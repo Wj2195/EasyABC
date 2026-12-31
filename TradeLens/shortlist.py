@@ -5,6 +5,7 @@ import direction_trial
 import five_minute as five
 
 RULE = 'shortlist_5m_dec2026_v1'
+RELATED_RULE = 'related_pairs_5m_v1'
 
 # Logistic regression for abs(fifth close - first open) > one pip, either
 # direction. Fitted on 1–15 Dec UTC. Scaling folded in, no retraining at scan time.
@@ -40,6 +41,7 @@ def grade(activity, strict, trial):
         # A negative logit puts the forecast below the fixed 0.50 cutoff.
         low = logit < 0
         return {'shortlist_rule': RULE, 'shortlist_close': end, 'low_move': low,
+                'move_cutoff_met': logit >= math.log(2),  # logistic score >= 2/3
                 'shortlist_passed': not low and (strict['passed'] or trial['trial_passed'])}
     except (KeyError, ValueError, TypeError, OverflowError):
         return None
@@ -49,3 +51,47 @@ def report(state, ledger, now):
     return five.grouped_report(state, ledger, now, key='shortlist', rule=RULE,
                                groups=('shortlisted', 'other', 'low'), low_flag='low_move',
                                counted='shortlist_counted')
+
+
+def related_grade(pair, bias, choice, market):
+    """Website experiment inside the existing shortlist. Exclude the target itself."""
+    if (not choice or choice.get('shortlist_rule') != RULE or choice.get('low_move') is not False
+            or choice.get('shortlist_passed') is not True or type(choice.get('move_cutoff_met')) is not bool
+            or bias not in ('BUY', 'SELL') or pair not in market):
+        return None
+    base, quote = pair.split('/')
+    side = 1 if bias == 'BUY' else -1
+    legs = {base: set(), quote: set()}
+    net = {'15m': 0, '1h': 0}
+    for other, votes in market.items():
+        left, right = other.split('/')
+        common = set(legs).intersection((left, right))
+        if len(common) != 1:
+            continue
+        currency = common.pop()
+        third = right if currency == left else left
+        if third in legs[currency]:
+            return None
+        legs[currency].add(third)
+        # A rising EUR/GBP or GBP/USD supports a BUY on EUR/USD.
+        sign = side if base == left or quote == right else -side
+        for tf in net:
+            net[tf] += sign * votes[tf]
+    if len(legs[base]) != 6 or legs[base] != legs[quote]:
+        return None
+    strong_move = choice['move_cutoff_met']
+    return {'related_rule': RELATED_RULE, 'related_close': choice['shortlist_close'],
+            'related_bias': bias, 'related_net': net, 'below_cutoff': not strong_move,
+            'related_passed': strong_move and min(net.values()) > 0}
+
+
+def related_report(state, ledger, now):
+    # Keep one denominator for all stages. Only complete grades from the
+    # current shortlist at dispatch are eligible, even after a rule upgrade.
+    graded = [r for r in ledger if r.get('shortlist_rule') == RULE and r.get('shortlist_passed') is True
+              and r.get('low_move') is False and r.get('related_bias') in ('BUY', 'SELL')
+              and r.get('related_bias') == r.get('bias') and type(r.get('related_close')) is int
+              and r['related_close'] == r.get('shortlist_close')]
+    return five.grouped_report(state, graded, now, key='related', rule=RELATED_RULE,
+                               groups=('both', 'mixed', 'lower'), low_flag='below_cutoff',
+                               counted='related_counted')
