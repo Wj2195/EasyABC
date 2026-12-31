@@ -1,5 +1,6 @@
 """Check activity before dispatch and settle fixed five-minute windows afterwards."""
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone, timedelta
 import math
 from statistics import median
 
@@ -96,11 +97,19 @@ def activity(pair, bars, now):
     if not bars:
         return {'state': 'unavailable', 'reason': 'One-minute feed unavailable'}
     end = max(bars) + 60
+    # Count observed slots before describing the delay. Some 1m feeds
+    # consistently return a null quote for every other minute.
+    slots = [t in bars for t in range(end-1200, end, 60)]
+    alternating = slots == [False, True] * 10
+    if alternating and 0 <= now - end <= MAX_AGE + 60:
+        return {'state': 'unavailable', 'closed_at': end, 'minutes_present': 10,
+                'reason': 'Only 10/20 minutes available. Every other minute is missing.'}
     if not 0 <= now - end <= MAX_AGE:
         return {'state': 'unavailable', 'reason': 'Latest closed minute delayed', 'closed_at': end}
     times = range(end - 1200, end, 60)
     if not all(t in bars for t in times):
-        return {'state': 'unavailable', 'reason': 'Need 20 consecutive closed minutes', 'closed_at': end}
+        return {'state': 'unavailable', 'reason': 'Need 20 consecutive closed minutes',
+                'closed_at': end, 'minutes_present': sum(slots)}
     recent = [bars[t] for t in times]
     blocks = [recent[i:i+5] for i in range(0, 20, 5)]
     typical = median((max(b['h'] for b in part) - min(b['l'] for b in part)) / pip_size(pair)
@@ -112,7 +121,8 @@ def activity(pair, bars, now):
     elif typical < MIN_RANGE:
         reason = 'Median five-minute range below three pips'
     return {'state': 'quiet' if reason else 'active', 'reason': reason or 'Activity check passed',
-            'closed_at': end, 'distinct_closes': distinct, 'median_range_pips': typical}
+            'closed_at': end, 'distinct_closes': distinct, 'median_range_pips': typical,
+            'point_quotes': all(b['h'] == b['l'] for b in recent)}
 
 
 def screened(vote, check):
@@ -170,3 +180,59 @@ def summary(ledger):
             'sent': group(sent), 'baseline': group([r for r in ledger if r['baseline']]),
             'sent_7': group([r for r in sent if r['agreement'] == 7]),
             'sent_8': group([r for r in sent if r['agreement'] == 8])}
+
+
+DAYS = 30
+MYT = timezone(timedelta(hours=8))
+
+
+def _date(t):
+    return datetime.fromtimestamp(t, MYT).date()
+
+
+def _counts():
+    return dict(measured=0, missing=0, pending=0, correct=0, above_cost=0, gross=0.0)
+
+
+def grouped_report(state, ledger, now, *, key, rule, groups, counted):
+    """Only compare real deliveries graded at dispatch. Persist each settled result once."""
+    stats = state.setdefault(key + '_results', {}).setdefault(rule, {'since': int(now), 'daily': {}})
+    first_day = _date(now) - timedelta(days=DAYS-1)
+    daily = stats['daily']
+    pending = dict.fromkeys(groups, 0)
+    rule_key, flag = key + '_rule', key + '_passed'
+    for item in ledger:
+        if (not item.get('sent') or item.get(rule_key) != rule
+                or type(item.get(flag)) is not bool or item.get(counted)):
+            continue
+        group = groups[0] if item[flag] else groups[1]
+        if item['state'] == 'pending':
+            pending[group] += 1
+            continue
+        day = daily.setdefault(str(_date(item['start'])), {})
+        g = day.setdefault(group, _counts())
+        if item['state'] == 'missing':
+            g['missing'] += 1
+        elif item['state'] == 'measured':
+            move = item['gross_pips']
+            g['measured'] += 1
+            g['correct'] += int(move > 0)
+            g['above_cost'] += int(move > COST)
+            g['gross'] += move
+        else:
+            continue
+        item[counted] = True
+    stats['daily'] = {k: v for k, v in daily.items() if k >= str(first_day)}
+    result = {'rule': rule, 'cost_pips': COST, 'days': DAYS,
+              'since': max(stats['since'], int(datetime.combine(first_day, datetime.min.time(), MYT).timestamp()))}
+    for name in pending:
+        g = _counts()
+        for day in stats['daily'].values():
+            for key, n in day.get(name, {}).items():
+                g[key] += n
+        g['pending'] = pending[name]
+        g['total'] = g['measured'] + g['pending'] + g['missing']
+        gross = g.pop('gross')
+        g['mean_net_pips'] = round(gross / g['measured'] - COST, 3) if g['measured'] else None
+        result[name] = g
+    return result

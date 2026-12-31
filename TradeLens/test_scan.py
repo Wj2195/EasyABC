@@ -41,7 +41,7 @@ class DeliveryTests(unittest.TestCase):
     def run_scan(self, success=True, direction='BUY', agreement=8, broken=False, stale=False,
                  now=NOW, news=False, pairs=None, clock=None, after_send=None, credentials=True,
                  news_payload=None, news_fetch_hook=None, stale_daily=False, expert_fetch_hook=None, missing_daily=False,
-                 minute_fetch=minutes):
+                 minute_fetch=minutes, sideways=None):
         calls = 0
         def fetch(pair, tf, session, timestamp):
             if broken or (missing_daily and tf == '1d'):
@@ -60,8 +60,13 @@ class DeliveryTests(unittest.TestCase):
         def prediction(*args, **kwargs):
             nonlocal calls
             bias = direction if calls % 12 < agreement else ('SELL' if direction == 'BUY' else 'BUY')
+            index = calls % 12
             calls += 1
-            return {'bias': bias, 'signal': 40., 'gap': 10., 'direction_leads': True}
+            result = {'bias': bias, 'signal': 40., 'gap': 10., 'direction_leads': True}
+            if sideways is not None:
+                top = 'SIDEWAYS' if index < sideways or index >= 8 else bias
+                result.update(top_outcome=top, direction_leads=top == bias)
+            return result
         def fetch_news(_):
             if news_fetch_hook:
                 news_fetch_hook()
@@ -329,3 +334,45 @@ class DeliveryTests(unittest.TestCase):
         result = self.run_scan(now=NOW+2700, pairs=pairs, minute_fetch=mixed, success=False)
         self.assertEqual(result['strict_results']['marked']['total'],1)
         self.assertEqual(result['strict_results']['unmarked']['total'],3)
+
+    def test_side_count_and_five_minute_trial_are_fixed_before_delivery(self):
+        first_due = NOW + scan.REPEAT_SECONDS
+        first = self.run_scan(now=first_due, agreement=7, sideways=6)
+        self.assertEqual(self.messages, ['EURUSD - BUY (7/8) · INTRADAY 15m + 1h · SIDEWAYS 6/8'])
+        self.assertEqual(first['history'][-1]['sideways_count'], 6)
+        self.assertEqual(first['rows']['EUR/USD']['alert_alignment']['sideways_count'], 6)
+        grade = first['rows']['EUR/USD']['direction_trial']
+        self.assertIs(type(grade['trial_passed']), bool)
+        group = 'matched' if grade['trial_passed'] else 'other'
+        saved = self.state()['five_minute_windows'][-1]
+        self.assertEqual(saved['sideways_count'], 6)
+        self.assertEqual(saved['trial_close'], first_due)
+        self.assertEqual(len(saved['trial_inputs']), 11)
+        self.assertNotIn('trial_inputs', grade)
+        self.assertEqual(first['trial_results'][group]['pending'], 1)
+        repeat = self.run_scan(now=first_due+600, agreement=8, sideways=0)
+        self.assertEqual(len(self.messages), 1)
+        self.assertEqual(repeat['trial_results'][group]['measured'], 1)
+        self.assertEqual(repeat['strict_results']['unmarked']['measured'], 1)
+        self.assertEqual(repeat['history'][-1]['sideways_count'], 6)
+        self.assertEqual(self.state()['five_minute_windows'][-1]['trial_inputs'], saved['trial_inputs'])
+        self.run_scan(now=first_due+900, agreement=8, sideways=8, stale_daily=True)
+        self.assertEqual(self.messages[-1], 'EURUSD - BUY (8/8) · INTRADAY 15m + 1h · SIDEWAYS 8/8')
+        self.run_scan(now=first_due+970, direction='SELL', agreement=7, sideways=0, missing_daily=True)
+        self.assertEqual(self.messages[-1], 'EURUSD - SELL (7/8) · INTRADAY 15m + 1h · SIDEWAYS 0/8')
+
+    def test_failed_send_does_not_enter_trial_or_change_reminder(self):
+        failed = self.run_scan(now=NOW+900, success=False, sideways=8)
+        self.assertEqual(failed['trial_results']['matched']['total'] + failed['trial_results']['other']['total'], 0)
+        self.assertNotIn('sideways_count', failed['history'][-1])
+        ok = self.run_scan(now=NOW+905, sideways=3)
+        self.assertEqual(len(self.messages), 2)
+        self.assertEqual(ok['history'][-1]['sideways_count'], 3)
+        self.assertEqual(ok['trial_results']['matched']['total'] + ok['trial_results']['other']['total'], 1)
+
+    def test_extra_check_is_not_required_for_delivery(self):
+        result = self.run_scan(now=NOW+900)
+        self.assertEqual(result['status']['alerts_sent'], 1)
+        self.assertNotIn('SIDEWAYS', self.messages[0])
+        self.assertNotIn('direction_trial', result['rows']['EUR/USD'])
+        self.assertEqual(result['trial_results']['matched']['total'] + result['trial_results']['other']['total'], 0)
