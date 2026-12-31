@@ -324,3 +324,70 @@ test('actual tagged groups use complete windows and stay separate from older ale
   assert.equal(older.nodes.strictRows.innerHTML,'');
   assert.equal(older.nodes.strongCount.textContent,28);
 });
+
+function trialFixture(){
+  const s=markedFixture(),r=s.rows['EUR/USD'];
+  s.settings.trial_rule='direction_5m_dec2026_v1';
+  r.alert_alignment.sideways_count=7;
+  r.timeframes['1h'].forecasts['6'].top_outcome='BUY';
+  r.direction_trial={trial_rule:s.settings.trial_rule,trial_passed:true,trial_close:NOW/1000};
+  s.history[0].sideways_count=5;
+  s.trial_results={rule:s.settings.trial_rule,days:30,cost_pips:1,since:NOW/1000-3600,
+    matched:s.strict_results.marked,other:s.strict_results.unmarked};
+  return s;
+}
+
+test('current and delivered sideways counts follow the correct eight forecasts',()=>{
+  const h=harness(trialFixture());
+  assert.match(h.nodes.pairs.innerHTML,/SIDEWAYS 7\/8/);
+  assert.match(h.nodes.trialDetail.textContent,/SIDEWAYS 7\/8/);
+  assert.match(h.nodes.history.innerHTML,/SIDEWAYS 5\/8/);
+  assert.match(h.nodes.history.innerHTML,/✓ STRICT/);
+  h.run("snapshot.rows['EUR/USD'].timeframes['1d'].status='Unavailable';horizon=12;render()");
+  assert.match(h.nodes.trialDetail.textContent,/SIDEWAYS 7\/8/);
+  h.setNow(NOW+91000);h.run('render()');
+  assert.doesNotMatch(h.nodes.pairs.innerHTML,/SIDEWAYS 7\/8|5m match/);
+  assert.equal(h.nodes.trialDetail.textContent,'');
+  assert.match(h.nodes.history.innerHTML,/SIDEWAYS 5\/8/);
+});
+
+test('model match filter cannot promote expired or inconsistent data',()=>{
+  const h=harness(trialFixture());
+  h.run("E('filterState').value='trial';renderPairs()");
+  assert.equal(h.nodes.pairs.innerHTML.match(/data-pair=/g).length,1);
+  assert.match(h.nodes.pairs.innerHTML,/5m match · trial/);
+  assert.equal(h.nodes.strongCount.textContent,28);
+  h.run("snapshot.rows['EUR/USD'].direction_trial.trial_close-=60;render()");
+  assert.doesNotMatch(h.nodes.pairs.innerHTML,/data-pair=/);
+  h.run("snapshot.rows['EUR/USD'].direction_trial.trial_close+=60;snapshot.rows['EUR/USD'].alert_alignment.sideways_count=8;render()");
+  assert.doesNotMatch(h.nodes.pairs.innerHTML,/data-pair=/);
+  assert.doesNotMatch(h.nodes.trialDetail.textContent,/SIDEWAYS/);
+  h.run("snapshot.history[0].sideways_count='<script>';render()");
+  assert.doesNotMatch(h.nodes.history.innerHTML,/SIDEWAYS|<script>/);
+});
+
+test('a standalone trial report compares the same deliveries, excluding pending and missing results',()=>{
+  const s=trialFixture(),h=harness(s);
+  assert.match(h.nodes.trialNote.textContent,/6 of 12/);
+  assert.match(h.nodes.trialRows.innerHTML,/5\/8 · 62.5%/);
+  assert.match(h.nodes.trialRows.innerHTML,/2\/4 · 50.0%/);
+  assert.match(h.nodes.trialRows.innerHTML,/3\/4 · 75.0%/);
+  h.run("snapshot.trial_results.other.measured=10;render()");
+  assert.equal(h.nodes.trialRows.innerHTML,'');
+  assert.match(h.nodes.strictRows.innerHTML,/✓ STRICT/);
+  const old=harness(markedFixture());
+  assert.equal(old.nodes.trialRows.innerHTML,'');
+  assert.doesNotMatch(old.nodes.history.innerHTML,/SIDEWAYS/);
+});
+
+test('zero, missing and point-only quotes are distinguished from negative outcomes',()=>{
+  const s=trialFixture(),r=s.rows['EUR/USD'];
+  r.activity.point_quotes=true;
+  s.trial_results.matched={total:1,pending:1,measured:0,correct:0,above_cost:0,missing:0,mean_net_pips:null};
+  const h=harness(s);
+  assert.match(h.nodes.trialDetail.textContent,/Intraminute ranges are unknown/);
+  assert.doesNotMatch(h.nodes.trialRows.innerHTML,/NaN|0\/0/);
+  h.run("snapshot.rows['EUR/USD'].activity={state:'unavailable',reason:'Only 10/20 minutes available.'};render()");
+  assert.match(h.nodes.consensusReason.textContent,/10\/20/);
+  assert.equal(h.nodes.trialDetail.textContent,'');
+});

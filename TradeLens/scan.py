@@ -24,6 +24,7 @@ from experts import load_experts, with_estimates, get_page as fetch_expert_page,
 from validation import walk_forward
 import five_minute as five
 import strict_filter
+import direction_trial
 
 ROOT = Path(__file__).resolve().parent
 PAIRS = 'EUR/USD GBP/USD AUD/USD NZD/USD USD/JPY USD/CHF USD/CAD EUR/GBP EUR/JPY EUR/CHF EUR/AUD EUR/CAD EUR/NZD GBP/JPY GBP/CHF GBP/AUD GBP/CAD GBP/NZD AUD/JPY AUD/CHF AUD/CAD AUD/NZD NZD/JPY NZD/CHF NZD/CAD CAD/JPY CAD/CHF CHF/JPY'.split()
@@ -218,12 +219,16 @@ def vote_alignment(timeframes):
     agreement = counts[direction]
     eligible = agreement >= INTRADAY_MIN
     leads = sum(bool(f.get('direction_leads')) for f in forecasts if f['bias'] == direction)
+    # This is the matrix's top outcome, independent of the up vs down vote.
+    tops = [f.get('top_outcome') for f in forecasts]
+    sideways = tops.count('SIDEWAYS') if all(t in ('BUY', 'SELL', 'SIDEWAYS') for t in tops) else None
     return {'bias': direction if eligible else 'MIXED', 'aligned': eligible,
             'eligible': eligible, 'agreement': agreement, 'total': total,
             'scope': 'intraday',
             'buy_count': counts['BUY'], 'sell_count': counts['SELL'],
             'tie_count': biases.count('TIE'), 'minimum_agreement': INTRADAY_MIN,
             'direction_leads_count': leads, 'low_strength': leads < agreement,
+            'sideways_count': sideways,
             'reason': (f'{agreement}/{total} agree {direction}' if counts['BUY'] != counts['SELL']
                        else 'BUY and SELL votes are tied') + f'. {INTRADAY_MIN}/{total} required.' +
                       (' Sideways leads or ties in some forecasts.' if leads < agreement else '')}
@@ -275,13 +280,16 @@ def should_notify(last_delivered, pair, result, now):
             or now - previous['sent_at'] >= REPEAT_SECONDS)
 
 
-def telegram_alert_summary(alerts, strict_pairs=()):
+def telegram_alert_summary(alerts, strict_pairs=(), sideways_counts=None):
     """One message, one concise line per qualifying pair."""
     lines = []
     for pair, direction, agreement in alerts:
         if direction not in ('BUY', 'SELL') or agreement not in range(INTRADAY_MIN, VOTE_TOTAL + 1):
             raise ValueError('Invalid intraday alert')
         suffix = ' · ✓ STRICT' if pair in strict_pairs else ''
+        count = (sideways_counts or {}).get(pair)
+        if type(count) is int and 0 <= count <= VOTE_TOTAL:
+            suffix += f' · SIDEWAYS {count}/{VOTE_TOTAL}'
         lines.append(f'{pair.replace("/", "")} - {direction} ({agreement}/{VOTE_TOTAL}) · INTRADAY 15m + 1h{suffix}')
     return '\n'.join(lines)
 
@@ -364,6 +372,8 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
     baseline = state.setdefault('vote_only_timers', deliveries.copy())
     ledger = state.setdefault('five_minute_windows', [])
     strict_pairs = set()
+    sideways_counts = {}
+    trials = {}
     enabled = bool(token and chat and cfg.get('enable_telegram', True))
     news_sent = 0
     with session_factory() as session:
@@ -434,11 +444,13 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                 strict = strict_filter.check(pair, result['bias'], quotes.get(pair), check)
                 if strict and strict['passed']:
                     strict_pairs.add(pair)
+                sideways_counts[pair] = result['sideways_count']
+                trials[pair] = direction_trial.grade(result, timeframes, check, strict)
                 pending_alerts.append((pair, result['bias'], result['agreement']))
         # One concise message for all due pairs, including unchanged reminders.
         delivered = set()
         if pending_alerts and enabled:
-            message = telegram_alert_summary(pending_alerts, strict_pairs)
+            message = telegram_alert_summary(pending_alerts, strict_pairs, sideways_counts)
             if send(session, token, chat, message):
                 sent = 1
                 delivered_at = clock()
@@ -447,7 +459,13 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
                     deliveries[pair] = {'bias': direction, 'sent_at': delivered_at}
                     # Keep the grade actually sent, even if candles expire before publication.
                     grade = {'strict_rule': strict_filter.RULE, 'strict_passed': pair in strict_pairs}
+                    if sideways_counts[pair] is not None:
+                        grade['sideways_count'] = sideways_counts[pair]
                     five.observe(ledger, pair, direction, agreement, delivered_at, True, pair in virtual)
+                    if trials[pair] is not None:
+                        # Log the decision and inputs from before sending. Never
+                        # recompute them from historical quotes after delivery.
+                        ledger[-1].update(trials[pair])
                     ledger[-1].update(grade)
                     history.append({**grade,
                         'pair': pair, 'bias': direction,
@@ -487,10 +505,14 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
         result = alert_alignment(timeframes, finished_at)
         row.pop('activity', None)
         row.pop('strict_check', None)
+        row.pop('direction_trial', None)
         if result['eligible']:
             check = row['activity'] = five.activity(row['pair'], quotes.get(row['pair']), finished_at)
             row['strict_check'] = strict_filter.check(row['pair'], result['bias'], quotes.get(row['pair']), check)
             result = five.screened(result, check)
+            trial = direction_trial.grade(result, timeframes, check, row['strict_check'])
+            if trial is not None:
+                row['direction_trial'] = {k: trial[k] for k in ('trial_rule', 'trial_passed', 'trial_close')}
         row['alert_alignment'] = result
         row['alignments'] = {str(h): alignment(timeframes, h, min_signal, min_gap) for h in HORIZONS}
         row['news_events'] = [e for e in events if row.get('pair') in e['pairs']]
@@ -499,10 +521,11 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
     state['run_index'] = run_index + 1
     state['history'] = history[-150:]
     state['last_run'] = iso(finished_at)
-    output = {'app': 'TradeLens Online', 'version': '1.10.0', 'updated_at': iso(finished_at),
+    output = {'app': 'TradeLens Online', 'version': '1.11.0', 'updated_at': iso(finished_at),
         'model': '9-feature technical analog; walk-forward diagnostics; separate scheduled news warnings',
         'provider': 'Unofficial Yahoo Finance',
         'settings': {**cfg, 'alert_rule': INTRADAY_RULE, 'minimum_agreement': INTRADAY_MIN,
+                     'trial_rule': direction_trial.RULE,
                      'strict_rule': strict_filter.RULE, 'strict_min_distinct': strict_filter.MIN_DISTINCT,
                      'strict_min_mean_pips': strict_filter.MIN_MEAN_PIPS,
                      'activity_rule': five.RULE, 'minimum_range_pips': five.MIN_RANGE,
@@ -530,6 +553,7 @@ def scan(base=ROOT, session_factory=requests.Session, fetch=fetch_bars, send=sen
         'experts': with_estimates(experts, rows, finished_at),
         'five_minute': five.summary(ledger),
         'strict_results': strict_filter.report(state, ledger, finished_at),
+        'trial_results': direction_trial.report(state, ledger, finished_at),
         'history': history[-50:], 'rows': rows}
     save(base/'state/state.json', state)
     save(base/'data/snapshot.json', output)

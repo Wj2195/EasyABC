@@ -1,4 +1,4 @@
-# TradeLens 1.10.0
+# TradeLens 1.11.0
 
 TradeLens always uses **intraday alerts**. A direction needs **7/8 or 8/8**
 matching votes. Every scan checks the latest completed 15-minute and hourly
@@ -8,15 +8,60 @@ unfinished bar cannot qualify. The daily chart is for reference only. Daily
 data can agree, disagree, change or disappear without affecting a signal.
 
 Telegram groups all due pairs into one message. A line looks like
-`USDJPY - BUY (7/8) · INTRADAY 15m + 1h`. A continuing direction may repeat
+`USDJPY - BUY (7/8) · INTRADAY 15m + 1h · SIDEWAYS 6/8`. A continuing direction may repeat
 after **15 minutes** from the last successful delivery if it still qualifies.
 An opposite direction may alert immediately. A failed send leaves the timer
 unchanged. Quiet or unavailable minute data also leaves this timer untouched.
 The Windows app continues to check one-minute data at its own review time.
 
+## Reading the two counts
+
+The first count compares BUY and SELL for each forecast. The SIDEWAYS count
+reports how many of the same eight forecasts display SIDEWAYS as the top
+outcome in the matrix. The model uses that category when neither BUY nor
+SELL wins outright, including ties. A BUY vote and a SIDEWAYS top outcome
+can occur together. For example, 30% up, 20% down and 50% sideways adds one
+BUY vote and one SIDEWAYS result. The two counts need not add to eight.
+
+Telegram and the website use all eight outcomes regardless of the selected
+chart horizon. The website keeps the original delivery count in history.
+Older alerts with no saved count stay unlabelled. The count has no effect
+on delivery timing, direction or the STRICT marker.
+
+## Five-minute direction test
+
+The website has an optional **5m model match · trial** filter. A frozen
+logistic model checks whether the chosen bias may hold over the next five
+full minutes. It never changes a Telegram message. Its 0.50 score threshold
+is experimental. The score has not been validated as a win probability.
+
+The direction model was trained on 18,518 eligible pair observations from
+1–15 December 2026 UTC on a five-minute grid with the existing intraday vote
+and activity rules. Each label uses only the next five full minutes. A hit
+means the signed movement from first open to fifth close is positive.
+Training used scikit-learn logistic regression with L2 regularization and
+C = 0.01 on standardised features. The centring and scaling are folded into
+the coefficients in `direction_trial.py`. Inputs use the vote counts,
+the nearest 15m forecast, distinct closes, typical ranges, change sizes,
+relative directional movement and minute of day. The scan needs no training
+dependency or extra network call.
+
+At dispatch the scanner freezes inputs before sending and retains the
+classification only for confirmed deliveries. The results table compares
+matches and other scored alerts from the same period, up to 30 MYT calendar
+days. Missing features leave the alert unscored. Failed sends, simulations
+and pre-upgrade deliveries never enter the test. The original STRICT totals
+continue separately. Change the trial rule ID if the model changes.
+
+A retrospective check on 447 additional completed deliveries from 30–31
+December found 64 correct out of 123 matches against 226 out of 447 overall.
+Mean movement after an illustrative one-pip cost was −0.14 pips on matches
+and −0.66 overall. The sample is small and clustered. The live comparison
+starts from new deliveries only. No broker orders or fills are involved.
+
 ## Optional ✓ STRICT marker
 
-An alert can read `USDJPY - BUY (7/8) · INTRADAY 15m + 1h · ✓ STRICT`.
+An alert can read `USDJPY - BUY (7/8) · INTRADAY 15m + 1h · ✓ STRICT · SIDEWAYS 6/8`.
 Each pair is checked independently after it qualifies. An unmarked alert
 arrives on the same schedule as before. Gaining or losing the mark never
 restarts a timer, triggers a send or suppresses a pair.
@@ -53,6 +98,9 @@ Desk 0.5.2 at its default one-pip round-trip cost assumption.
 - Require 20 consecutive closed minutes. The latest close must be at most 90
   seconds old at the decision. Check the currency, symbol, interval, timestamps
   and OHLC. Discard forming and off-grid prices.
+- Show a specific warning when alternating minutes are missing. Keep
+  incomplete series on hold without creating synthetic prices. Flag bars
+  that contain only one price throughout each of the last 20 minutes.
 - Require at least three different closing prices in the last five minutes.
 - Split the 20 minutes into four consecutive five-minute blocks. The median
   high-to-low range must reach three pips. A pip is 0.01 for JPY quotes and
