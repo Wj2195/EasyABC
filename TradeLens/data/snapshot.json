@@ -1,7 +1,7 @@
 {
   "app": "TradeLens Online",
   "version": "1.14.0",
-  "updated_at": "2027-01-01T08:39:16Z",
+  "updated_at": "2027-01-01T08:45:23Z",
   "model": "9-feature technical analog; walk-forward diagnostics; separate scheduled news warnings",
   "provider": "Unofficial Yahoo Finance",
   "settings": {
@@ -69,10 +69,6 @@
       "GBP/USD",
       "USD/JPY",
       "GBP/JPY",
-      "NZD/CAD",
-      "CAD/JPY",
-      "CAD/CHF",
-      "CHF/JPY",
       "AUD/USD",
       "NZD/USD",
       "USD/CHF",
@@ -92,23 +88,27 @@
       "AUD/CAD",
       "AUD/NZD",
       "NZD/JPY",
-      "NZD/CHF"
+      "NZD/CHF",
+      "NZD/CAD",
+      "CAD/JPY",
+      "CAD/CHF",
+      "CHF/JPY"
     ],
-    "rollover_rechecks": 0,
-    "rollover_current": 0,
+    "rollover_rechecks": 3,
+    "rollover_current": 1,
     "errors": [],
     "alerts_sent": 0,
     "news_alerts_sent": 0,
-    "previous_scan_gap_seconds": 347,
+    "previous_scan_gap_seconds": 340,
     "schedule_delayed": false,
-    "fresh_pairs": 13,
-    "intraday_pairs": 13,
+    "fresh_pairs": 1,
+    "intraday_pairs": 1,
     "activity_checks": {
       "active": 0,
       "quiet": 0,
-      "unavailable": 6
+      "unavailable": 1
     },
-    "stale_timeframes": 22,
+    "stale_timeframes": 34,
     "telegram_configured": true
   },
   "news": {
@@ -976,7 +976,7 @@
     "ranking": "Top 3 distinct owners by reported total gain on the public leaderboard; advertisements excluded. Full-account returns may include Gold or other assets. Displayed trades are forex only. This is not a worldwide or risk-adjusted ranking.",
     "status": "Expert source unavailable / layout changed",
     "usable": false,
-    "checked_at": "2027-01-01T08:39:16.068734Z",
+    "checked_at": "2027-01-01T08:45:23.904376Z",
     "accounts": []
   },
   "five_minute": {
@@ -1142,7 +1142,7 @@
   },
   "performance": {
     "rule": "performance_5m_v1",
-    "as_of": 1798792756,
+    "as_of": 1798793123,
     "cost_pips": 1.0,
     "active": null,
     "checks": {
@@ -2351,7 +2351,7 @@
   "rows": {
     "EUR/USD": {
       "pair": "EUR/USD",
-      "checked_at": "2027-01-01T08:38:48Z",
+      "checked_at": "2027-01-01T08:44:55Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -4108,7 +4108,7 @@
     },
     "GBP/USD": {
       "pair": "GBP/USD",
-      "checked_at": "2027-01-01T08:38:49Z",
+      "checked_at": "2027-01-01T08:44:56Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -5865,10 +5865,10 @@
     },
     "AUD/USD": {
       "pair": "AUD/USD",
-      "checked_at": "2027-01-01T08:38:56Z",
+      "checked_at": "2027-01-01T08:44:59Z",
       "timeframes": {
         "15m": {
-          "status": "Updated",
+          "status": "Old / closed",
           "candle_epoch": 1798791300,
           "candle_time": "2027-01-01T08:15:00Z",
           "price": 0.647794246673584,
@@ -7584,73 +7584,48 @@
           }
         }
       },
-      "activity": {
-        "state": "unavailable",
-        "reason": "Latest closed minute delayed",
-        "closed_at": 1798792080
-      },
-      "strict_check": null,
       "alert_alignment": {
-        "bias": "SELL",
-        "aligned": true,
+        "bias": "WAIT",
+        "aligned": false,
         "eligible": false,
-        "agreement": 7,
-        "total": 8,
-        "scope": "intraday",
-        "buy_count": 1,
-        "sell_count": 7,
-        "tie_count": 0,
-        "minimum_agreement": 7,
-        "direction_leads_count": 2,
-        "low_strength": true,
-        "sideways_count": 6,
-        "reason": "7/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Latest closed minute delayed."
+        "reason": "Waiting for the latest completed 15m candle"
       },
       "alignments": {
         "1": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "3": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 28.124,
-          "minimum_gap": 7.529
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "6": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 34.676,
-          "minimum_gap": 13.562
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "12": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 29.943,
-          "minimum_gap": 11.475
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         }
       },
       "news_events": [],
-      "ready": true,
-      "status": "Intraday only"
+      "ready": false,
+      "status": "Incomplete / old"
     },
     "NZD/USD": {
       "pair": "NZD/USD",
-      "checked_at": "2027-01-01T08:38:57Z",
+      "checked_at": "2027-01-01T08:45:00Z",
       "timeframes": {
         "15m": {
-          "status": "Updated",
+          "status": "Old / closed",
           "candle_epoch": 1798791300,
           "candle_time": "2027-01-01T08:15:00Z",
           "price": 0.5318865776062012,
@@ -9366,84 +9341,52 @@
           }
         }
       },
-      "activity": {
-        "state": "unavailable",
-        "reason": "Latest closed minute delayed",
-        "closed_at": 1798792080
-      },
-      "strict_check": null,
       "alert_alignment": {
-        "bias": "SELL",
-        "aligned": true,
+        "bias": "WAIT",
+        "aligned": false,
         "eligible": false,
-        "agreement": 7,
-        "total": 8,
-        "scope": "intraday",
-        "buy_count": 1,
-        "sell_count": 7,
-        "tie_count": 0,
-        "minimum_agreement": 7,
-        "direction_leads_count": 1,
-        "low_strength": true,
-        "sideways_count": 7,
-        "reason": "7/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Latest closed minute delayed."
+        "reason": "Waiting for the latest completed 15m candle"
       },
       "alignments": {
         "1": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "3": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 30.291,
-          "minimum_gap": 3.417
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "6": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 27.553,
-          "minimum_gap": 2.438
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "12": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 30.322,
-          "minimum_gap": 2.632
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         }
       },
       "news_events": [],
-      "ready": true,
-      "status": "Intraday only"
+      "ready": false,
+      "status": "Incomplete / old"
     },
     "USD/JPY": {
       "pair": "USD/JPY",
-      "checked_at": "2027-01-01T08:38:50Z",
+      "checked_at": "2027-01-01T08:44:57Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
-          "candle_epoch": 1798791300,
-          "candle_time": "2027-01-01T08:15:00Z",
+          "candle_epoch": 1798792200,
+          "candle_time": "2027-01-01T08:30:00Z",
           "price": 162.5500030517578,
           "candles": [
-            {
-              "t": 1798714800,
-              "o": 162.48599243164062,
-              "h": 162.53500366210938,
-              "l": 162.48300170898438,
-              "c": 162.5189971923828
-            },
             {
               "t": 1798715700,
               "o": 162.5189971923828,
@@ -9856,16 +9799,23 @@
               "h": 162.5500030517578,
               "l": 162.5500030517578,
               "c": 162.5500030517578
+            },
+            {
+              "t": 1798792200,
+              "o": 162.5500030517578,
+              "h": 162.5500030517578,
+              "l": 162.5500030517578,
+              "c": 162.5500030517578
             }
           ],
           "forecasts": {
             "1": {
               "up": 34.594,
-              "down": 27.242,
-              "sideways": 38.164,
+              "down": 23.794,
+              "sideways": 41.612,
               "bias": "BUY",
               "signal": 34.594,
-              "gap": 7.352,
+              "gap": 10.8,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 162.550003,
@@ -9873,12 +9823,12 @@
               "nearest_analogs": 50
             },
             "3": {
-              "up": 32.948,
-              "down": 16.925,
-              "sideways": 50.127,
+              "up": 31.319,
+              "down": 23.632,
+              "sideways": 45.049,
               "bias": "BUY",
-              "signal": 32.948,
-              "gap": 16.023,
+              "signal": 31.319,
+              "gap": 7.687,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 162.550003,
@@ -9886,12 +9836,12 @@
               "nearest_analogs": 50
             },
             "6": {
-              "up": 38.457,
-              "down": 11.507,
-              "sideways": 50.037,
+              "up": 32.237,
+              "down": 17.507,
+              "sideways": 50.256,
               "bias": "BUY",
-              "signal": 38.457,
-              "gap": 26.95,
+              "signal": 32.237,
+              "gap": 14.731,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 162.550003,
@@ -9899,12 +9849,12 @@
               "nearest_analogs": 42
             },
             "12": {
-              "up": 29.184,
-              "down": 11.688,
-              "sideways": 59.128,
+              "up": 34.068,
+              "down": 12.067,
+              "sideways": 53.864,
               "bias": "BUY",
-              "signal": 29.184,
-              "gap": 17.496,
+              "signal": 34.068,
+              "gap": 22.001,
               "direction_leads": false,
               "top_outcome": "SIDEWAYS",
               "price": 162.550003,
@@ -9915,14 +9865,14 @@
           "validation": {
             "1": {
               "samples": 40,
-              "direction_hits": 11,
-              "direction_hit_rate": 27.5,
+              "direction_hits": 10,
+              "direction_hit_rate": 25.0,
               "significant_move_hit_rate": 15.0,
-              "momentum_baseline_hit_rate": 25.0,
+              "momentum_baseline_hit_rate": 22.5,
               "by_direction": {
                 "BUY": {
                   "samples": 29,
-                  "hits": 9
+                  "hits": 8
                 },
                 "SELL": {
                   "samples": 11,
@@ -9930,8 +9880,8 @@
                 }
               },
               "small_sample": true,
-              "first_origin": 1798731900,
-              "last_outcome": 1798791300,
+              "first_origin": 1798732800,
+              "last_outcome": 1798792200,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
@@ -9939,65 +9889,65 @@
               "samples": 40,
               "direction_hits": 21,
               "direction_hit_rate": 52.5,
-              "significant_move_hit_rate": 30.0,
-              "momentum_baseline_hit_rate": 35.0,
+              "significant_move_hit_rate": 27.5,
+              "momentum_baseline_hit_rate": 42.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 23,
-                  "hits": 14
+                  "samples": 38,
+                  "hits": 21
                 },
                 "SELL": {
-                  "samples": 17,
-                  "hits": 7
+                  "samples": 2,
+                  "hits": 0
                 }
               },
               "small_sample": true,
-              "first_origin": 1798659900,
-              "last_outcome": 1798791300,
+              "first_origin": 1798660800,
+              "last_outcome": 1798792200,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "6": {
               "samples": 40,
-              "direction_hits": 23,
-              "direction_hit_rate": 57.5,
-              "significant_move_hit_rate": 25.0,
-              "momentum_baseline_hit_rate": 47.5,
+              "direction_hits": 21,
+              "direction_hit_rate": 52.5,
+              "significant_move_hit_rate": 20.0,
+              "momentum_baseline_hit_rate": 42.5,
               "by_direction": {
                 "BUY": {
-                  "samples": 34,
-                  "hits": 20
+                  "samples": 32,
+                  "hits": 16
                 },
                 "SELL": {
-                  "samples": 6,
-                  "hits": 3
+                  "samples": 8,
+                  "hits": 5
                 }
               },
               "small_sample": true,
-              "first_origin": 1798551900,
-              "last_outcome": 1798791300,
+              "first_origin": 1798552800,
+              "last_outcome": 1798792200,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             },
             "12": {
               "samples": 40,
-              "direction_hits": 22,
-              "direction_hit_rate": 55.0,
-              "significant_move_hit_rate": 12.5,
-              "momentum_baseline_hit_rate": 57.5,
+              "direction_hits": 19,
+              "direction_hit_rate": 47.5,
+              "significant_move_hit_rate": 15.0,
+              "momentum_baseline_hit_rate": 55.0,
               "by_direction": {
                 "BUY": {
-                  "samples": 25,
-                  "hits": 14
+                  "samples": 31,
+                  "hits": 15
                 },
                 "SELL": {
-                  "samples": 15,
-                  "hits": 8
+                  "samples": 9,
+                  "hits": 4
                 }
               },
               "small_sample": true,
-              "first_origin": 1798104600,
-              "last_outcome": 1798791300,
+              "first_origin": 1798105500,
+              "last_outcome": 1798792200,
               "method": "Walk-forward; known past labels only; non-overlapping outcomes per TF/horizon",
               "scope": "Individual forecasts, not consensus alerts. No spread, fees, slippage, stop-loss or take-profit."
             }
@@ -11214,7 +11164,7 @@
     },
     "USD/CHF": {
       "pair": "USD/CHF",
-      "checked_at": "2027-01-01T08:38:58Z",
+      "checked_at": "2027-01-01T08:45:01Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -12971,7 +12921,7 @@
     },
     "USD/CAD": {
       "pair": "USD/CAD",
-      "checked_at": "2027-01-01T08:38:59Z",
+      "checked_at": "2027-01-01T08:45:02Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -14728,7 +14678,7 @@
     },
     "EUR/GBP": {
       "pair": "EUR/GBP",
-      "checked_at": "2027-01-01T08:39:00Z",
+      "checked_at": "2027-01-01T08:45:03Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -16485,7 +16435,7 @@
     },
     "EUR/JPY": {
       "pair": "EUR/JPY",
-      "checked_at": "2027-01-01T08:39:01Z",
+      "checked_at": "2027-01-01T08:45:04Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -18242,7 +18192,7 @@
     },
     "EUR/CHF": {
       "pair": "EUR/CHF",
-      "checked_at": "2027-01-01T08:39:02Z",
+      "checked_at": "2027-01-01T08:45:05Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -19999,7 +19949,7 @@
     },
     "EUR/AUD": {
       "pair": "EUR/AUD",
-      "checked_at": "2027-01-01T08:39:03Z",
+      "checked_at": "2027-01-01T08:45:06Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -21756,7 +21706,7 @@
     },
     "EUR/CAD": {
       "pair": "EUR/CAD",
-      "checked_at": "2027-01-01T08:39:04Z",
+      "checked_at": "2027-01-01T08:45:07Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -23513,7 +23463,7 @@
     },
     "EUR/NZD": {
       "pair": "EUR/NZD",
-      "checked_at": "2027-01-01T08:39:05Z",
+      "checked_at": "2027-01-01T08:45:08Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -25270,10 +25220,10 @@
     },
     "GBP/JPY": {
       "pair": "GBP/JPY",
-      "checked_at": "2027-01-01T08:38:51Z",
+      "checked_at": "2027-01-01T08:44:58Z",
       "timeframes": {
         "15m": {
-          "status": "Updated",
+          "status": "Old / closed",
           "candle_epoch": 1798791300,
           "candle_time": "2027-01-01T08:15:00Z",
           "price": 206.30499267578125,
@@ -26990,60 +26940,44 @@
         }
       },
       "alert_alignment": {
-        "bias": "MIXED",
+        "bias": "WAIT",
         "aligned": false,
         "eligible": false,
-        "agreement": 4,
-        "total": 8,
-        "scope": "intraday",
-        "buy_count": 4,
-        "sell_count": 4,
-        "tie_count": 0,
-        "minimum_agreement": 7,
-        "direction_leads_count": 0,
-        "low_strength": true,
-        "sideways_count": 8,
-        "reason": "BUY and SELL votes are tied. 7/8 required. Sideways leads or ties in some forecasts."
+        "reason": "Waiting for the latest completed 15m candle"
       },
       "alignments": {
         "1": {
-          "bias": "BUY",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 25.613,
-          "minimum_gap": 1.915
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "3": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "6": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "12": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 20.152,
-          "minimum_gap": 4.149
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         }
       },
       "news_events": [],
-      "ready": true,
-      "status": "Intraday only"
+      "ready": false,
+      "status": "Incomplete / old"
     },
     "GBP/CHF": {
       "pair": "GBP/CHF",
-      "checked_at": "2027-01-01T08:39:06Z",
+      "checked_at": "2027-01-01T08:45:09Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -28800,10 +28734,10 @@
     },
     "GBP/AUD": {
       "pair": "GBP/AUD",
-      "checked_at": "2027-01-01T08:39:07Z",
+      "checked_at": "2027-01-01T08:45:09Z",
       "timeframes": {
         "15m": {
-          "status": "Updated",
+          "status": "Old / closed",
           "candle_epoch": 1798791300,
           "candle_time": "2027-01-01T08:15:00Z",
           "price": 1.9574099779129028,
@@ -30519,73 +30453,48 @@
           }
         }
       },
-      "activity": {
-        "state": "unavailable",
-        "reason": "Latest closed minute delayed",
-        "closed_at": 1798792080
-      },
-      "strict_check": null,
       "alert_alignment": {
-        "bias": "SELL",
-        "aligned": true,
+        "bias": "WAIT",
+        "aligned": false,
         "eligible": false,
-        "agreement": 7,
-        "total": 8,
-        "scope": "intraday",
-        "buy_count": 1,
-        "sell_count": 7,
-        "tie_count": 0,
-        "minimum_agreement": 7,
-        "direction_leads_count": 0,
-        "low_strength": true,
-        "sideways_count": 8,
-        "reason": "7/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Latest closed minute delayed."
+        "reason": "Waiting for the latest completed 15m candle"
       },
       "alignments": {
         "1": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 25.444,
-          "minimum_gap": 10.122
-        },
-        "3": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 25.356,
-          "minimum_gap": 6.738
-        },
-        "6": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
+        },
+        "3": {
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
+        },
+        "6": {
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "12": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 20.91,
-          "minimum_gap": 1.494
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         }
       },
       "news_events": [],
-      "ready": true,
-      "status": "Intraday only"
+      "ready": false,
+      "status": "Incomplete / old"
     },
     "GBP/CAD": {
       "pair": "GBP/CAD",
-      "checked_at": "2027-01-01T08:39:08Z",
+      "checked_at": "2027-01-01T08:45:10Z",
       "timeframes": {
         "15m": {
-          "status": "Updated",
+          "status": "Old / closed",
           "candle_epoch": 1798791300,
           "candle_time": "2027-01-01T08:15:00Z",
           "price": 1.8334100246429443,
@@ -32302,69 +32211,47 @@
         }
       },
       "alert_alignment": {
-        "bias": "MIXED",
+        "bias": "WAIT",
         "aligned": false,
         "eligible": false,
-        "agreement": 6,
-        "total": 8,
-        "scope": "intraday",
-        "buy_count": 2,
-        "sell_count": 6,
-        "tie_count": 0,
-        "minimum_agreement": 7,
-        "direction_leads_count": 0,
-        "low_strength": true,
-        "sideways_count": 8,
-        "reason": "6/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts."
+        "reason": "Waiting for the latest completed 15m candle"
       },
       "alignments": {
         "1": {
-          "bias": "BUY",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 25.539,
-          "minimum_gap": 1.502
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "3": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 22.256,
-          "minimum_gap": 0.601
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "6": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 23.799,
-          "minimum_gap": 0.438
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "12": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 29.943,
-          "minimum_gap": 6.78
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         }
       },
       "news_events": [],
-      "ready": true,
-      "status": "Intraday only"
+      "ready": false,
+      "status": "Incomplete / old"
     },
     "GBP/NZD": {
       "pair": "GBP/NZD",
-      "checked_at": "2027-01-01T08:39:09Z",
+      "checked_at": "2027-01-01T08:45:11Z",
       "timeframes": {
         "15m": {
-          "status": "Updated",
+          "status": "Old / closed",
           "candle_epoch": 1798791300,
           "candle_time": "2027-01-01T08:15:00Z",
           "price": 2.383419990539551,
@@ -34080,76 +33967,48 @@
           }
         }
       },
-      "activity": {
-        "state": "unavailable",
-        "reason": "Latest closed minute delayed",
-        "closed_at": 1798792080
-      },
-      "strict_check": null,
       "alert_alignment": {
-        "bias": "SELL",
-        "aligned": true,
+        "bias": "WAIT",
+        "aligned": false,
         "eligible": false,
-        "agreement": 8,
-        "total": 8,
-        "scope": "intraday",
-        "buy_count": 0,
-        "sell_count": 8,
-        "tie_count": 0,
-        "minimum_agreement": 7,
-        "direction_leads_count": 0,
-        "low_strength": true,
-        "sideways_count": 8,
-        "reason": "8/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Latest closed minute delayed."
+        "reason": "Waiting for the latest completed 15m candle"
       },
       "alignments": {
         "1": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 19.89,
-          "minimum_gap": 3.48
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "3": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 17.953,
-          "minimum_gap": 5.078
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "6": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 21.068,
-          "minimum_gap": 4.073
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "12": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 22.025,
-          "minimum_gap": 1.873
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         }
       },
       "news_events": [],
-      "ready": true,
-      "status": "Intraday only"
+      "ready": false,
+      "status": "Incomplete / old"
     },
     "AUD/JPY": {
       "pair": "AUD/JPY",
-      "checked_at": "2027-01-01T08:39:10Z",
+      "checked_at": "2027-01-01T08:45:12Z",
       "timeframes": {
         "15m": {
-          "status": "Updated",
+          "status": "Old / closed",
           "candle_epoch": 1798791300,
           "candle_time": "2027-01-01T08:15:00Z",
           "price": 105.39199829101562,
@@ -35866,54 +35725,44 @@
         }
       },
       "alert_alignment": {
-        "bias": "MIXED",
+        "bias": "WAIT",
         "aligned": false,
         "eligible": false,
-        "agreement": 4,
-        "total": 8,
-        "scope": "intraday",
-        "buy_count": 4,
-        "sell_count": 3,
-        "tie_count": 1,
-        "minimum_agreement": 7,
-        "direction_leads_count": 0,
-        "low_strength": true,
-        "sideways_count": 8,
-        "reason": "4/8 agree BUY. 7/8 required. Sideways leads or ties in some forecasts."
+        "reason": "Waiting for the latest completed 15m candle"
       },
       "alignments": {
         "1": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "3": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "6": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "12": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         }
       },
       "news_events": [],
-      "ready": true,
-      "status": "Intraday only"
+      "ready": false,
+      "status": "Incomplete / old"
     },
     "AUD/CHF": {
       "pair": "AUD/CHF",
-      "checked_at": "2027-01-01T08:39:11Z",
+      "checked_at": "2027-01-01T08:45:13Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -37670,10 +37519,10 @@
     },
     "AUD/CAD": {
       "pair": "AUD/CAD",
-      "checked_at": "2027-01-01T08:39:12Z",
+      "checked_at": "2027-01-01T08:45:14Z",
       "timeframes": {
         "15m": {
-          "status": "Updated",
+          "status": "Old / closed",
           "candle_epoch": 1798791300,
           "candle_time": "2027-01-01T08:15:00Z",
           "price": 0.9357500076293945,
@@ -39390,60 +39239,47 @@
         }
       },
       "alert_alignment": {
-        "bias": "MIXED",
+        "bias": "WAIT",
         "aligned": false,
         "eligible": false,
-        "agreement": 5,
-        "total": 8,
-        "scope": "intraday",
-        "buy_count": 2,
-        "sell_count": 5,
-        "tie_count": 1,
-        "minimum_agreement": 7,
-        "direction_leads_count": 0,
-        "low_strength": true,
-        "sideways_count": 8,
-        "reason": "5/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts."
+        "reason": "Waiting for the latest completed 15m candle"
       },
       "alignments": {
         "1": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "3": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 7.941,
-          "minimum_gap": 3.448
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "6": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "12": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         }
       },
       "news_events": [],
-      "ready": true,
-      "status": "Intraday only"
+      "ready": false,
+      "status": "Incomplete / old"
     },
     "AUD/NZD": {
       "pair": "AUD/NZD",
-      "checked_at": "2027-01-01T08:39:13Z",
+      "checked_at": "2027-01-01T08:45:15Z",
       "timeframes": {
         "15m": {
-          "status": "Updated",
+          "status": "Old / closed",
           "candle_epoch": 1798791300,
           "candle_time": "2027-01-01T08:15:00Z",
           "price": 1.2173700332641602,
@@ -41159,73 +40995,48 @@
           }
         }
       },
-      "activity": {
-        "state": "unavailable",
-        "reason": "Latest closed minute delayed",
-        "closed_at": 1798791960
-      },
-      "strict_check": null,
       "alert_alignment": {
-        "bias": "SELL",
-        "aligned": true,
+        "bias": "WAIT",
+        "aligned": false,
         "eligible": false,
-        "agreement": 7,
-        "total": 8,
-        "scope": "intraday",
-        "buy_count": 1,
-        "sell_count": 7,
-        "tie_count": 0,
-        "minimum_agreement": 7,
-        "direction_leads_count": 0,
-        "low_strength": true,
-        "sideways_count": 8,
-        "reason": "7/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Latest closed minute delayed."
+        "reason": "Waiting for the latest completed 15m candle"
       },
       "alignments": {
         "1": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 14.188,
-          "minimum_gap": 1.544
-        },
-        "3": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
+        },
+        "3": {
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "6": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 25.142,
-          "minimum_gap": 6.0
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "12": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 16.572,
-          "minimum_gap": 2.442
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         }
       },
       "news_events": [],
-      "ready": true,
-      "status": "Intraday only"
+      "ready": false,
+      "status": "Incomplete / old"
     },
     "NZD/JPY": {
       "pair": "NZD/JPY",
-      "checked_at": "2027-01-01T08:39:14Z",
+      "checked_at": "2027-01-01T08:45:16Z",
       "timeframes": {
         "15m": {
-          "status": "Updated",
+          "status": "Old / closed",
           "candle_epoch": 1798791300,
           "candle_time": "2027-01-01T08:15:00Z",
           "price": 86.53700256347656,
@@ -42942,57 +42753,44 @@
         }
       },
       "alert_alignment": {
-        "bias": "MIXED",
+        "bias": "WAIT",
         "aligned": false,
         "eligible": false,
-        "agreement": 5,
-        "total": 8,
-        "scope": "intraday",
-        "buy_count": 3,
-        "sell_count": 5,
-        "tie_count": 0,
-        "minimum_agreement": 7,
-        "direction_leads_count": 0,
-        "low_strength": true,
-        "sideways_count": 8,
-        "reason": "5/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts."
+        "reason": "Waiting for the latest completed 15m candle"
       },
       "alignments": {
         "1": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "3": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "6": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "12": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 23.542,
-          "minimum_gap": 1.517
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         }
       },
       "news_events": [],
-      "ready": true,
-      "status": "Intraday only"
+      "ready": false,
+      "status": "Incomplete / old"
     },
     "NZD/CHF": {
       "pair": "NZD/CHF",
-      "checked_at": "2027-01-01T08:39:15Z",
+      "checked_at": "2027-01-01T08:45:17Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -44749,10 +44547,10 @@
     },
     "NZD/CAD": {
       "pair": "NZD/CAD",
-      "checked_at": "2027-01-01T08:38:52Z",
+      "checked_at": "2027-01-01T08:45:18Z",
       "timeframes": {
         "15m": {
-          "status": "Updated",
+          "status": "Old / closed",
           "candle_epoch": 1798791300,
           "candle_time": "2027-01-01T08:15:00Z",
           "price": 0.7689300179481506,
@@ -46469,60 +46267,47 @@
         }
       },
       "alert_alignment": {
-        "bias": "MIXED",
+        "bias": "WAIT",
         "aligned": false,
         "eligible": false,
-        "agreement": 5,
-        "total": 8,
-        "scope": "intraday",
-        "buy_count": 3,
-        "sell_count": 5,
-        "tie_count": 0,
-        "minimum_agreement": 7,
-        "direction_leads_count": 0,
-        "low_strength": true,
-        "sideways_count": 8,
-        "reason": "5/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts."
+        "reason": "Waiting for the latest completed 15m candle"
       },
       "alignments": {
         "1": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "3": {
-          "bias": "SELL",
-          "aligned": true,
-          "eligible": true,
-          "strong": false,
-          "reason": "Both intraday timeframes agree with low strength or sideways risk",
-          "minimum_signal": 20.183,
-          "minimum_gap": 0.032
+          "bias": "WAIT",
+          "aligned": false,
+          "eligible": false,
+          "reason": "15m: Old / closed"
         },
         "6": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "12": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         }
       },
       "news_events": [],
-      "ready": true,
-      "status": "Intraday only"
+      "ready": false,
+      "status": "Incomplete / old"
     },
     "CAD/JPY": {
       "pair": "CAD/JPY",
-      "checked_at": "2027-01-01T08:38:53Z",
+      "checked_at": "2027-01-01T08:45:19Z",
       "timeframes": {
         "15m": {
-          "status": "Updated",
+          "status": "Old / closed",
           "candle_epoch": 1798791300,
           "candle_time": "2027-01-01T08:15:00Z",
           "price": 112.48799896240234,
@@ -48239,54 +48024,44 @@
         }
       },
       "alert_alignment": {
-        "bias": "MIXED",
+        "bias": "WAIT",
         "aligned": false,
         "eligible": false,
-        "agreement": 4,
-        "total": 8,
-        "scope": "intraday",
-        "buy_count": 4,
-        "sell_count": 4,
-        "tie_count": 0,
-        "minimum_agreement": 7,
-        "direction_leads_count": 0,
-        "low_strength": true,
-        "sideways_count": 8,
-        "reason": "BUY and SELL votes are tied. 7/8 required. Sideways leads or ties in some forecasts."
+        "reason": "Waiting for the latest completed 15m candle"
       },
       "alignments": {
         "1": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "3": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "6": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         },
         "12": {
-          "bias": "MIXED",
+          "bias": "WAIT",
           "aligned": false,
           "eligible": false,
-          "reason": "Timeframes disagree"
+          "reason": "15m: Old / closed"
         }
       },
       "news_events": [],
-      "ready": true,
-      "status": "Intraday only"
+      "ready": false,
+      "status": "Incomplete / old"
     },
     "CAD/CHF": {
       "pair": "CAD/CHF",
-      "checked_at": "2027-01-01T08:38:54Z",
+      "checked_at": "2027-01-01T08:45:20Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -50043,7 +49818,7 @@
     },
     "CHF/JPY": {
       "pair": "CHF/JPY",
-      "checked_at": "2027-01-01T08:38:55Z",
+      "checked_at": "2027-01-01T08:45:21Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
