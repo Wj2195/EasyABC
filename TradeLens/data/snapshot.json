@@ -1,7 +1,7 @@
 {
   "app": "TradeLens Online",
   "version": "1.14.0",
-  "updated_at": "2027-01-01T04:17:46Z",
+  "updated_at": "2027-01-01T04:24:20Z",
   "model": "9-feature technical analog; walk-forward diagnostics; separate scheduled news warnings",
   "provider": "Unofficial Yahoo Finance",
   "settings": {
@@ -69,10 +69,6 @@
       "GBP/USD",
       "USD/JPY",
       "GBP/JPY",
-      "AUD/USD",
-      "NZD/USD",
-      "USD/CHF",
-      "USD/CAD",
       "EUR/GBP",
       "EUR/JPY",
       "EUR/CHF",
@@ -92,21 +88,25 @@
       "NZD/CAD",
       "CAD/JPY",
       "CAD/CHF",
-      "CHF/JPY"
+      "CHF/JPY",
+      "AUD/USD",
+      "NZD/USD",
+      "USD/CHF",
+      "USD/CAD"
     ],
     "rollover_rechecks": 0,
     "rollover_current": 0,
     "errors": [],
     "alerts_sent": 0,
     "news_alerts_sent": 0,
-    "previous_scan_gap_seconds": 351,
+    "previous_scan_gap_seconds": 367,
     "schedule_delayed": false,
     "fresh_pairs": 26,
     "intraday_pairs": 26,
     "activity_checks": {
       "active": 0,
-      "quiet": 0,
-      "unavailable": 9
+      "quiet": 2,
+      "unavailable": 7
     },
     "stale_timeframes": 2,
     "telegram_configured": true
@@ -976,48 +976,48 @@
     "ranking": "Top 3 distinct owners by reported total gain on the public leaderboard; advertisements excluded. Full-account returns may include Gold or other assets. Displayed trades are forex only. This is not a worldwide or risk-adjusted ranking.",
     "status": "Expert source unavailable / layout changed",
     "usable": false,
-    "checked_at": "2027-01-01T04:17:46.652965Z",
+    "checked_at": "2027-01-01T04:24:20.518681Z",
     "accounts": []
   },
   "five_minute": {
     "limit": 500,
     "cost_pips": 1.0,
-    "first_start": 1798707900,
+    "first_start": 1798708260,
     "sent": {
-      "total": 331,
-      "measured": 326,
+      "total": 326,
+      "measured": 321,
       "pending": 0,
       "missing": 5,
       "correct": 164,
       "above_cost": 125,
-      "mean_net_pips": -0.724
+      "mean_net_pips": -0.658
     },
     "baseline": {
-      "total": 476,
-      "measured": 368,
-      "pending": 16,
-      "missing": 92,
+      "total": 477,
+      "measured": 365,
+      "pending": 18,
+      "missing": 94,
       "correct": 174,
       "above_cost": 125,
-      "mean_net_pips": -0.938
+      "mean_net_pips": -0.886
     },
     "sent_7": {
-      "total": 218,
-      "measured": 214,
+      "total": 217,
+      "measured": 213,
       "pending": 0,
       "missing": 4,
       "correct": 109,
       "above_cost": 83,
-      "mean_net_pips": -0.669
+      "mean_net_pips": -0.651
     },
     "sent_8": {
-      "total": 113,
-      "measured": 112,
+      "total": 109,
+      "measured": 108,
       "pending": 0,
       "missing": 1,
       "correct": 55,
       "above_cost": 42,
-      "mean_net_pips": -0.828
+      "mean_net_pips": -0.674
     }
   },
   "strict_results": {
@@ -1142,7 +1142,7 @@
   },
   "performance": {
     "rule": "performance_5m_v1",
-    "as_of": 1798777066,
+    "as_of": 1798777460,
     "cost_pips": 1.0,
     "active": null,
     "checks": {
@@ -2351,7 +2351,7 @@
   "rows": {
     "EUR/USD": {
       "pair": "EUR/USD",
-      "checked_at": "2027-01-01T04:17:18Z",
+      "checked_at": "2027-01-01T04:23:52Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -4071,9 +4071,12 @@
         }
       },
       "activity": {
-        "state": "unavailable",
-        "reason": "Latest closed minute delayed",
-        "closed_at": 1798776960
+        "state": "quiet",
+        "reason": "Fewer than three distinct closes in five minutes",
+        "closed_at": 1798777380,
+        "distinct_closes": 1,
+        "median_range_pips": 0.0,
+        "point_quotes": true
       },
       "strict_check": null,
       "alert_alignment": {
@@ -4090,7 +4093,7 @@
         "direction_leads_count": 1,
         "low_strength": true,
         "sideways_count": 7,
-        "reason": "8/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Latest closed minute delayed."
+        "reason": "8/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Fewer than three distinct closes in five minutes."
       },
       "alignments": {
         "1": {
@@ -4136,7 +4139,7 @@
     },
     "GBP/USD": {
       "pair": "GBP/USD",
-      "checked_at": "2027-01-01T04:17:19Z",
+      "checked_at": "2027-01-01T04:23:53Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -5856,9 +5859,12 @@
         }
       },
       "activity": {
-        "state": "unavailable",
-        "reason": "Latest closed minute delayed",
-        "closed_at": 1798776960
+        "state": "quiet",
+        "reason": "Fewer than three distinct closes in five minutes",
+        "closed_at": 1798777380,
+        "distinct_closes": 1,
+        "median_range_pips": 0.0,
+        "point_quotes": true
       },
       "strict_check": null,
       "alert_alignment": {
@@ -5875,7 +5881,7 @@
         "direction_leads_count": 0,
         "low_strength": true,
         "sideways_count": 8,
-        "reason": "7/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Latest closed minute delayed."
+        "reason": "7/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Fewer than three distinct closes in five minutes."
       },
       "alignments": {
         "1": {
@@ -5918,7 +5924,7 @@
     },
     "AUD/USD": {
       "pair": "AUD/USD",
-      "checked_at": "2027-01-01T04:17:22Z",
+      "checked_at": "2027-01-01T04:24:16Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -7639,8 +7645,9 @@
       },
       "activity": {
         "state": "unavailable",
-        "reason": "Latest closed minute delayed",
-        "closed_at": 1798776840
+        "closed_at": 1798777320,
+        "minutes_present": 10,
+        "reason": "Only 10/20 minutes available. Every other minute is missing."
       },
       "strict_check": null,
       "alert_alignment": {
@@ -7657,7 +7664,7 @@
         "direction_leads_count": 3,
         "low_strength": true,
         "sideways_count": 5,
-        "reason": "8/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Latest closed minute delayed."
+        "reason": "8/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Only 10/20 minutes available. Every other minute is missing.."
       },
       "alignments": {
         "1": {
@@ -7703,7 +7710,7 @@
     },
     "NZD/USD": {
       "pair": "NZD/USD",
-      "checked_at": "2027-01-01T04:17:23Z",
+      "checked_at": "2027-01-01T04:24:17Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -9470,7 +9477,7 @@
     },
     "USD/JPY": {
       "pair": "USD/JPY",
-      "checked_at": "2027-01-01T04:17:20Z",
+      "checked_at": "2027-01-01T04:23:54Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -11227,7 +11234,7 @@
     },
     "USD/CHF": {
       "pair": "USD/CHF",
-      "checked_at": "2027-01-01T04:17:24Z",
+      "checked_at": "2027-01-01T04:24:18Z",
       "timeframes": {
         "15m": {
           "status": "Old / closed",
@@ -12984,7 +12991,7 @@
     },
     "USD/CAD": {
       "pair": "USD/CAD",
-      "checked_at": "2027-01-01T04:17:25Z",
+      "checked_at": "2027-01-01T04:24:19Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -14757,7 +14764,7 @@
     },
     "EUR/GBP": {
       "pair": "EUR/GBP",
-      "checked_at": "2027-01-01T04:17:26Z",
+      "checked_at": "2027-01-01T04:23:56Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -16530,7 +16537,7 @@
     },
     "EUR/JPY": {
       "pair": "EUR/JPY",
-      "checked_at": "2027-01-01T04:17:27Z",
+      "checked_at": "2027-01-01T04:23:57Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -18312,7 +18319,7 @@
     },
     "EUR/CHF": {
       "pair": "EUR/CHF",
-      "checked_at": "2027-01-01T04:17:28Z",
+      "checked_at": "2027-01-01T04:23:58Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -20082,7 +20089,7 @@
     },
     "EUR/AUD": {
       "pair": "EUR/AUD",
-      "checked_at": "2027-01-01T04:17:29Z",
+      "checked_at": "2027-01-01T04:23:59Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -21852,7 +21859,7 @@
     },
     "EUR/CAD": {
       "pair": "EUR/CAD",
-      "checked_at": "2027-01-01T04:17:30Z",
+      "checked_at": "2027-01-01T04:24:00Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -23619,7 +23626,7 @@
     },
     "EUR/NZD": {
       "pair": "EUR/NZD",
-      "checked_at": "2027-01-01T04:17:31Z",
+      "checked_at": "2027-01-01T04:24:01Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -25386,7 +25393,7 @@
     },
     "GBP/JPY": {
       "pair": "GBP/JPY",
-      "checked_at": "2027-01-01T04:17:21Z",
+      "checked_at": "2027-01-01T04:23:55Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -27168,7 +27175,7 @@
     },
     "GBP/CHF": {
       "pair": "GBP/CHF",
-      "checked_at": "2027-01-01T04:17:32Z",
+      "checked_at": "2027-01-01T04:24:02Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -28935,7 +28942,7 @@
     },
     "GBP/AUD": {
       "pair": "GBP/AUD",
-      "checked_at": "2027-01-01T04:17:33Z",
+      "checked_at": "2027-01-01T04:24:03Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -30656,8 +30663,9 @@
       },
       "activity": {
         "state": "unavailable",
-        "reason": "Latest closed minute delayed",
-        "closed_at": 1798776960
+        "closed_at": 1798777320,
+        "minutes_present": 10,
+        "reason": "Only 10/20 minutes available. Every other minute is missing."
       },
       "strict_check": null,
       "alert_alignment": {
@@ -30674,7 +30682,7 @@
         "direction_leads_count": 0,
         "low_strength": true,
         "sideways_count": 8,
-        "reason": "8/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Latest closed minute delayed."
+        "reason": "8/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Only 10/20 minutes available. Every other minute is missing.."
       },
       "alignments": {
         "1": {
@@ -30720,7 +30728,7 @@
     },
     "GBP/CAD": {
       "pair": "GBP/CAD",
-      "checked_at": "2027-01-01T04:17:34Z",
+      "checked_at": "2027-01-01T04:24:04Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -32441,8 +32449,9 @@
       },
       "activity": {
         "state": "unavailable",
-        "reason": "Latest closed minute delayed",
-        "closed_at": 1798776840
+        "closed_at": 1798777320,
+        "minutes_present": 10,
+        "reason": "Only 10/20 minutes available. Every other minute is missing."
       },
       "strict_check": null,
       "alert_alignment": {
@@ -32459,7 +32468,7 @@
         "direction_leads_count": 0,
         "low_strength": true,
         "sideways_count": 8,
-        "reason": "8/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Latest closed minute delayed."
+        "reason": "8/8 agree SELL. 7/8 required. Sideways leads or ties in some forecasts. Only 10/20 minutes available. Every other minute is missing.."
       },
       "alignments": {
         "1": {
@@ -32505,7 +32514,7 @@
     },
     "GBP/NZD": {
       "pair": "GBP/NZD",
-      "checked_at": "2027-01-01T04:17:35Z",
+      "checked_at": "2027-01-01T04:24:05Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -34278,7 +34287,7 @@
     },
     "AUD/JPY": {
       "pair": "AUD/JPY",
-      "checked_at": "2027-01-01T04:17:36Z",
+      "checked_at": "2027-01-01T04:24:06Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -36045,7 +36054,7 @@
     },
     "AUD/CHF": {
       "pair": "AUD/CHF",
-      "checked_at": "2027-01-01T04:17:37Z",
+      "checked_at": "2027-01-01T04:24:07Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -37815,7 +37824,7 @@
     },
     "AUD/CAD": {
       "pair": "AUD/CAD",
-      "checked_at": "2027-01-01T04:17:38Z",
+      "checked_at": "2027-01-01T04:24:08Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -39594,7 +39603,7 @@
     },
     "AUD/NZD": {
       "pair": "AUD/NZD",
-      "checked_at": "2027-01-01T04:17:39Z",
+      "checked_at": "2027-01-01T04:24:09Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -41316,7 +41325,7 @@
       "activity": {
         "state": "unavailable",
         "reason": "Latest closed minute delayed",
-        "closed_at": 1798776840
+        "closed_at": 1798777200
       },
       "strict_check": null,
       "alert_alignment": {
@@ -41376,7 +41385,7 @@
     },
     "NZD/JPY": {
       "pair": "NZD/JPY",
-      "checked_at": "2027-01-01T04:17:40Z",
+      "checked_at": "2027-01-01T04:24:10Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -43158,7 +43167,7 @@
     },
     "NZD/CHF": {
       "pair": "NZD/CHF",
-      "checked_at": "2027-01-01T04:17:41Z",
+      "checked_at": "2027-01-01T04:24:11Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -44931,7 +44940,7 @@
     },
     "NZD/CAD": {
       "pair": "NZD/CAD",
-      "checked_at": "2027-01-01T04:17:42Z",
+      "checked_at": "2027-01-01T04:24:12Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -46698,7 +46707,7 @@
     },
     "CAD/JPY": {
       "pair": "CAD/JPY",
-      "checked_at": "2027-01-01T04:17:43Z",
+      "checked_at": "2027-01-01T04:24:13Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -48471,7 +48480,7 @@
     },
     "CAD/CHF": {
       "pair": "CAD/CHF",
-      "checked_at": "2027-01-01T04:17:44Z",
+      "checked_at": "2027-01-01T04:24:14Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
@@ -50244,7 +50253,7 @@
     },
     "CHF/JPY": {
       "pair": "CHF/JPY",
-      "checked_at": "2027-01-01T04:17:45Z",
+      "checked_at": "2027-01-01T04:24:15Z",
       "timeframes": {
         "15m": {
           "status": "Updated",
